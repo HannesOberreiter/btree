@@ -152,7 +152,7 @@ export default class AuthController {
     const inputPassword = isOAuth ? randomBytes(16).toString('hex') : password;
 
     // create hashed password and salt
-    const hash = createHashedPassword(inputPassword);
+    const hash = await createHashedPassword(inputPassword);
     // We use the password reset key for email confirmation
     // if the user did not get it is possible to use "forgot password" in addition
     // which will also activate the user

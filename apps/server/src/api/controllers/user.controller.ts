@@ -160,11 +160,13 @@ export default class UserController {
   static async patch(req: FastifyRequest, _reply: FastifyReply) {
     const body = req.body as PatchBody;
     const db = KyselyServer.getInstance().db;
-    let credentials: ReturnType<typeof createHashedPassword> | undefined;
+    let credentials:
+      | Awaited<ReturnType<typeof createHashedPassword>>
+      | undefined;
     if (body.password !== undefined) {
       await reviewPassword(db, req.session.user.bee_id, body.password);
       if (body.newPassword)
-        credentials = createHashedPassword(body.newPassword);
+        credentials = await createHashedPassword(body.newPassword);
     }
 
     await db

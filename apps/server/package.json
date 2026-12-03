@@ -47,6 +47,7 @@
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "@mollie/api-client": "^4.6.0",
+    "@node-rs/argon2": "^2.2.2",
     "ajv-formats": "^3.0.1",
     "archiver": "^8.0.0",
     "close-with-grace": "^2.2.0",

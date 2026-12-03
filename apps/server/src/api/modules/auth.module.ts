@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 import type { FastifyRequest } from 'fastify';
 import { UAParser } from 'ua-parser-js';
 
 import type { Database } from '../../types/database.types.js';
+import { hashPassword } from '../utils/password.util.js';
 
 function buildUserAgent(req: FastifyRequest) {
   try {
@@ -26,13 +27,8 @@ function buildUserAgent(req: FastifyRequest) {
   }
 }
 
-function createHashedPassword(password: string, hash = 'sha512') {
-  // Preserve legacy client-side pre-hash compatibility.
-  const hexInputPassword = createHash(hash).update(password).digest('hex');
-  const salt = randomBytes(40).toString('hex');
-  const saltedPassword = hexInputPassword + salt;
-  const hashedPassword = createHash(hash).update(saltedPassword).digest('hex');
-  return { salt, password: hashedPassword };
+function createHashedPassword(password: string) {
+  return hashPassword(password);
 }
 
 async function confirmAccount(db: Database, id: number) {
@@ -80,7 +76,7 @@ async function resetMail(db: Database, id: number) {
 }
 
 async function resetPassword(db: Database, id: number, inputPassword: string) {
-  const { salt, password } = createHashedPassword(inputPassword);
+  const { salt, password } = await createHashedPassword(inputPassword);
   // Password reset also confirms accounts for users missing activation mail.
   await db
     .updateTable('bees')
