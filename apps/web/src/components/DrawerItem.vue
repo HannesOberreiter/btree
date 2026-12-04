@@ -11,6 +11,11 @@ defineProps({
   disable: {
     type: Boolean,
     default: false
+  },
+  /** Disabled for read-only members: keeps the label and adds a caption. */
+  readOnly: {
+    type: Boolean,
+    default: false
   }
 });
 const $q = useQuasar();
@@ -28,14 +33,19 @@ defineExpose({ $q });
     clickable
     exact
     active-class="text-yellow"
-    :disable="disable"
+    :disable="disable || readOnly"
   >
     <q-item-section avatar>
       <q-icon :name="link.icon" />
     </q-item-section>
     <q-item-section>
-      {{ disable ? $t('premium') : link.label }}
-      {{ link.count ? `[${link.count}]` : '' }}
+      <q-item-label>
+        {{ disable && !readOnly ? $t('premium') : link.label }}
+        {{ link.count ? `[${link.count}]` : '' }}
+      </q-item-label>
+      <q-item-label v-if="readOnly" caption>
+        {{ $t('readOnlyNotAvailable') }}
+      </q-item-label>
     </q-item-section>
   </q-item>
 </template>

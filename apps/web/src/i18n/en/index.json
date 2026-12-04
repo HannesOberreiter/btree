@@ -648,6 +648,7 @@
   },
   "read": "Read",
   "readMore": "Read more",
+  "readOnlyNotAvailable": "Not available for read-only members",
   "ready": "Ready",
   "rear": {
     "detailHourText": "Number of hours to wait before this step.",

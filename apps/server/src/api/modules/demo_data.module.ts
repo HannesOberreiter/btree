@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 
+import { rearingHoursAfterGraft } from './company_defaults.module.js';
 import type { CsvRecord, TransferData } from './company_transfer.module.js';
 import { emptyTransferData } from './company_transfer.module.js';
 
@@ -24,9 +25,23 @@ export interface DemoScaleReading {
   rain: number;
 }
 
+/**
+ * A queen rearing with the standard rearing method. `date` is the time of
+ * the grafting step (`REARING_GRAFT_STEP`).
+ */
+export interface DemoRearing {
+  name: string;
+  date: string;
+  larvae: number;
+  hatch: number;
+  mated: number;
+}
+
 export interface DemoData {
   companyName: string;
   data: TransferData;
+  /** One rearing per year, not part of the company archive. */
+  rearings: DemoRearing[];
   scale: {
     name: string;
     /** `id` of the hive row in `data.hives`. */
@@ -116,6 +131,7 @@ interface DemoText {
   races: { carnica: string; buckfast: string };
   matings: { station: string; home: string };
   scale: string;
+  rearing: string;
   notes: {
     dead: string;
     queenless: string;
@@ -197,6 +213,7 @@ const TEXT: Record<DemoLanguage, DemoText> = {
     races: { carnica: 'Carnica', buckfast: 'Buckfast' },
     matings: { station: 'Belegstelle', home: 'Standbegattung' },
     scale: 'Waage Rothwald',
+    rearing: 'Zucht',
     notes: {
       dead: 'Volk tot, Futter war noch vorhanden.',
       queenless: 'Weisellos, keine Brut. Volk aufgelöst.',
@@ -283,6 +300,7 @@ const TEXT: Record<DemoLanguage, DemoText> = {
     races: { carnica: 'Carnica', buckfast: 'Buckfast' },
     matings: { station: 'Mating station', home: 'Home apiary' },
     scale: 'Scale Rothwald',
+    rearing: 'Rearing',
     notes: {
       dead: 'Colony dead, stores were still there.',
       queenless: 'Queenless, no brood. Colony dissolved.',
@@ -385,6 +403,7 @@ interface Visit {
 
 class Generator {
   readonly data = emptyTransferData();
+  readonly rearings: DemoRearing[] = [];
   readonly text: DemoText;
   readonly random: Random;
   readonly today: string;
@@ -398,8 +417,12 @@ class Generator {
   readonly scaleEvents = new Map<string, number>();
   scaleHive!: Hive;
 
+  /** Days from grafting until the queens emerge. */
+  private readonly hatchDays: number;
+
   constructor(language: DemoLanguage, today: string) {
     this.text = TEXT[language];
+    this.hatchDays = rearingHoursAfterGraft(language) / 24;
     this.random = createRandom(SEED);
     this.today = today;
   }
@@ -706,6 +729,28 @@ class Generator {
   }
 
   /**
+   * The rearing of the year for the requeening in July: grafting in May,
+   * the queens emerge after `hatchDays` and are mated about three weeks
+   * later. Numbers after today stay 0. Returns the day the queens emerge.
+   */
+  rearing(year: number, queens: number) {
+    const { random } = this;
+    const graft = `${year}-05-${pad(random.int(18, 22))}`;
+    const hatchDate = addDays(graft, this.hatchDays);
+    const larvae = random.int(24, 32);
+    const hatch = Math.round(larvae * random.float(0.7, 0.85));
+    const mated = Math.min(hatch, queens + random.int(1, 3));
+    this.rearings.push({
+      name: `${this.text.rearing} ${year}`,
+      date: `${graft} 10:00:00`,
+      larvae: this.happened(graft) ? larvae : 0,
+      hatch: this.happened(hatchDate) ? hatch : 0,
+      mated: this.happened(addDays(hatchDate, 21)) ? mated : 0,
+    });
+    return hatchDate;
+  }
+
+  /**
    * True when an event on the date is over today. Events that change a
    * hive, a queen or a location (loss, swarm, split, requeening, move)
    * happen only then, so the current state stays correct. Tasks are also
@@ -886,6 +931,7 @@ class Generator {
         )
         .slice(0, random.int(8, 12)),
     );
+    const hatch = this.rearing(year, requeen.size);
     const honey = { flower: 0, forest: 0 };
     let harvestDate = `${year}-07-14`;
     this.round(year, 'harvest', '07-08', '07-14', (hive, visit) => {
@@ -917,11 +963,7 @@ class Generator {
       if (requeen.has(hive) && this.happened(visit.date)) {
         this.checkup(hive, visit, 'requeen', { note: text.notes.requeen });
         this.endQueen(hive, visit.date);
-        this.placeQueen(
-          hive,
-          this.queen(`${year}-06-${pad(random.int(1, 20))}`, 'station'),
-          visit.date,
-        );
+        this.placeQueen(hive, this.queen(hatch, 'station'), visit.date);
       }
     });
     this.round(year, 'trap', '07-17', '07-23', (hive, visit) => {
@@ -1184,6 +1226,7 @@ export function generateDemoData(
   return {
     companyName: generator.text.company,
     data: generator.data,
+    rearings: generator.rearings,
     scale: {
       name: generator.text.scale,
       hive_id: generator.scaleHive.id,
