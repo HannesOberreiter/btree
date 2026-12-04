@@ -15,7 +15,8 @@ import {
 } from '../utils.js';
 
 const testInsert = {
-  scale_id: 1,
+  // Set in beforeAll to the scale this test creates.
+  scale_id: 0,
   datetime: new Date().toISOString().replace('Z', '').replace('T', ' '),
   weight: 1,
   temp1: 2,
@@ -32,6 +33,16 @@ describe('scale Data routes', () => {
 
   beforeAll(async () => {
     agent = await createAuthenticatedAgent();
+    const scale = await doRequest(
+      agent,
+      'post',
+      '/api/v1/scale',
+      null,
+      accessToken,
+      { hive_id: 1, name: 'scaleDataTest' },
+    );
+    expect(scale.statusCode).toEqual(200);
+    testInsert.scale_id = scale.body.id;
     const res2 = await doRequest(
       agent,
       'post',
