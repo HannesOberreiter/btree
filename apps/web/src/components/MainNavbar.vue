@@ -113,18 +113,23 @@ function onWizBee() {
         <BtnQrScanner
           v-if="localPerf['show-qr-scanner'] && !$q.platform.is.mobile"
         />
-        <q-btn v-if="!storeUser.isReadOnly" flat dense @click="onWizBee">
-          <q-avatar size="28px">
-            <img
-              src="/wizbee/favicon-96x96.png"
-              alt="WizBee"
-              class="wizbee-icon-bw"
-            />
-          </q-avatar>
+        <!-- The span shows the tooltip also when the button is disabled. -->
+        <span>
+          <q-btn flat dense :disable="storeUser.isReadOnly" @click="onWizBee">
+            <q-avatar size="28px">
+              <img
+                src="/wizbee/favicon-96x96.png"
+                alt="WizBee"
+                class="wizbee-icon-bw"
+              />
+            </q-avatar>
+          </q-btn>
           <TooltipBase anchor="bottom middle" self="top middle">
-            WizBee
+            WizBee{{
+              storeUser.isReadOnly ? `: ${t('readOnlyNotAvailable')}` : ''
+            }}
           </TooltipBase>
-        </q-btn>
+        </span>
         <BtnFullscreen v-if="!$q.platform.is.mobile" />
         <BtnDarkMode v-show="!$q.platform.is.mobile" />
         <BtnWakeLock />

@@ -21,6 +21,8 @@ export interface MenuSection {
   premium?: boolean;
   /** Hide the link for read-only members (rank 3). */
   hideReadOnly?: boolean;
+  /** Show the link disabled for read-only members (rank 3). */
+  disableReadOnly?: boolean;
   params?: Record<string, string>;
   menu: MenuSection[] | boolean;
 }
@@ -320,7 +322,7 @@ const links = computed(
             label: 'WizBee',
             route: 'wizbee',
             icon: 'fas fa-person-circle-question',
-            hideReadOnly: true,
+            disableReadOnly: true,
             menu: [] as any
           },
           {
@@ -554,6 +556,7 @@ function openLink(link: string) {
             :key="subindex"
             :link="sublink"
             :disable="sublink.premium && !storeUser.isPremium ? true : false"
+            :read-only="!!sublink.disableReadOnly && storeUser.isReadOnly"
           />
         </div>
       </q-expansion-item>

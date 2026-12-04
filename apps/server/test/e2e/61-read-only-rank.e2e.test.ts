@@ -1,7 +1,7 @@
 /**
  * A read-only member (rank 3) cannot use WizBee, cannot redeem coupons,
  * cannot read the payment statistics, and sees only the own entry in the
- * member list.
+ * member list. It can read the temperature and the GTS of an apiary.
  */
 import type { Knex } from 'knex';
 import knex from 'knex';
@@ -22,6 +22,7 @@ describe('read-only rank', () => {
   let beeId: number;
   let otherBeeId: number;
   let companyId: number;
+  let apiaryId: number;
   let savedCompany: number | null;
 
   beforeAll(async () => {
@@ -41,6 +42,12 @@ describe('read-only rank', () => {
       { bee_id: beeId, user_id: companyId, rank: 3 },
       { bee_id: otherBeeId, user_id: companyId, rank: 1 },
     ]);
+    [apiaryId] = await db('apiaries').insert({
+      name: 'ReadOnly',
+      user_id: companyId,
+      latitude: 0,
+      longitude: 0,
+    });
 
     // A separate session, so the other tests keep the admin session.
     agent = await createAuthenticatedAgent();
@@ -58,6 +65,7 @@ describe('read-only rank', () => {
   afterAll(async () => {
     await db('bees').where('id', beeId).update({ saved_company: savedCompany });
     await db('bees').where('id', otherBeeId).del();
+    await db('apiaries').where('id', apiaryId).del();
     await db('companies').where('id', companyId).del();
     await db.destroy();
   });
@@ -120,5 +128,30 @@ describe('read-only rank', () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0].bee_id).toEqual(beeId);
     expect(res.body[0].user.email).toEqual(demoUser.email);
+  });
+
+  // The guard lets rank 3 through: the company is not premium.
+  it('402 - temperature', async () => {
+    const res = await doQueryRequest(
+      agent,
+      '/api/v1/service/temperature',
+      apiaryId,
+      null,
+      null,
+    );
+    expect(res.statusCode).toEqual(402);
+  });
+
+  // A future year stops GTS before it calls the weather API.
+  it('400 - GTS reaches the year check', async () => {
+    const res = await doQueryRequest(
+      agent,
+      '/api/v1/service/gruenlandtemperatursumme',
+      apiaryId,
+      null,
+      { year: new Date().getFullYear() + 1 },
+    );
+    expect(res.statusCode).toEqual(400);
+    expect(res.body.message).toEqual('Year cannot be in the future');
   });
 });
