@@ -420,6 +420,56 @@ describe('company routes', () => {
     });
   });
 
+  describe('session company does not exist', () => {
+    it('404 - patch and coupon', async () => {
+      // A separate session, so the shared agent keeps its company.
+      const staleAgent = await createAuthenticatedAgent();
+      const bee = await db('bees').where('email', demoUser.email).first('id');
+      const { saved_company: savedCompany } = await db('bees')
+        .where('id', bee.id)
+        .first('saved_company');
+      const temp = await doRequest(staleAgent, 'post', route, null, null, {
+        name: `TempStale${Date.now()}`,
+      });
+      expect(temp.statusCode).toEqual(200);
+      const change = await doRequest(
+        staleAgent,
+        'patch',
+        '/api/v1/user/company',
+        null,
+        null,
+        { saved_company: temp.body.id },
+      );
+      expect(change.statusCode).toEqual(200);
+      try {
+        // The company row goes away, the session still points to it.
+        await db('company_bee').where('user_id', temp.body.id).del();
+        await db('companies').where('id', temp.body.id).del();
+
+        const patch = await doRequest(staleAgent, 'patch', route, null, null, {
+          name: patchCompanyName,
+        });
+        expect(patch.statusCode).toEqual(404);
+        expect(patch.body.message).toEqual('Company not found');
+
+        const coupon = await doRequest(
+          staleAgent,
+          'post',
+          `${route}/coupon`,
+          null,
+          null,
+          { coupon: `STALE_${Date.now()}` },
+        );
+        expect(coupon.statusCode).toEqual(404);
+        expect(coupon.body.message).toEqual('Company not found');
+      } finally {
+        await db('bees')
+          .where('id', bee.id)
+          .update({ saved_company: savedCompany });
+      }
+    });
+  });
+
   describe('delete /:id error codes', () => {
     it('403 COMPANY_HAS_OTHER_USERS - other users in the company', async () => {
       const temp = await doRequest(agent, 'post', route, null, accessToken, {

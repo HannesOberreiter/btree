@@ -1,4 +1,5 @@
 import httpErrors from 'http-errors';
+import { NoResultError } from 'kysely';
 
 export type MappedDatabaseError = Error & {
   statusCode?: number;
@@ -29,12 +30,13 @@ export function checkMySQLError(error: unknown): MappedDatabaseError {
   if (!(error instanceof Error)) {
     return httpErrors.InternalServerError('Unknown error');
   }
-  const databaseError = error as DatabaseErrorShape;
-  if (databaseError.name === 'NoResultError') {
+  // Kysely does not set `name` on NoResultError, so check the class.
+  if (error instanceof NoResultError) {
     const mapped = httpErrors.NotFound(error.message) as MappedDatabaseError;
     mapped.code = 'NOT_FOUND';
     return mapped;
   }
+  const databaseError = error as DatabaseErrorShape;
   if (databaseError.code === 'ER_DUP_ENTRY') {
     const mapped = httpErrors.Conflict('duplicate') as MappedDatabaseError;
     mapped.code = 'UNIQUE_VIOLATION';
