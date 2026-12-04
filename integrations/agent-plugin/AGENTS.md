@@ -9,6 +9,7 @@ Bundle plugin for ClawHub (`@hannesoberreiter/btree`). OpenClaw and Claude Code 
 - `README.md` is the public page on ClawHub. Write it for beekeepers. Its frontmatter `description` is the ClawHub summary.
 - `.clawhubignore` lists the files that must not go into the package. Add each new file that is only for maintainers.
 - release-please releases this folder as the component `btree-agent-plugin` and writes the version into `.claude-plugin/plugin.json`. Do not change that version by hand.
+- release-please rewrites `.claude-plugin/plugin.json` on `main` with 2-space indentation and one array item per line. Keep that format on `beta`, so that the merge of `beta` into `main` has no conflict.
 - The job `publish-agent-plugin` in `.github/workflows/release-please.yml` publishes a release to ClawHub. It needs the repository secret `CLAWHUB_TOKEN`.
 - The web app deploys a change to `SKILL.md` only with its next release, because release-please assigns a commit to an app by its changed paths.
 
