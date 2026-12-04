@@ -10,5 +10,13 @@
   "privacyPolicyUrl": "https://www.btree.at/data-privacy/",
   "repository": "https://github.com/HannesOberreiter/btree",
   "license": "AGPL-3.0-only",
-  "keywords": ["beekeeping", "apiary", "hive", "varroa", "btree", "mcp"]
+  "keywords": ["beekeeping", "apiary", "hive", "varroa", "btree", "mcp"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "btree": {
+      "type": "http",
+      "url": "https://api.btree.at/api/v1/mcp",
+      "auth": "oauth"
+    }
+  }
 }
