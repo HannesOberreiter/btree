@@ -27,7 +27,7 @@ export default function routes(
   server.post(
     '/ask/stream',
     {
-      preHandler: Guard.authorize([ROLES.admin, ROLES.user, ROLES.read]),
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
       schema: {
         body: wizBeeStreamBody,
       },
@@ -42,7 +42,7 @@ export default function routes(
         querystring: compatibilityQuerySchema,
         response: { 200: permissiveJsonResponseSchema },
       },
-      preHandler: Guard.authorize([ROLES.admin, ROLES.user, ROLES.read]),
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
     },
     WizBeeController.getWizBeeUsage,
   );

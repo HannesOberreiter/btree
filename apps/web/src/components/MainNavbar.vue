@@ -113,7 +113,7 @@ function onWizBee() {
         <BtnQrScanner
           v-if="localPerf['show-qr-scanner'] && !$q.platform.is.mobile"
         />
-        <q-btn flat dense @click="onWizBee">
+        <q-btn v-if="!storeUser.isReadOnly" flat dense @click="onWizBee">
           <q-avatar size="28px">
             <img
               src="/wizbee/favicon-96x96.png"

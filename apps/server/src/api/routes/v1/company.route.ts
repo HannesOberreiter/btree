@@ -149,7 +149,7 @@ export default function routes(
   server.post(
     '/coupon',
     {
-      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
       schema: {
         body: companyCouponSchema,
         response: { 200: companyPaidResponseSchema },
@@ -300,7 +300,7 @@ export default function routes(
     '/payments',
     {
       schema: { response: { 200: companyPaymentsResponseSchema } },
-      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
     },
     async (request) => getCompanyPaymentStats(db, request.session.user.user_id),
   );

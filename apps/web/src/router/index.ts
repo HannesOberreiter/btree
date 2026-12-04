@@ -55,6 +55,14 @@ export default defineRouter(({ store }) => {
       return { name: 'login' };
     }
 
+    if (
+      to.matched.some(record => record.meta.hideReadOnly) &&
+      storeUser.isReadOnly
+    ) {
+      console.warn('Read-only member redirect');
+      return { name: 'calendar' };
+    }
+
     if (!(from.name === 'new-quicktool' && to.name === 'new-quicktool')) {
       routerStore.previous = from.name as any;
       routerStore.params = from.params as any;

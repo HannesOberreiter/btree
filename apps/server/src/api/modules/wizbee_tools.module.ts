@@ -2298,7 +2298,12 @@ export function createWizBeeTools(
         'List the members of the current company with bee_id, username, email, rank and last visit. Use it to resolve bee_id and edit_id in task records.',
       inputSchema: z.object({}),
       execute: async () => {
-        const members = await listCompanyUsers(db, context.userId);
+        const members = await listCompanyUsers(
+          db,
+          context.userId,
+          context.beeId,
+          context.rank,
+        );
         return members.map((member) => ({
           bee_id: member.bee_id,
           username: member.user.username,

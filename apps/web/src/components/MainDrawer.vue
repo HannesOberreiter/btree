@@ -19,6 +19,8 @@ export interface MenuSection {
   icon: string;
   count?: number;
   premium?: boolean;
+  /** Hide the link for read-only members (rank 3). */
+  hideReadOnly?: boolean;
   params?: Record<string, string>;
   menu: MenuSection[] | boolean;
 }
@@ -318,6 +320,7 @@ const links = computed(
             label: 'WizBee',
             route: 'wizbee',
             icon: 'fas fa-person-circle-question',
+            hideReadOnly: true,
             menu: [] as any
           },
           {
@@ -436,6 +439,7 @@ const links = computed(
             route: 'setting-profile',
             params: { tab: 'api' },
             icon: 'fas fa-cogs',
+            hideReadOnly: true,
             menu: [] as any
           }
         ]
@@ -480,6 +484,7 @@ const links = computed(
             label: t('premium'),
             route: 'premium',
             icon: 'fas fa-face-smile',
+            hideReadOnly: true,
             menu: [] as any
           },
           {
@@ -491,6 +496,14 @@ const links = computed(
         ]
       }
     ] as MenuSection[]
+);
+
+const visibleLinks = computed(() =>
+  links.value.map(link =>
+    Array.isArray(link.menu) && storeUser.isReadOnly
+      ? { ...link, menu: link.menu.filter(sublink => !sublink.hideReadOnly) }
+      : link
+  )
 );
 
 function openLink(link: string) {
@@ -523,7 +536,7 @@ function openLink(link: string) {
         </q-item-section>
       </q-item>
       <q-expansion-item
-        v-for="(link, index) in links"
+        v-for="(link, index) in visibleLinks"
         :key="index"
         group="sidebar"
         :content-inset-level="0.3"
