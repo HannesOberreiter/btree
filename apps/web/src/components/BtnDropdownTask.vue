@@ -2,6 +2,7 @@
 import { useQuasar } from 'quasar';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
@@ -10,6 +11,7 @@ import TooltipBase from '@/components/TooltipBase.vue';
 const emit = defineEmits(['refetch']);
 const { t } = useI18n();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 
 const TASKS = [
   { label: t('checkup'), name: 'checkup', icon: 'fas fa-search-plus' },
@@ -40,9 +42,12 @@ function openModal(task: { label: string; name: string; icon: string }) {
       v-for="(task, index) in TASKS"
       :key="index"
       :icon="task.icon"
+      :disable="storeUser.isReadOnly"
       @click="() => openModal(task)"
     >
-      <TooltipBase>{{ task.label }}</TooltipBase>
+      <TooltipBase>
+        {{ storeUser.isReadOnly ? $t('readOnlyNotAvailable') : task.label }}
+      </TooltipBase>
     </BtnBase>
   </BtnBaseGroup>
   <q-btn-dropdown
@@ -53,6 +58,7 @@ function openModal(task: { label: string; name: string; icon: string }) {
     stretch
     no-caps
     flat
+    :disable="storeUser.isReadOnly"
     @click="() => openModal(currentTask)"
   >
     <q-list>

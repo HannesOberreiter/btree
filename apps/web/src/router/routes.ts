@@ -255,7 +255,9 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/new',
     meta: {
-      auth: true
+      auth: true,
+      // Pages that only write: read-only members go to the calendar.
+      hideReadOnly: true
     },
     component: MainLaylout,
     children: [
@@ -321,7 +323,9 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/edit',
     meta: {
-      auth: true
+      auth: true,
+      // Pages that only write: read-only members go to the calendar.
+      hideReadOnly: true
     },
     component: MainLaylout,
     children: [
