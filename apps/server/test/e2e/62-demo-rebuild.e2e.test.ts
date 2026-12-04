@@ -65,16 +65,8 @@ describe('demo rebuild', () => {
 
   afterAll(async () => {
     const kysely = KyselyServer.getInstance().db;
-    for (const companyId of [second.companyId, otherCompanyId]) {
-      await db('scale_data')
-        .whereIn(
-          'scale_id',
-          db('scales').select('id').where('user_id', companyId),
-        )
-        .delete();
-      await db('scales').where('user_id', companyId).delete();
+    for (const companyId of [second.companyId, otherCompanyId])
       await deleteCompany(kysely, companyId);
-    }
     await db('field_settings')
       .whereIn('bee_id', [second.ownerId, second.viewerId])
       .delete();
