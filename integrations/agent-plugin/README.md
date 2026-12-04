@@ -1,27 +1,48 @@
-# b.tree agent plugin
+---
+description: Beekeeping assistant for the b.tree app. Manage apiaries, hives, feeding, Varroa treatments, checkups, harvests and todos from your AI agent.
+---
 
-Agent plugin for the [b.tree](https://www.btree.at) beekeeping app. It contains:
+# b.tree Beekeeping Manager
 
-- `skills/btree-beekeeping-manager/SKILL.md`: the b.tree Beekeeping Manager skill.
-- `.mcp.json`: the b.tree MCP server at `https://api.btree.at/api/v1/mcp`. The user signs in with OAuth.
-- `.claude-plugin/plugin.json`: the plugin manifest. OpenClaw and Claude Code read it.
+Connect your AI agent to [b.tree](https://www.btree.at), the beekeeping app. Your agent can then read and record your beekeeping work, for example:
 
-The b.tree tools need a b.tree premium subscription.
+- "List my apiaries and hives."
+- "Record a feeding of 3:2 sugar syrup for all hives in the forest apiary."
+- "Which colonies got a Varroa treatment this year?"
+- "Compare my honey harvests of the last two years."
+- "What is the weather at my apiary this weekend?"
 
-Privacy: https://www.btree.at/data-privacy/
+The plugin contains:
 
-## Maintenance
+- the b.tree MCP server (`https://api.btree.at/api/v1/mcp`) with more than 50 tools for apiaries, hives, feeding, treatments, checkups, harvests, todos, movements, queens, stock, wax and statistics,
+- the b.tree Beekeeping Manager skill. It tells your agent the b.tree conventions, for example to resolve hive IDs before it writes a record and to confirm changes with you.
 
-- The web app shows `SKILL.md` as the skill template on the Agent Keys page (`apps/web/src/components/ListAgentKeys.vue`). The web app replaces `https://api.btree.at/api` with the URL of its own backend.
-- release-please releases this folder as the component `btree-agent-plugin`. It writes the version into `.claude-plugin/plugin.json`. The release job in `.github/workflows/release-please.yml` publishes the release to ClawHub as `@hannesoberreiter/btree`.
-- The web app deploys a change to `SKILL.md` only with its next release, because release-please assigns a commit to an app by its changed paths.
-- Do not change `version` in `.claude-plugin/plugin.json` by hand.
+## Requirements
 
-Check the bundle before you publish by hand:
+- A b.tree account with a [Premium subscription](https://app.btree.at/premium).
+- A b.tree role that can write data, if your agent must create or change records. Read-only members can only use the read tools.
 
-```sh
-claude plugin validate integrations/agent-plugin
-clawhub package publish integrations/agent-plugin \
-  --owner hannesoberreiter --name @hannesoberreiter/btree \
-  --version 1.0.0 --dry-run
-```
+## Install in OpenClaw
+
+1. Install the plugin:
+
+   ```bash
+   openclaw plugins install @hannesoberreiter/btree
+   ```
+
+2. Sign in to b.tree:
+
+   ```bash
+   openclaw mcp login btree
+   ```
+
+3. Your browser opens b.tree. Sign in, review the requested access, and approve it.
+4. Start a new session and ask your agent to list your apiaries.
+
+You can revoke the access at any time in b.tree under **Settings → Profile → MCP**.
+
+## More information
+
+- Documentation: https://www.btree.at/doc-agent/
+- Privacy: https://www.btree.at/data-privacy/
+- Source: https://github.com/HannesOberreiter/btree/tree/main/integrations/agent-plugin
