@@ -705,6 +705,16 @@ class Generator {
     });
   }
 
+  /**
+   * True when an event on the date is over today. Events that change a
+   * hive, a queen or a location (loss, swarm, split, requeening, move)
+   * happen only then, so the current state stays correct. Tasks are also
+   * generated after today, as planned tasks.
+   */
+  happened(date: string) {
+    return date <= this.today;
+  }
+
   event(date: string, weight: number) {
     this.scaleEvents.set(date, (this.scaleEvents.get(date) ?? 0) + weight);
   }
@@ -728,7 +738,7 @@ class Generator {
         .slice(0, random.int(3, 6)),
     );
     this.round(year, 'spring', '03-15', '03-31', (hive, visit) => {
-      if (lost.has(hive)) {
+      if (lost.has(hive) && this.happened(visit.date)) {
         const queenless = random.chance(0.3);
         this.checkup(hive, visit, 'check', {
           note: queenless ? text.notes.queenless : text.notes.dead,
@@ -785,7 +795,8 @@ class Generator {
         .slice(0, random.int(1, 2)),
     );
     this.round(year, 'swarm', '05-20', '05-31', (hive, visit) => {
-      if (swarmed.has(hive)) {
+      // The new queen lays eggs about 3 weeks after the swarm.
+      if (swarmed.has(hive) && this.happened(addDays(visit.date, 21))) {
         this.checkup(hive, visit, 'swarmed', {
           queencells: true,
           note: text.notes.swarmed,
@@ -825,6 +836,8 @@ class Generator {
       '06-01',
       '06-12',
       (hive, visit) => {
+        // The new queen of the split lays eggs about 30 days later.
+        if (!this.happened(addDays(visit.date, 30))) return;
         this.checkup(hive, visit, 'split', { note: text.notes.split });
         const split = this.hive(hive.home, visit.date, 'split');
         split.strength = 0.7;
@@ -853,6 +866,7 @@ class Generator {
       .slice(0, FOREST_HIVES);
     const moveOut = `${year}-06-${pad(random.int(16, 20))}`;
     for (const hive of forest) {
+      if (!this.happened(moveOut)) break;
       hive.forest = true;
       this.move(hive, FOREST_APIARY, moveOut);
     }
@@ -900,7 +914,7 @@ class Generator {
         });
       }
       this.treatment(hive, visit, 'trapIn', 1);
-      if (requeen.has(hive)) {
+      if (requeen.has(hive) && this.happened(visit.date)) {
         this.checkup(hive, visit, 'requeen', { note: text.notes.requeen });
         this.endQueen(hive, visit.date);
         this.placeQueen(
@@ -916,7 +930,7 @@ class Generator {
     });
     const moveBack = `${year}-07-${pad(random.int(25, 28))}`;
     for (const hive of forest) {
-      if (hive.lost) continue;
+      if (hive.lost || !hive.forest || !this.happened(moveBack)) continue;
       hive.forest = false;
       this.move(hive, hive.home, moveBack);
     }

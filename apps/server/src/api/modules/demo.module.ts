@@ -13,6 +13,7 @@ import {
 } from './company_transfer.module.js';
 import type { DemoLanguage } from './demo_data.module.js';
 import { DEMO_LANGUAGES, generateDemoData } from './demo_data.module.js';
+import { saveFieldSettings } from './field_setting.module.js';
 
 const PREMIUM_YEARS = 2;
 const SCALE_DATA_CHUNK = 500;
@@ -90,26 +91,6 @@ async function demoAccount(
     })
     .executeTakeFirstOrThrow();
   return Number(insert.insertId);
-}
-
-async function setFieldSettings(trx: Transaction<DB>, beeId: number) {
-  const settings = JSON.stringify(VIEWER_FIELD_SETTINGS);
-  const existing = await trx
-    .selectFrom('field_settings')
-    .select('id')
-    .where('bee_id', '=', beeId)
-    .executeTakeFirst();
-  if (existing)
-    await trx
-      .updateTable('field_settings')
-      .set({ settings })
-      .where('id', '=', existing.id)
-      .execute();
-  else
-    await trx
-      .insertInto('field_settings')
-      .values({ bee_id: beeId, settings })
-      .execute();
 }
 
 async function deleteDemoCompany(db: Kysely<DB>, companyId: number) {
@@ -225,7 +206,6 @@ export async function rebuildDemoCompany(
       .set({ saved_company: companyId })
       .where('id', 'in', demoIds)
       .execute();
-    await setFieldSettings(trx, viewerId);
     return {
       companyId,
       ownerId,
@@ -235,6 +215,9 @@ export async function rebuildDemoCompany(
     };
   });
 
+  await saveFieldSettings(db, result.viewerId, {
+    settings: VIEWER_FIELD_SETTINGS,
+  });
   for (const companyId of result.old) await deleteDemoCompany(db, companyId);
 
   return {

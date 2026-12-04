@@ -28,6 +28,7 @@ async function countRows(db: Knex, table: string, companyId: number) {
 
 describe('demo rebuild', () => {
   let db: Knex;
+  let otherBeeId: number;
   let otherCompanyId: number;
   let first: Awaited<ReturnType<typeof rebuildDemoCompany>>;
   let second: Awaited<ReturnType<typeof rebuildDemoCompany>>;
@@ -40,7 +41,7 @@ describe('demo rebuild', () => {
       TODAY,
     );
     // A company of another user that invited the viewer.
-    const [otherBeeId] = await db('bees').insert({
+    [otherBeeId] = await db('bees').insert({
       email: `demo-other${Date.now()}@demo.at`,
     });
     [otherCompanyId] = await db('companies').insert({
@@ -72,7 +73,9 @@ describe('demo rebuild', () => {
     await db('field_settings')
       .whereIn('bee_id', [second.ownerId, second.viewerId])
       .delete();
-    await db('bees').whereIn('id', [second.ownerId, second.viewerId]).delete();
+    await db('bees')
+      .whereIn('id', [second.ownerId, second.viewerId, otherBeeId])
+      .delete();
     await db.destroy();
   });
 
@@ -134,17 +137,23 @@ describe('demo rebuild', () => {
     expect(years.map((row) => Number(row.year))).toEqual([2024, 2025, 2026]);
   });
 
-  it('deletes the old demo company and keeps the company of another user', async () => {
+  it('keeps the accounts and reports the deleted company', () => {
     expect(second.companyId).not.toBe(first.companyId);
     expect(second.ownerId).toBe(first.ownerId);
     expect(second.viewerId).toBe(first.viewerId);
     expect(second.deletedCompanies).toEqual([first.companyId]);
-    expect(second.leftCompanies).toEqual([otherCompanyId]);
+  });
+
+  it('deletes the old demo company with its scales', async () => {
     expect(
       await db('companies').where('id', first.companyId).first(),
     ).toBeUndefined();
     expect(await countRows(db, 'hives', first.companyId)).toBe(0);
     expect(await countRows(db, 'scales', first.companyId)).toBe(0);
+  });
+
+  it('keeps the company of another user without the viewer', async () => {
+    expect(second.leftCompanies).toEqual([otherCompanyId]);
     expect(
       await db('companies').where('id', otherCompanyId).first(),
     ).toBeDefined();
@@ -175,6 +184,22 @@ describe('demo data generator', () => {
         })),
       ),
     ).not.toThrow();
+  });
+
+  it('changes hives, queens and locations only until today', () => {
+    for (const today of [TODAY, '2027-01-01']) {
+      const { data } = generateDemoData('de', today);
+      const after = (value: unknown) =>
+        typeof value === 'string' && value > today;
+      expect(data.hives.filter((row) => after(row.modus_date))).toEqual([]);
+      expect(data.queens.filter((row) => after(row.modus_date))).toEqual([]);
+      expect(data.movedates.filter((row) => after(row.date))).toEqual([]);
+      expect(
+        data.queen_placements.filter(
+          (row) => after(row.from_date) || after(row.to_date),
+        ),
+      ).toEqual([]);
+    }
   });
 
   it('marks only past records as done', () => {
