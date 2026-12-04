@@ -93,6 +93,22 @@ back to the configured credentials if test-account creation fails. Do not use
 production SMTP credentials or a production database. The existing `SERVER=us`
 environment selection also applies.
 
+### Demo companies
+
+The server has two demo companies, `Demo-Imkerei` (de) and `Demo Apiary` (en), with generated, fake data for the current year and the two years before it. A cron job rebuilds them on 1 January at 03:00 Europe/Vienna, and only when the schedules are on (not with `CRONJOB=off` or in child mode). To rebuild them by hand, for example after a change of the generator, run:
+
+```bash
+docker exec <server-container> pnpm run demo:rebuild
+```
+
+The optional argument `YYYY-MM-DD` sets the date of "today", which sets the years of the data and which records are done. The rebuild works in every environment:
+
+1. It creates the accounts `demo+de@btree.at` and `demo+en@btree.at` (admin) and `demo+viewer-de@btree.at` and `demo+viewer-en@btree.at` (read-only) if they do not exist. Nobody knows their passwords; set the password of an admin account with "Forgot password".
+2. It inserts a new demo company with premium for 2 years, and sets it as the active company of both accounts.
+3. It deletes the old demo companies. A company of these accounts with other members is not deleted, but the rebuild removes the demo accounts from it.
+
+The generator is `src/api/modules/demo_data.module.ts`. It uses a fixed seed, so the same date always gives the same data.
+
 ## Development
 
 Use Node 22 and the pnpm version pinned in `package.json`. Configure `env/development.env` and `env/test.env` using `env/example.env`, and provide MariaDB and Redis before running the server or E2E tests.
