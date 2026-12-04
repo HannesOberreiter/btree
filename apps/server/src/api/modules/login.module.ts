@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import httpErrors from 'http-errors';
@@ -7,6 +5,7 @@ import httpErrors from 'http-errors';
 import { MailService } from '../../services/mail.service.js';
 import type { Database } from '../../types/database.types.js';
 import { isPaidDayValid } from '../utils/date.util.js';
+import { hashPassword, verifyPassword } from '../utils/password.util.js';
 
 dayjs.extend(utc);
 
@@ -57,6 +56,7 @@ async function fetchUser(db: Database, email: string, beeId = 0) {
       'companies.name',
       'companies.paid',
       'companies.api_active',
+      'companies.breeding_system',
       'company_bee.rank',
     ])
     .where('company_bee.bee_id', '=', user.id)
@@ -111,15 +111,33 @@ async function checkBruteForce(db: Database, beeId: number) {
   return true;
 }
 
-function checkPassword(
+/**
+ * Checks the password and, when it is valid but stored in a legacy format,
+ * replaces the stored hash with plain argon2id. The update matches the old
+ * hash, so it does not overwrite a password changed in the meantime.
+ */
+async function checkPassword(
+  db: Database,
+  beeId: number,
   inputPassword: string,
-  dbPassword: string,
-  salt: string,
-  hash = 'sha512',
+  dbPassword: string | null,
+  salt: string | null,
 ) {
-  const hexInputPassword = createHash(hash).update(inputPassword).digest('hex');
-  const saltedPassword = hexInputPassword + salt;
-  return createHash(hash).update(saltedPassword).digest('hex') === dbPassword;
+  const { valid, needsRehash } = await verifyPassword(
+    inputPassword,
+    dbPassword,
+    salt,
+  );
+  if (valid && needsRehash && dbPassword) {
+    const credentials = await hashPassword(inputPassword);
+    await db
+      .updateTable('bees')
+      .set(credentials)
+      .where('id', '=', beeId)
+      .where('password', '=', dbPassword)
+      .execute();
+  }
+  return valid;
 }
 
 async function reviewPassword(db: Database, beeId: number, password: string) {
@@ -129,9 +147,8 @@ async function reviewPassword(db: Database, beeId: number, password: string) {
     .where('id', '=', beeId)
     .executeTakeFirst();
   if (
-    !user?.password ||
-    !user.salt ||
-    !checkPassword(password, user.password, user.salt)
+    !user ||
+    !(await checkPassword(db, beeId, password, user.password, user.salt))
   ) {
     throw httpErrors.Forbidden('Wrong password');
   }
@@ -160,9 +177,7 @@ async function loginCheck(
   const { rank, paid } = await getPaidRank(db, user.id, company);
   if (!beeId) {
     if (
-      !user.password ||
-      !user.salt ||
-      !checkPassword(password, user.password, user.salt)
+      !(await checkPassword(db, user.id, password, user.password, user.salt))
     ) {
       await insertWrongPasswordTry(db, user.id);
       throw httpErrors.Forbidden('Invalid password');

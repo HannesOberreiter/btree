@@ -4,6 +4,7 @@ Monorepo of the b.tree beekeeping app. Each app is a separate pnpm project with 
 
 - `apps/server`: the API server. Read `apps/server/AGENTS.md` before you change it.
 - `apps/web`: the web app (PWA). Read `apps/web/AGENTS.md` before you change it.
+- `integrations/agent-plugin`: the agent skill and plugin that ClawHub publishes, and the source of the skill template in the web app. Read its `README.md` before you change it.
 
 ## Branches and PRs
 

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "btree": {
+      "type": "http",
+      "url": "https://api.btree.at/api/v1/mcp",
+      "auth": "oauth"
+    }
+  }
+}

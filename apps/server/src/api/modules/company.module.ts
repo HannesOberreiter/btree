@@ -34,12 +34,13 @@ export async function redeemCompanyCoupon(
   body: CompanyCouponBody,
 ) {
   const paid = await db.transaction().execute(async (transaction) => {
-    await transaction
+    const company = await transaction
       .selectFrom('companies')
       .select('id')
       .where('id', '=', companyId)
       .forUpdate()
-      .executeTakeFirstOrThrow();
+      .executeTakeFirst();
+    if (!company) throw httpErrors.NotFound('Company not found');
 
     const cooldownStarted = new Date(
       Date.now() - PROMO_COOLDOWN_HOURS * 60 * 60 * 1000,
@@ -162,7 +163,8 @@ export async function updateCompany(
       .selectFrom('companies')
       .selectAll()
       .where('id', '=', companyId)
-      .executeTakeFirstOrThrow();
+      .executeTakeFirst();
+    if (!company) throw httpErrors.NotFound('Company not found');
     if (
       (body.api_change === true || body.api_active === true) &&
       !(await isPremium(companyId, transaction))
@@ -180,6 +182,9 @@ export async function updateCompany(
           api_active: body.api_active,
         }),
         ...(regenerateKey && { api_key: randomBytes(25).toString('hex') }),
+        ...(body.breeding_system !== undefined && {
+          breeding_system: body.breeding_system,
+        }),
       })
       .where('id', '=', companyId)
       .execute();

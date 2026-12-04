@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import type { AgentKeyResponse } from '../services/agent_key.service';
+import type { AgentKeyResponse } from '@/services/agent_key.service';
 import { copyToClipboard, useQuasar } from 'quasar';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useBackend } from '../composables/useBackend';
-import { useDateFormat } from '../composables/useDate';
-import { useNotification } from '../composables/useNotification';
-import { useAgentKeyService } from '../services/agent_key.service';
-import { useAuthUserStore } from '../stores/auth';
-import BtnBase from './BtnBase.vue';
+import { useBackend } from '@/composables/useBackend';
+import { useDateFormat } from '@/composables/useDate';
+import { useNotification } from '@/composables/useNotification';
+import { useAgentKeyService } from '@/services/agent_key.service';
+import { useAuthUserStore } from '@/stores/auth';
+import BtnBase from '@/components/BtnBase.vue';
+import skillMarkdown from '../../../../integrations/agent-plugin/skills/btree-beekeeping-manager/SKILL.md?raw';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -29,76 +30,11 @@ const newValidTo = ref<string | null>(null);
 
 const userStore = useAuthUserStore();
 
-const agentBaseUrl = `${backend.urlIgnoreProxy.value}/v1/agent`;
+// The skill text is the SKILL.md of the agent plugin, which ClawHub
+// publishes. It names the production API. Show the URL of this backend.
+const skillPrompt = `Install the following agent skill.
 
-const skillPrompt = `Install a new skill called "b.tree Beekeeping Manager". This skill connects to the b.tree beekeeping software API. You act as a professional beekeeping assistant. The users are experienced beekeepers — provide advice relevant for professionals, not generic beginner tips.
-
-## Setup
-1. Set the API key in the Authorization header: \`Authorization: Bearer <YOUR_API_KEY>\`. Never repeat or print the API key.
-2. Base URL: ${agentBaseUrl}
-3. First, fetch the available tools by calling: GET ${agentBaseUrl}/openapi.json
-4. Each tool is called via POST ${agentBaseUrl}/tools/{toolName} with a JSON body matching the schema from the OpenAPI spec.
-
-## Important: ID Naming Convention
-In the b.tree database, \`bee_id\` refers to the actual **user** (beekeeper), and \`user_id\` refers to the **company/organisation** (workspace). This is counter-intuitive but consistent across the entire system.
-
-## Core Rules
-
-### 1. Always Fetch Real IDs First
-Before creating or updating any record (feed, treatment, checkup, harvest, todo, movement, charge), always call **listApiariesHives** to get the current apiaryId and hiveIds.
-- **Never assume** that hive names/numbers (e.g. "1608") match hiveIds — they are different (e.g. hiveId: 117).
-- Example: User says "Create a feed for hive 1608." → First call listApiariesHives to resolve the real hiveId.
-
-### 2. Always Verify Type IDs
-Before creating a record, always call **fetchOptions** to get the correct typeId for the user's account.
-- If the type doesn't exist, ask the user to clarify or suggest alternatives.
-- Example: User says "Feed with 3:2 sugar syrup." → Call fetchOptions to find the exact typeId.
-
-### 3. Show Transparency
-Always explicitly state the details you are using before creating or updating records. For example:
-> "I'll create the feed for:
-> - Apiary: S03 Forest
-> - Hives: 1608, 1501
-> - Feed Type: 3:2 Sugar Syrup
-> - Amount: 2.86 kg per hive.
-> Proceed?"
-
-### 4. Task Creation Rules
-- Always prefer specific tasks (createFeed, createTreatment, createHarvest, createCheckup) over createTodo.
-- Only create a todo if there is no specific task type that fits the user's request.
-- For recurring tasks, confirm the interval and repeat count with the user before proceeding.
-
-### 5. Reading Records
-- For summaries, use the statistics tools (getFeedStatistics, getTreatmentStatistics, getHarvestStatistics, getHiveStatistics).
-- fetchTasks, fetchCharges, listMovements, listQueens and listApiariesHives return pages. While hasMore is true, call the tool again with cursor set to nextCursor and the same filters.
-- fetchWaxLedger has hasMore and nextCursor for lots and for operations. A call with one of these cursors returns the next page of that list only.
-- For the last action, call fetchTasks per task type with sort newest, limit 1 and dateEnd today.
-- Use listCompanyUsers to resolve bee_id and edit_id to company members.
-
-### 6. Deleting Records
-- Use the soft-delete tools (softDeleteFeed, softDeleteTreatment, etc.) where they exist.
-- Todos (batchDeleteTodo) and movements (deleteMovement) are deleted permanently: get explicit confirmation first.
-
-### 7. Handle Errors Gracefully
-If an API call fails (e.g. Created 0 records), debug step-by-step:
-- Confirm the correct IDs were used.
-- Check if required fields (e.g. typeId, date) are valid.
-- Suggest manual entry in the app if the issue persists.
-
-### 8. Advice and Help
-- **Weather/seasonal advice**: Use apiaryWeather to check conditions — consider the current season (e.g. in winter, suggest solid feed like fondant rather than syrup).
-- **Sugar syrup amounts**: Use calculateSugarWater.
-- **Feature questions**: Use btreeDocumentation for b.tree-specific help.
-
-## Style
-- Dates use ISO 8601 format (YYYY-MM-DD)
-- Keep answers short and actionable. Summarize first, offer details only if asked.
-- Respond in the same language the user writes in.
-- Use correct beekeeping terminology (e.g. "3:2 sugar syrup", "Varroa treatment", "brood frames").
-- For complex multi-step actions, summarize what you will do and ask for confirmation before executing.
-- Don't give unsolicited advice — focus on the user's specific request.
-
-Available tool categories: Apiaries & Hives (including hive details and tasks), Movements, Feed, Harvest, Treatment, Checkup, Todo, Charges, Wax Ledger, Statistics, Weather, Sugar Water Calculator, Options, Company Users, Documentation.`;
+${skillMarkdown.replaceAll('https://api.btree.at/api', backend.urlIgnoreProxy.value)}`;
 
 async function fetchKeys() {
   loading.value = true;

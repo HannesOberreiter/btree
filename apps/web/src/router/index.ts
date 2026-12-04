@@ -5,11 +5,11 @@ import {
   createWebHashHistory,
   createWebHistory
 } from 'vue-router';
-import { useLoadingManager } from '../composables/useLoadingManager';
-import { useAuthUserStore } from '../stores/auth';
-import { useRefreshStore } from '../stores/refresh';
-import { useRouterStore } from '../stores/router';
-import routes from './routes';
+import { useLoadingManager } from '@/composables/useLoadingManager';
+import { useAuthUserStore } from '@/stores/auth';
+import { useRefreshStore } from '@/stores/refresh';
+import { useRouterStore } from '@/stores/router';
+import routes from '@/router/routes';
 
 /*
  * If not building with SSR mode, you can
@@ -53,6 +53,14 @@ export default defineRouter(({ store }) => {
     ) {
       console.warn('No premium user redirect');
       return { name: 'login' };
+    }
+
+    if (
+      to.matched.some(record => record.meta.hideReadOnly) &&
+      storeUser.isReadOnly
+    ) {
+      console.warn('Read-only member redirect');
+      return { name: 'calendar' };
     }
 
     if (!(from.name === 'new-quicktool' && to.name === 'new-quicktool')) {

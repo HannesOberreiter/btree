@@ -204,6 +204,37 @@ describe('company routes', () => {
       }
     });
 
+    it('patch - switch the breeding mode on and off', async () => {
+      const invalid = await doRequest(agent, 'patch', route, null, null, {
+        breeding_system: 'beedata',
+      });
+      expect(invalid.statusCode).toEqual(400);
+
+      const on = await doRequest(agent, 'patch', route, null, null, {
+        breeding_system: 'beebreed',
+      });
+      expect(on.statusCode).toEqual(200);
+      expect(on.body.breeding_system).toBe('beebreed');
+      const user = await doQueryRequest(agent, '/api/v1/user', null, null, {});
+      expect(user.statusCode).toEqual(200);
+      const active = user.body.company.find(
+        (row: { id: number }) => row.id === on.body.id,
+      );
+      expect(active.breeding_system).toBe('beebreed');
+
+      // A patch without the field keeps the mode.
+      const name = await doRequest(agent, 'patch', route, null, null, {
+        name: patchCompanyName,
+      });
+      expect(name.body.breeding_system).toBe('beebreed');
+
+      const off = await doRequest(agent, 'patch', route, null, null, {
+        breeding_system: null,
+      });
+      expect(off.statusCode).toEqual(200);
+      expect(off.body.breeding_system).toBeNull();
+    });
+
     it('post 200 - success', async () => {
       const res = await doRequest(agent, 'post', route, null, accessToken, {
         name: newCompanyName + new Date().toISOString(),
@@ -385,6 +416,56 @@ describe('company routes', () => {
           .where('bee_id', bee.id)
           .del();
         await db('companies').where('id', companyId).del();
+      }
+    });
+  });
+
+  describe('session company does not exist', () => {
+    it('404 - patch and coupon', async () => {
+      // A separate session, so the shared agent keeps its company.
+      const staleAgent = await createAuthenticatedAgent();
+      const bee = await db('bees').where('email', demoUser.email).first('id');
+      const { saved_company: savedCompany } = await db('bees')
+        .where('id', bee.id)
+        .first('saved_company');
+      const temp = await doRequest(staleAgent, 'post', route, null, null, {
+        name: `TempStale${Date.now()}`,
+      });
+      expect(temp.statusCode).toEqual(200);
+      const change = await doRequest(
+        staleAgent,
+        'patch',
+        '/api/v1/user/company',
+        null,
+        null,
+        { saved_company: temp.body.id },
+      );
+      expect(change.statusCode).toEqual(200);
+      try {
+        // The company row goes away, the session still points to it.
+        await db('company_bee').where('user_id', temp.body.id).del();
+        await db('companies').where('id', temp.body.id).del();
+
+        const patch = await doRequest(staleAgent, 'patch', route, null, null, {
+          name: patchCompanyName,
+        });
+        expect(patch.statusCode).toEqual(404);
+        expect(patch.body.message).toEqual('Company not found');
+
+        const coupon = await doRequest(
+          staleAgent,
+          'post',
+          `${route}/coupon`,
+          null,
+          null,
+          { coupon: `STALE_${Date.now()}` },
+        );
+        expect(coupon.statusCode).toEqual(404);
+        expect(coupon.body.message).toEqual('Company not found');
+      } finally {
+        await db('bees')
+          .where('id', bee.id)
+          .update({ saved_company: savedCompany });
       }
     });
   });

@@ -1,0 +1,14 @@
+{
+  "name": "btree",
+  "version": "1.0.0",
+  "description": "Beekeeping assistant for the b.tree app: apiaries, hives, feeding, Varroa treatments, checkups, harvests, todos and statistics through the b.tree MCP server.",
+  "author": {
+    "name": "Hannes Oberreiter",
+    "url": "https://www.btree.at"
+  },
+  "homepage": "https://www.btree.at",
+  "privacyPolicyUrl": "https://www.btree.at/data-privacy/",
+  "repository": "https://github.com/HannesOberreiter/btree",
+  "license": "AGPL-3.0-only",
+  "keywords": ["beekeeping", "apiary", "hive", "varroa", "btree", "mcp"]
+}

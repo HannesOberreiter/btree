@@ -41,7 +41,12 @@ export default function routes(
       preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
     },
     async (request) => {
-      const result = await listCompanyUsers(db, request.session.user.user_id);
+      const result = await listCompanyUsers(
+        db,
+        request.session.user.user_id,
+        request.session.user.bee_id,
+        request.session.user.rank,
+      );
       return parseResponse(z.array(companyUserResponseSchema), result, request);
     },
   );

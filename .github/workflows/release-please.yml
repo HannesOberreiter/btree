@@ -14,6 +14,8 @@ jobs:
     outputs:
       server_release_created: ${{ steps.release.outputs['apps/server--release_created'] }}
       web_release_created: ${{ steps.release.outputs['apps/web--release_created'] }}
+      agent_plugin_release_created: ${{ steps.release.outputs['integrations/agent-plugin--release_created'] }}
+      agent_plugin_tag_name: ${{ steps.release.outputs['integrations/agent-plugin--tag_name'] }}
     steps:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
@@ -45,3 +47,33 @@ jobs:
     if: needs.release-please.outputs.web_release_created == 'true'
     uses: ./.github/workflows/web-live.yml
     secrets: inherit
+
+  # Publishes integrations/agent-plugin to ClawHub as a bundle plugin.
+  # CLAWHUB_TOKEN is an API token of the ClawHub user hannesoberreiter.
+  publish-agent-plugin:
+    needs: release-please
+    if: needs.release-please.outputs.agent_plugin_release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Publish to ClawHub
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          TAG_NAME: ${{ needs.release-please.outputs.agent_plugin_tag_name }}
+        run: |
+          VERSION=$(jq -r '.version' integrations/agent-plugin/.claude-plugin/plugin.json)
+          npm install --global clawhub@0.27.0
+          clawhub login --token "$CLAWHUB_TOKEN" --no-input
+          clawhub package publish integrations/agent-plugin \
+            --owner hannesoberreiter \
+            --name @hannesoberreiter/btree \
+            --display-name "b.tree Beekeeping Manager" \
+            --version "$VERSION" \
+            --changelog "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG_NAME" \
+            --no-input \
+            --wait

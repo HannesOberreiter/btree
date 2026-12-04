@@ -4,14 +4,14 @@
 import { useQuasar } from 'quasar';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useCountsQuery } from '../composables/useQuery';
-import refreshService from '../services/refresh.service';
-import { useAuthUserStore } from '../stores/auth';
-import { useQuicktoolStore } from '../stores/quicktool';
-import BtnRefresh from './BtnRefresh.vue';
-import DrawerItem from './DrawerItem.vue';
-import ItemCompany from './ItemCompany.vue';
-import ItemPing from './ItemPing.vue';
+import { useCountsQuery } from '@/composables/useQuery';
+import refreshService from '@/services/refresh.service';
+import { useAuthUserStore } from '@/stores/auth';
+import { useQuicktoolStore } from '@/stores/quicktool';
+import BtnRefresh from '@/components/BtnRefresh.vue';
+import DrawerItem from '@/components/DrawerItem.vue';
+import ItemCompany from '@/components/ItemCompany.vue';
+import ItemPing from '@/components/ItemPing.vue';
 
 export interface MenuSection {
   label: string;
@@ -19,6 +19,8 @@ export interface MenuSection {
   icon: string;
   count?: number;
   premium?: boolean;
+  /** Hide the link for read-only members (rank 3). */
+  hideReadOnly?: boolean;
   params?: Record<string, string>;
   menu: MenuSection[] | boolean;
 }
@@ -318,6 +320,7 @@ const links = computed(
             label: 'WizBee',
             route: 'wizbee',
             icon: 'fas fa-person-circle-question',
+            hideReadOnly: true,
             menu: [] as any
           },
           {
@@ -436,6 +439,7 @@ const links = computed(
             route: 'setting-profile',
             params: { tab: 'api' },
             icon: 'fas fa-cogs',
+            hideReadOnly: true,
             menu: [] as any
           }
         ]
@@ -471,9 +475,16 @@ const links = computed(
             menu: [] as any
           },
           {
+            label: t('breeding.name'),
+            route: 'setting-breeding',
+            icon: 'fas fa-dna',
+            menu: [] as any
+          },
+          {
             label: t('premium'),
             route: 'premium',
             icon: 'fas fa-face-smile',
+            hideReadOnly: true,
             menu: [] as any
           },
           {
@@ -485,6 +496,14 @@ const links = computed(
         ]
       }
     ] as MenuSection[]
+);
+
+const visibleLinks = computed(() =>
+  links.value.map(link =>
+    Array.isArray(link.menu) && storeUser.isReadOnly
+      ? { ...link, menu: link.menu.filter(sublink => !sublink.hideReadOnly) }
+      : link
+  )
 );
 
 function openLink(link: string) {
@@ -517,7 +536,7 @@ function openLink(link: string) {
         </q-item-section>
       </q-item>
       <q-expansion-item
-        v-for="(link, index) in links"
+        v-for="(link, index) in visibleLinks"
         :key="index"
         group="sidebar"
         :content-inset-level="0.3"

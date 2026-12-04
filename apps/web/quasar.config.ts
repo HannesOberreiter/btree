@@ -224,6 +224,16 @@ export default defineConfig(ctx => {
 
     // Full list of options: https://quasar.dev/quasar-cli-vite/quasar-config-js#devServer
     devServer: {
+      // ListAgentKeys.vue imports the agent skill from the repository root.
+      // This list replaces the Vite default, so it also contains apps/web.
+      fs: {
+        allow: [
+          fileURLToPath(new URL('.', import.meta.url)),
+          fileURLToPath(
+            new URL('../../integrations/agent-plugin/skills', import.meta.url)
+          )
+        ]
+      },
       proxy: {
         '/api': {
           target: env.BACKEND_URL,

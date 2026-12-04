@@ -1,10 +1,23 @@
 import httpErrors from 'http-errors';
+import { NoResultError } from 'kysely';
 
 export type MappedDatabaseError = Error & {
   statusCode?: number;
   code?: string;
   details?: Record<string, unknown>;
 };
+
+/**
+ * Whether the error is a server-side database fault: a deadlock or lock wait
+ * timeout, mapped by checkMySQLError to a 409 CONCURRENT_UPDATE, also when a
+ * module already mapped and rethrew it.
+ */
+export function isConcurrentUpdateError(error: unknown): boolean {
+  return (
+    (error as { code?: unknown } | null | undefined)?.code ===
+    'CONCURRENT_UPDATE'
+  );
+}
 
 type DatabaseErrorShape = Error & {
   code?: string;
@@ -17,12 +30,13 @@ export function checkMySQLError(error: unknown): MappedDatabaseError {
   if (!(error instanceof Error)) {
     return httpErrors.InternalServerError('Unknown error');
   }
-  const databaseError = error as DatabaseErrorShape;
-  if (databaseError.name === 'NoResultError') {
+  // Kysely does not set `name` on NoResultError, so check the class.
+  if (error instanceof NoResultError) {
     const mapped = httpErrors.NotFound(error.message) as MappedDatabaseError;
     mapped.code = 'NOT_FOUND';
     return mapped;
   }
+  const databaseError = error as DatabaseErrorShape;
   if (databaseError.code === 'ER_DUP_ENTRY') {
     const mapped = httpErrors.Conflict('duplicate') as MappedDatabaseError;
     mapped.code = 'UNIQUE_VIOLATION';

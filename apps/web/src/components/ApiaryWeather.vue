@@ -117,7 +117,13 @@ const current = computed(() =>
       </template>
       {{ t('forecast.premium') }}
       <template #action>
-        <q-btn flat no-caps :label="t('premium')" to="/premium" />
+        <q-btn
+          v-if="!storeUser.isReadOnly"
+          flat
+          no-caps
+          :label="t('premium')"
+          to="/premium"
+        />
       </template>
     </q-banner>
 
