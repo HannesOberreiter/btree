@@ -3,6 +3,7 @@ import knex from 'knex';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { leaveCompany } from '../../src/api/modules/company_user.module.js';
+import { DEMO_EMAILS } from '../../src/config/constants.config.js';
 import { knexConfig } from '../../src/config/environment.config.js';
 import { KyselyServer } from '../../src/servers/kysely.server.js';
 import type { TestAgent } from '../utils.js';
@@ -92,6 +93,25 @@ describe('company User routes', () => {
       );
       expect(res2.statusCode).toEqual(200);
       expect(res2.body).toBe(1);
+    });
+
+    it('add_user 403 - demo account', async () => {
+      for (const email of DEMO_EMAILS) {
+        const res = await doRequest(
+          agent,
+          'post',
+          `${route}/add_user`,
+          null,
+          accessToken,
+          { email: email.toUpperCase() },
+        );
+        expect(res.statusCode).toEqual(403);
+      }
+      const added = await db('bees')
+        .join('company_bee', 'company_bee.bee_id', 'bees.id')
+        .whereIn('bees.email', DEMO_EMAILS)
+        .first('bees.id');
+      expect(added).toBeUndefined();
     });
   });
 

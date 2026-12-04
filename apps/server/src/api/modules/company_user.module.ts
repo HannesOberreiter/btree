@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import httpErrors from 'http-errors';
 import { sql } from 'kysely';
 
-import { ROLES } from '../../config/constants.config.js';
+import { DEMO_EMAILS, ROLES } from '../../config/constants.config.js';
 import type { Database } from '../../types/database.types.js';
 
 export async function updateCompanyUserRank(
@@ -87,6 +87,10 @@ export async function addCompanyUser(
   inviterBeeId: number,
   email: string,
 ) {
+  // All visitors of the demo share the demo accounts. In another company,
+  // the visitors would see that company.
+  if (DEMO_EMAILS.includes(email.trim().toLowerCase()))
+    throw httpErrors.Forbidden('Demo accounts cannot be added to a company');
   const user = await db
     .selectFrom('bees')
     .select('id')
