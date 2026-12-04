@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { useApiFetch } from '@/composables/useApi';
 import { useNotification } from '@/composables/useNotification';
 import { clearCache } from '@/composables/useQuery';
+import { useAuthUserStore } from '@/stores/auth';
 
 const props = defineProps({
   id: {
@@ -29,7 +30,12 @@ const props = defineProps({
 const emit = defineEmits(['change']);
 const notification = useNotification();
 const api = useApiFetch();
+const storeUser = useAuthUserStore();
 async function changeStatus() {
+  // Read-only members see the status, but cannot change it.
+  if (storeUser.isReadOnly) {
+    return;
+  }
   const data = JSON.stringify({
     status: !props.value,
     ids: [props.id],
@@ -62,7 +68,7 @@ async function changeStatus() {
   <q-td class="text-center">
     <q-icon
       :name="value ? 'fas fa-circle-check' : 'fas fa-circle-xmark'"
-      style="cursor: pointer"
+      :style="{ cursor: storeUser.isReadOnly ? 'default' : 'pointer' }"
       :color="value ? 'positive' : 'negative'"
       size="sm"
       class="print-hide"

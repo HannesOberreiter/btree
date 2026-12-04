@@ -508,6 +508,14 @@ const visibleLinks = computed(() =>
   )
 );
 
+/** Links that only write ("new" pages, WizBee) are disabled for read-only members. */
+function readOnlyLink(link: MenuSection) {
+  return (
+    storeUser.isReadOnly &&
+    (!!link.disableReadOnly || link.route.startsWith('new-'))
+  );
+}
+
 function openLink(link: string) {
   window.location.href = link;
 }
@@ -529,12 +537,16 @@ function openLink(link: string) {
         clickable
         exact
         active-class="text-yellow"
+        :disable="storeUser.isReadOnly"
       >
         <q-item-section avatar>
           <q-icon name="fas fa-magic" />
         </q-item-section>
         <q-item-section>
-          {{ $t('quicktool.name') }}
+          <q-item-label>{{ $t('quicktool.name') }}</q-item-label>
+          <q-item-label v-if="storeUser.isReadOnly" caption>
+            {{ $t('readOnlyNotAvailable') }}
+          </q-item-label>
         </q-item-section>
       </q-item>
       <q-expansion-item
@@ -556,7 +568,7 @@ function openLink(link: string) {
             :key="subindex"
             :link="sublink"
             :disable="sublink.premium && !storeUser.isPremium ? true : false"
-            :read-only="!!sublink.disableReadOnly && storeUser.isReadOnly"
+            :read-only="readOnlyLink(sublink)"
           />
         </div>
       </q-expansion-item>

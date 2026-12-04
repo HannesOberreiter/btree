@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useApiFetch } from '@/composables/useApi';
 import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
+import { useAuthUserStore } from '@/stores/auth';
 import { useFieldsettingStore } from '@/stores/fieldsetting';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
@@ -56,6 +57,7 @@ const { t } = useI18n();
 const element = ref(null);
 const model = ref(props.opened);
 const status = ref(props.task.done);
+const storeUser = useAuthUserStore();
 
 watch(
   () => props.opened,
@@ -229,6 +231,7 @@ function showFile(value: string) {
             icon="fas fa-check-circle"
             color="positive"
             :class="$q.screen.gt.xs ? '' : 'q-pa-xs'"
+            :disable="storeUser.isReadOnly"
             @click.stop="updateStatus(task.id)"
           />
           <BtnBase
@@ -237,6 +240,7 @@ function showFile(value: string) {
             icon="fas fa-times-circle"
             color="negative"
             :class="$q.screen.gt.xs ? '' : 'q-pa-xs'"
+            :disable="storeUser.isReadOnly"
             @click.stop="updateStatus(task.id)"
           />
         </div>
@@ -393,17 +397,27 @@ function showFile(value: string) {
             outline
             color="secondary"
             icon="fas fa-pen"
+            :disable="storeUser.isReadOnly"
             @click="onEdit(task.id, task.kind)"
           >
-            <TooltipBase>{{ $t('edit') }}</TooltipBase>
+            <TooltipBase>
+              {{
+                storeUser.isReadOnly ? $t('readOnlyNotAvailable') : $t('edit')
+              }}
+            </TooltipBase>
           </BtnBase>
           <BtnBase
             outline
             color="negative"
             icon="fas fa-trash"
+            :disable="storeUser.isReadOnly"
             @click="onDelete(task.id, task.kind)"
           >
-            <TooltipBase>{{ $t('delete') }}</TooltipBase>
+            <TooltipBase>
+              {{
+                storeUser.isReadOnly ? $t('readOnlyNotAvailable') : $t('delete')
+              }}
+            </TooltipBase>
           </BtnBase>
         </BtnBaseGroup>
         <span

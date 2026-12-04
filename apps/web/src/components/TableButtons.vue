@@ -60,6 +60,8 @@ const storeUser = useAuthUserStore();
 const { track } = useTrackEvent();
 
 const { deleted, modus } = useVModels(props, emit);
+/** Read-only members see the write buttons, but disabled. */
+const readOnly = computed(() => storeUser.isReadOnly);
 const selected = toRef(props, 'selected');
 const filter = computed(() => storeFilter.table(props.table) !== '');
 
@@ -389,10 +391,13 @@ function onPrint() {
       "
       color="primary"
       icon="fas fa-plus"
+      :disable="readOnly"
       data-cy="btn-table-new"
       @click="onNew"
     >
-      <TooltipBase>{{ $t('add') }}</TooltipBase>
+      <TooltipBase>
+        {{ readOnly ? $t('readOnlyNotAvailable') : $t('add') }}
+      </TooltipBase>
     </BtnBase>
     <BtnBase
       v-if="
@@ -406,34 +411,40 @@ function onPrint() {
         ].includes(table)
       "
       color="secondary"
-      :disable="selected.length > 0 ? false : true"
+      :disable="readOnly || selected.length === 0"
       icon="fas fa-pen"
       data-cy="btn-table-edit"
       @click="onEdit"
     >
-      <TooltipBase>{{ $t('edit') }}</TooltipBase>
+      <TooltipBase>
+        {{ readOnly ? $t('readOnlyNotAvailable') : $t('edit') }}
+      </TooltipBase>
     </BtnBase>
 
     <BtnBase
       v-if="['hive', 'queen', 'virgin', 'charge'].includes(table)"
       color="info"
-      :disable="selected.length === 1 ? false : true"
+      :disable="readOnly || selected.length !== 1"
       icon="fas fa-copy"
       data-cy="btn-table-copy"
       @click="onCopy"
     >
-      <TooltipBase>{{ $t('copy') }}</TooltipBase>
+      <TooltipBase>
+        {{ readOnly ? $t('readOnlyNotAvailable') : $t('copy') }}
+      </TooltipBase>
     </BtnBase>
 
     <BtnBase
       v-if="['virgin'].includes(table)"
       color="info"
-      :disable="selected.length === 1 ? false : true"
+      :disable="readOnly || selected.length !== 1"
       icon="fas fa-house"
       data-cy="btn-table-virginToHive"
       @click="onVirginToHive"
     >
-      <TooltipBase>{{ $t('virginToHive') }}</TooltipBase>
+      <TooltipBase>
+        {{ readOnly ? $t('readOnlyNotAvailable') : $t('virginToHive') }}
+      </TooltipBase>
     </BtnBase>
 
     <BtnBase
@@ -513,6 +524,7 @@ function onPrint() {
           v-if="table === 'hive'"
           v-close-popup
           clickable
+          :disable="readOnly"
           @click="onAddQueen"
         >
           <q-item-section>
@@ -524,6 +536,7 @@ function onPrint() {
           v-if="['hive', 'apiary'].includes(table)"
           v-close-popup
           clickable
+          :disable="readOnly"
           @click="onMove"
         >
           <q-item-section>
@@ -634,7 +647,7 @@ function onPrint() {
           "
           v-close-popup
           clickable
-          :disable="selected.length > 0 ? false : true"
+          :disable="readOnly || selected.length === 0"
           data-cy="btn-table-delete"
           @click="onDelete"
         >
@@ -666,7 +679,7 @@ function onPrint() {
           <q-item
             v-close-popup
             clickable
-            :disable="selected.length > 0 && deleted ? false : true"
+            :disable="readOnly || selected.length === 0 || !deleted"
             @click="onRestore"
           >
             <q-item-section avatar>

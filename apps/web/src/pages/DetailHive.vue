@@ -23,6 +23,7 @@ import HiveInfoTask from '@/components/HiveInfoTask.vue';
 import ListTasks from '@/components/ListTasks.vue';
 import { useHiveQuery } from '@/composables/useQuery';
 import { useTrackEvent } from '@/composables/useTrackEvent';
+import { useAuthUserStore } from '@/stores/auth';
 
 const props = defineProps({
   id: {
@@ -32,6 +33,7 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const { track } = useTrackEvent();
 
 const tab = ref('task');
@@ -106,6 +108,7 @@ function openForm(title: string, id: number | null, selected: number) {
                 v-if="!data.queen_location"
                 outline
                 color="primary"
+                :disable="storeUser.isReadOnly"
                 @click="openForm('queen', null, data.id)"
               >
                 {{ $t('new') }} {{ $t('queen') }}

@@ -7,6 +7,7 @@ import { useApiFetch } from '@/composables/useApi';
 import { useNotification } from '@/composables/useNotification';
 import { usePreventNavigation } from '@/composables/usePreventNavgiation';
 import { clearCache } from '@/composables/useQuery';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
@@ -20,6 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['change']);
 const usePrevent = usePreventNavigation();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const hives = ref<Array<any> | null>(null);
 const api = useApiFetch();
 const router = useRouter();
@@ -130,6 +132,7 @@ function onSave(force = false) {
               flat
               color="grey"
               icon="fas fa-truck"
+              :disable="storeUser.isReadOnly"
               @click.stop="onMovement(hive.id)"
             />
           </BtnBaseGroup>
@@ -156,14 +159,18 @@ function onSave(force = false) {
               flat
               :color="hive.active ? 'primary' : 'grey'"
               icon="fas fa-arrow-up"
-              :disable="index === 0 || !hive.active"
+              :disable="storeUser.isReadOnly || index === 0 || !hive.active"
               @click="onMove(index, index - 1)"
             />
             <BtnBase
               flat
               :color="hive.active ? 'secondary' : 'grey'"
               icon="fas fa-arrow-down"
-              :disable="index === hives.length - 1 || !hive.active"
+              :disable="
+                storeUser.isReadOnly ||
+                index === hives.length - 1 ||
+                !hive.active
+              "
               @click="onMove(index, index + 1)"
             />
           </BtnBaseGroup>
@@ -173,6 +180,7 @@ function onSave(force = false) {
     <BtnBase
       size="sm"
       class="float-right bg-orange-7"
+      :disable="storeUser.isReadOnly"
       @click.stop="onSave(true)"
     >
       {{ $t('updatePosition') }}

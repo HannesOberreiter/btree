@@ -254,6 +254,10 @@ function handleEventsChange(changeInfo: EventChangeInfo) {
   return true;
 }
 function handleDateClick(selectInfo: DateClickInfo) {
+  // A double click opens a new task, which read-only members cannot save.
+  if (getPaidStatus.value.rank.id === 3) {
+    return;
+  }
   const dateInfo = dayjs(selectInfo.date).format('YYYY-MM-DD');
   if (dateClicked.value === dateInfo) {
     dateClicked.value = null;
