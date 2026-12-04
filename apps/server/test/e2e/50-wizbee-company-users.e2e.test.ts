@@ -31,19 +31,35 @@ describe('WizBee listCompanyUsers', () => {
     };
   });
 
-  it('lists company users to read-only members', async () => {
-    const result = await executeWizBeeTool(
-      db,
-      'listCompanyUsers',
-      {},
-      {
-        ...actor,
-        rank: ROLES.read,
-      },
-    );
+  it('lists only the own entry to read-only members', async () => {
+    const otherBee = await db
+      .insertInto('bees')
+      .values({ email: `wizbee-other${Date.now()}@demo.at` })
+      .executeTakeFirstOrThrow();
+    const otherBeeId = Number(otherBee.insertId);
+    await db
+      .insertInto('company_bee')
+      .values({ bee_id: otherBeeId, user_id: actor.userId, rank: 2 })
+      .execute();
+    try {
+      const all = await executeWizBeeTool(db, 'listCompanyUsers', {}, actor);
+      expect(all).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ bee_id: otherBeeId }),
+        ]),
+      );
 
-    expect(result).toEqual(
-      expect.arrayContaining([
+      const result = await executeWizBeeTool(
+        db,
+        'listCompanyUsers',
+        {},
+        {
+          ...actor,
+          rank: ROLES.read,
+        },
+      );
+
+      expect(result).toEqual([
         expect.objectContaining({
           bee_id: actor.beeId,
           email: demoUser.email,
@@ -51,8 +67,10 @@ describe('WizBee listCompanyUsers', () => {
           company_id: actor.userId,
           company_name: expect.any(String),
         }),
-      ]),
-    );
+      ]);
+    } finally {
+      await db.deleteFrom('bees').where('id', '=', otherBeeId).execute();
+    }
   });
 
   it('denies listCompanyUsers to ghost members', async () => {

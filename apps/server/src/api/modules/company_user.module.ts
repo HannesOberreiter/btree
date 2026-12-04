@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import httpErrors from 'http-errors';
 import { sql } from 'kysely';
 
+import { ROLES } from '../../config/constants.config.js';
 import type { Database } from '../../types/database.types.js';
 
 export async function updateCompanyUserRank(
@@ -20,7 +21,16 @@ export async function updateCompanyUserRank(
   return Number(result.numUpdatedRows);
 }
 
-export function listCompanyUsers(db: Database, companyId: number) {
+/**
+ * Lists the members of a company. A read-only member (rank 3) gets only
+ * the own entry, so that it does not see the emails of the other members.
+ */
+export function listCompanyUsers(
+  db: Database,
+  companyId: number,
+  beeId: number,
+  rank: number,
+) {
   return db
     .selectFrom('company_bee')
     .innerJoin('bees', 'bees.id', 'company_bee.bee_id')
@@ -45,6 +55,9 @@ export function listCompanyUsers(db: Database, companyId: number) {
       ),
     ])
     .where('company_bee.user_id', '=', companyId)
+    .$if(rank === ROLES.read, (query) =>
+      query.where('company_bee.bee_id', '=', beeId),
+    )
     .execute();
 }
 

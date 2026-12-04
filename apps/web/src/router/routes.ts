@@ -42,7 +42,8 @@ const routes: RouteRecordRaw[] = [
         path: '/premium',
         name: 'premium',
         meta: {
-          title: 'donation'
+          title: 'donation',
+          hideReadOnly: true
         },
         component: () => import('@/pages/PremiumDonation.vue')
       },
@@ -74,7 +75,8 @@ const routes: RouteRecordRaw[] = [
         path: '/wizbee',
         name: 'wizbee',
         meta: {
-          title: 'WizBee'
+          title: 'WizBee',
+          hideReadOnly: true
         },
         component: () => import('@/pages/WizBee.vue')
       }
