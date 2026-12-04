@@ -92,6 +92,60 @@
           "hidden": true
         }
       ]
+    },
+    "integrations/agent-plugin": {
+      "release-type": "simple",
+      "component": "btree-agent-plugin",
+      "include-component-in-tag": true,
+      "initial-version": "1.0.0",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": ".claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ],
+      "changelog-sections": [
+        {
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Bug Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "chore",
+          "section": "Miscellaneous"
+        },
+        {
+          "type": "refactor",
+          "section": "Miscellaneous"
+        },
+        {
+          "type": "style",
+          "section": "Miscellaneous"
+        },
+        {
+          "type": "docs",
+          "section": "Miscellaneous",
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "section": "Miscellaneous",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "section": "Miscellaneous",
+          "hidden": true
+        }
+      ]
     }
   },
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json"
