@@ -42,6 +42,7 @@ jobs:
             web:
               - 'apps/web/**'
               - '!apps/web/CHANGELOG.md'
+              - 'integrations/agent-plugin/skills/**'
               - 'infra/test/compose.yml'
               - 'scripts/e2e.sh'
               - '.github/workflows/ci.yml'
