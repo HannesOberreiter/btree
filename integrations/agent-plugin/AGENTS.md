@@ -2,6 +2,8 @@
 
 Bundle plugin for ClawHub (`@hannesoberreiter/btree`). OpenClaw and Claude Code read `.claude-plugin/plugin.json`.
 
+- `.claude-plugin/plugin.json` declares the MCP server inline in `mcpServers` and the skill folder in `skills`. ClawHub lists only MCP servers and skills that the manifest declares; it does not read `.mcp.json` or scan `skills/` on its own.
+
 - `skills/btree-beekeeping-manager/SKILL.md` is the only copy of the skill text. The web app shows it on the Agent Keys page (`apps/web/src/components/ListAgentKeys.vue`) and replaces `https://api.btree.at/api` with the URL of its own backend. Keep that URL in the skill.
 - Tool names in `SKILL.md` must exist in `wizBeeToolDefinitions` (`apps/server/src/api/modules/wizbee_tools.module.ts`).
 - `README.md` is the public page on ClawHub. Write it for beekeepers. Its frontmatter `description` is the ClawHub summary.
