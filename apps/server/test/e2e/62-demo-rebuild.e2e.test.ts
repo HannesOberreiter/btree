@@ -2,11 +2,16 @@
  * The demo rebuild creates the demo accounts and a demo company with
  * generated data, and a second rebuild replaces the company.
  */
+import dayjs from 'dayjs';
 import type { Knex } from 'knex';
 import knex from 'knex';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { deleteCompany } from '../../src/api/modules/account_deletion.module.js';
+import {
+  REARING_GRAFT_STEP,
+  rearingHoursAfterGraft,
+} from '../../src/api/modules/company_defaults.module.js';
 import { rebuildDemoCompany } from '../../src/api/modules/demo.module.js';
 import { generateDemoData } from '../../src/api/modules/demo_data.module.js';
 import {
@@ -118,6 +123,7 @@ describe('demo rebuild', () => {
       'queens',
       'queen_placements',
       'todos',
+      'rearings',
     ])
       expect(await countRows(db, table, second.companyId), table).toBe(
         second.rows[table as keyof typeof second.rows],
@@ -129,6 +135,22 @@ describe('demo rebuild', () => {
       .where('scales.user_id', second.companyId)
       .count('* as count');
     expect(Number(scaleData[0].count)).toBe(second.rows.scale_data);
+    // One rearing method; each rearing starts at its grafting step.
+    expect(await countRows(db, 'rearing_types', second.companyId)).toBe(1);
+    const starts = await db('rearings')
+      .join('rearing_steps', function () {
+        this.on('rearing_steps.detail_id', 'rearings.detail_id').andOn(
+          'rearing_steps.type_id',
+          'rearings.type_id',
+        );
+      })
+      .where('rearings.user_id', second.companyId)
+      .select('rearing_steps.position');
+    expect(starts.map((row) => row.position)).toEqual([
+      REARING_GRAFT_STEP,
+      REARING_GRAFT_STEP,
+      REARING_GRAFT_STEP,
+    ]);
     const years = await db('checkups')
       .where('user_id', second.companyId)
       .select(db.raw('YEAR(date) as year'))
@@ -199,6 +221,32 @@ describe('demo data generator', () => {
         ),
       ).toEqual([]);
     }
+  });
+
+  it('rears the queens of the requeening once a year', () => {
+    const hatchDays = rearingHoursAfterGraft('de') / 24;
+    const { data, rearings } = generateDemoData('de', '2027-01-01');
+    expect(rearings.map((row) => row.name)).toEqual([
+      'Zucht 2025',
+      'Zucht 2026',
+      'Zucht 2027',
+    ]);
+    for (const rearing of rearings.slice(0, 2)) {
+      const hatchDate = dayjs(rearing.date)
+        .add(hatchDays, 'day')
+        .format('YYYY-MM-DD');
+      const queens = data.queens.filter((row) => row.date === hatchDate);
+      expect(queens.length).toBeGreaterThan(0);
+      expect(queens.length).toBeLessThanOrEqual(rearing.mated);
+      expect(rearing.mated).toBeLessThanOrEqual(rearing.hatch);
+      expect(rearing.hatch).toBeLessThanOrEqual(rearing.larvae);
+    }
+    // Numbers after today stay 0.
+    expect(rearings[2]).toMatchObject({ larvae: 0, hatch: 0, mated: 0 });
+    const june = generateDemoData('de', TODAY).rearings[2];
+    expect(june.larvae).toBeGreaterThan(0);
+    expect(june.hatch).toBeGreaterThan(0);
+    expect(june.mated).toBe(0);
   });
 
   it('marks only past records as done', () => {

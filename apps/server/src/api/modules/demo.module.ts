@@ -8,6 +8,10 @@ import type { DB } from '../../types/db.types.js';
 import { hashPassword } from '../utils/password.util.js';
 import { deleteCompany } from './account_deletion.module.js';
 import {
+  insertRearingMethod,
+  REARING_GRAFT_STEP,
+} from './company_defaults.module.js';
+import {
   ARCHIVE_VERSION,
   insertCompanyData,
 } from './company_transfer.module.js';
@@ -159,6 +163,23 @@ export async function rebuildDemoCompany(
       .values({ bee_id: viewerId, user_id: companyId, rank: ROLES.read })
       .execute();
 
+    // One rearing method, used by the rearing of each year.
+    const method = await insertRearingMethod(trx, companyId, language);
+    for (const rearing of demo.rearings)
+      await trx
+        .insertInto('rearings')
+        .values({
+          ...rearing,
+          date: new Date(rearing.date.replace(' ', 'T')),
+          symbol: 'venus',
+          type_id: method.typeId,
+          detail_id: method.detailIds[REARING_GRAFT_STEP],
+          user_id: companyId,
+          bee_id: ownerId,
+          edit_id: ownerId,
+        })
+        .execute();
+
     const scale = await trx
       .insertInto('scales')
       .values({
@@ -221,6 +242,7 @@ export async function rebuildDemoCompany(
           .filter(([, rows]) => rows.length)
           .map(([table, rows]) => [table, rows.length]),
       ),
+      rearings: demo.rearings.length,
       scale_data: demo.scale.readings.length,
     },
   };
