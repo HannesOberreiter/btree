@@ -48,7 +48,7 @@ export default function routes(
         params: getWeatherDataParamsSchema,
         response: { 200: permissiveJsonResponseSchema },
       },
-      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user, ROLES.read]),
     },
     ServiceController.getWeatherData,
   );
@@ -73,7 +73,7 @@ export default function routes(
         params: getGruenlandtemperatursummeParamsSchema,
         response: { 200: permissiveJsonResponseSchema },
       },
-      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user, ROLES.read]),
     },
     ServiceController.getGruenlandtemperatursumme,
   );
