@@ -1,5 +1,27 @@
 # Changelog
 
+## [7.16.0](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.15.0...btree-client-v7.16.0) (2026-12-04)
+
+
+### Features
+
+* add breeding mode with ratings and harvest sections ([#398](https://github.com/HannesOberreiter/btree/issues/398)) ([374431e](https://github.com/HannesOberreiter/btree/commit/374431e2746c9f110175d43afc0742f22acd5b81))
+* **agent-plugin:** publish b.tree skill and MCP as ClawHub plugin ([#409](https://github.com/HannesOberreiter/btree/issues/409)) ([aee3ad7](https://github.com/HannesOberreiter/btree/commit/aee3ad732eb37645edc2b37ae8b5405a74f92426))
+* limit WizBee, payments and member list for read-only members ([#408](https://github.com/HannesOberreiter/btree/issues/408)) ([8486c34](https://github.com/HannesOberreiter/btree/commit/8486c34458929be14cb26fb40b8978fec23d6edb))
+
+
+### Bug Fixes
+
+* show queens without hive only in the virgin table ([#396](https://github.com/HannesOberreiter/btree/issues/396)) ([5407360](https://github.com/HannesOberreiter/btree/commit/540736042c0c9526b947fd4376d21b44df99c3c4))
+* **web:** keep decimals and empty columns in the CSV import ([#397](https://github.com/HannesOberreiter/btree/issues/397)) ([490eb81](https://github.com/HannesOberreiter/btree/commit/490eb81cdfd985072369fd8fc1b1346fe095b2a4))
+* **web:** wait for the calendar refetch after a rearing drag in the e2e test ([#390](https://github.com/HannesOberreiter/btree/issues/390)) ([729c4b7](https://github.com/HannesOberreiter/btree/commit/729c4b770e8485b15da1cb3ae8f47da0faae594e))
+
+
+### Miscellaneous
+
+* drop queens.hive_id and move_date ([#395](https://github.com/HannesOberreiter/btree/issues/395)) ([4409ea7](https://github.com/HannesOberreiter/btree/commit/4409ea72ba3981ab4b42872d6ca9d1d7c7ce0821))
+* **web:** use @/ imports instead of relative paths ([#399](https://github.com/HannesOberreiter/btree/issues/399)) ([712a666](https://github.com/HannesOberreiter/btree/commit/712a6661f813d87c126171892106210ad43098f4))
+
 ## [7.15.0](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.14.1...btree-client-v7.15.0) (2026-11-23)
 
 
