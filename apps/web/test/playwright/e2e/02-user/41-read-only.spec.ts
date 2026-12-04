@@ -9,16 +9,19 @@ import { expect, test } from '../../support/user-helpers';
 async function asReadOnly(page: Page) {
   await page.context().addInitScript(() => {
     const company = localStorage.getItem('company');
-    if (company)
-      {localStorage.setItem(
+    if (company) {
+      localStorage.setItem(
         'company',
         JSON.stringify({ ...JSON.parse(company), rank: 3 })
-      );}
+      );
+    }
   });
   await page.route(
     url => /\/api\/v1\/user\/?$/.test(url.pathname),
     async route => {
-      if (route.request().method() !== 'GET') {return route.continue();}
+      if (route.request().method() !== 'GET') {
+        return route.continue();
+      }
       const response = await route.fetch();
       const body = await response.json();
       body.company = body.company.map((company: object) => ({
@@ -39,6 +42,14 @@ test.describe('user - read-only member', () => {
     await page.goto('/table/hive');
     await expect(page.locator('.q-table')).toBeAttached();
     await expect(dataCy('btn-table-new')).toBeDisabled();
+    await dataCy('btn-table-new').hover();
+    await expect(page.getByRole('tooltip')).toHaveText(
+      t('readOnlyNotAvailable')
+    );
+
+    // Edit, copy and delete need one selected row, otherwise they are
+    // disabled anyway.
+    await page.locator('tbody > tr').first().locator('.q-checkbox').click();
     await expect(dataCy('btn-table-edit')).toBeDisabled();
     await expect(dataCy('btn-table-copy')).toBeDisabled();
 
