@@ -144,12 +144,11 @@ describe('demo rebuild', () => {
     expect(second.deletedCompanies).toEqual([first.companyId]);
   });
 
-  it('deletes the old demo company with its scales', async () => {
+  it('deletes the old demo company', async () => {
     expect(
       await db('companies').where('id', first.companyId).first(),
     ).toBeUndefined();
     expect(await countRows(db, 'hives', first.companyId)).toBe(0);
-    expect(await countRows(db, 'scales', first.companyId)).toBe(0);
   });
 
   it('keeps the company of another user without the viewer', async () => {

@@ -93,18 +93,6 @@ async function demoAccount(
   return Number(insert.insertId);
 }
 
-async function deleteDemoCompany(db: Kysely<DB>, companyId: number) {
-  // deleteCompany does not delete scales.
-  await db
-    .deleteFrom('scale_data')
-    .where('scale_id', 'in', (query) =>
-      query.selectFrom('scales').select('id').where('user_id', '=', companyId),
-    )
-    .execute();
-  await db.deleteFrom('scales').where('user_id', '=', companyId).execute();
-  await deleteCompany(db, companyId);
-}
-
 /**
  * Rebuilds the demo company of one language:
  * 1. Creates the owner and the viewer account (`DEMO_ACCOUNTS`), if they do
@@ -218,7 +206,7 @@ export async function rebuildDemoCompany(
   await saveFieldSettings(db, result.viewerId, {
     settings: VIEWER_FIELD_SETTINGS,
   });
-  for (const companyId of result.old) await deleteDemoCompany(db, companyId);
+  for (const companyId of result.old) await deleteCompany(db, companyId);
 
   return {
     language,
