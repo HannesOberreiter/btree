@@ -6,6 +6,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import httpErrors from 'http-errors';
+import { NoResultError, SelectQueryNode } from 'kysely';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Application } from '../../src/config/app.config.js';
@@ -36,6 +37,10 @@ vi.mock('../../src/api/routes/index.js', () => ({
     });
     server.get('/v1/throws/not-found', () => {
       throw httpErrors.NotFound('nope');
+    });
+    server.get('/v1/throws/no-result', () => {
+      // Kysely executeTakeFirstOrThrow() without a row; maps to a 404.
+      throw new NoResultError(SelectQueryNode.create());
     });
     server.get('/v1/throws/server-error', () => {
       throw httpErrors.InternalServerError('boom');
@@ -108,6 +113,7 @@ describe('error handler log levels', () => {
     ['/api/v1/throws/unauthorized', 401],
     ['/api/v1/throws/payment-required', 402],
     ['/api/v1/throws/not-found', 404],
+    ['/api/v1/throws/no-result', 404],
     ['/api/v1/throws/duplicate', 409],
   ])(
     'logs expected client error %s (%i) at info without an error object',
