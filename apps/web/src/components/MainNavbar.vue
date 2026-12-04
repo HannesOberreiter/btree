@@ -114,7 +114,7 @@ function onWizBee() {
           v-if="localPerf['show-qr-scanner'] && !$q.platform.is.mobile"
         />
         <!-- The span shows the tooltip also when the button is disabled. -->
-        <span>
+        <span class="wizbee-btn">
           <q-btn flat dense :disable="storeUser.isReadOnly" @click="onWizBee">
             <q-avatar size="28px">
               <img
@@ -206,5 +206,11 @@ function onWizBee() {
 <style scoped>
 .wizbee-icon-bw {
   filter: grayscale(1) brightness(2);
+}
+
+/* Like .q-btn, so that q-gutter-md aligns it with the other buttons. */
+.wizbee-btn {
+  display: inline-flex;
+  vertical-align: middle;
 }
 </style>
