@@ -1,5 +1,29 @@
 # Changelog
 
+## [7.18.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.17.0...btree-server-v7.18.0) (2026-12-04)
+
+
+### Features
+
+* add breeding mode with ratings and harvest sections ([#398](https://github.com/HannesOberreiter/btree/issues/398)) ([374431e](https://github.com/HannesOberreiter/btree/commit/374431e2746c9f110175d43afc0742f22acd5b81))
+* limit WizBee, payments and member list for read-only members ([#408](https://github.com/HannesOberreiter/btree/issues/408)) ([8486c34](https://github.com/HannesOberreiter/btree/commit/8486c34458929be14cb26fb40b8978fec23d6edb))
+
+
+### Bug Fixes
+
+* **server:** delete the empty wax production with its lot and skip it on import ([#400](https://github.com/HannesOberreiter/btree/issues/400)) ([b055d55](https://github.com/HannesOberreiter/btree/commit/b055d556176d5c11eec8f6252838f0f1ed0b2d14))
+* **server:** hash passwords with argon2id ([#406](https://github.com/HannesOberreiter/btree/issues/406)) ([b99add8](https://github.com/HannesOberreiter/btree/commit/b99add80e0734bb713ddaded029f6196f5295d96))
+* **server:** log expected 4xx errors at info without stack trace ([#391](https://github.com/HannesOberreiter/btree/issues/391)) ([25eb26a](https://github.com/HannesOberreiter/btree/commit/25eb26af6682f34c9dd02101848e4fc2df3756d4))
+* **server:** log observation provider failures with url, cause and stack ([#392](https://github.com/HannesOberreiter/btree/issues/392)) ([3973cc9](https://github.com/HannesOberreiter/btree/commit/3973cc975d1df466af50afba8681172221364ecb))
+* **server:** log tool calls with unknown tool names ([#393](https://github.com/HannesOberreiter/btree/issues/393)) ([2c1b7f2](https://github.com/HannesOberreiter/btree/commit/2c1b7f217678a21e98b4500e71262ee393d5dfde))
+* **server:** return 404 when a query finds no row ([#407](https://github.com/HannesOberreiter/btree/issues/407)) ([6ca992c](https://github.com/HannesOberreiter/btree/commit/6ca992c1ccdf3410b7ed2d402dcb6678b8a6ab37))
+* show queens without hive only in the virgin table ([#396](https://github.com/HannesOberreiter/btree/issues/396)) ([5407360](https://github.com/HannesOberreiter/btree/commit/540736042c0c9526b947fd4376d21b44df99c3c4))
+
+
+### Miscellaneous
+
+* drop queens.hive_id and move_date ([#395](https://github.com/HannesOberreiter/btree/issues/395)) ([4409ea7](https://github.com/HannesOberreiter/btree/commit/4409ea72ba3981ab4b42872d6ca9d1d7c7ce0821))
+
 ## [7.17.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.16.1...btree-server-v7.17.0) (2026-11-23)
 
 
