@@ -1,6 +1,6 @@
 {
   "name": "btree",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Beekeeping assistant for the b.tree app: apiaries, hives, feeding, Varroa treatments, checkups, harvests, todos and statistics through the b.tree MCP server.",
   "author": {
     "name": "Hannes Oberreiter",
