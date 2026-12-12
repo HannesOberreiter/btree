@@ -1,0 +1,25 @@
+Unsere Imkerei-Webanwendung ist eine perfekte Lösung für Imker und Imkerinnen, egal ob Hobby oder professionell. Sie bietet einen elektronischen Überblick über alle Aufgaben in der Imkerei und fungiert als elektronische Stockkarte und Management-Tool. Mit dieser App können Sie Fütterungen, Ernten, Behandlungen und Kontrollen erstellen und verwalten. Außerdem können Sie Ihre Bienenstöcke zwischen Bienenständen wandern lassen und Königinnen den Stöcken zuweisen. Sie können auch Ihre eigenen Zuchtmethoden erstellen und die meisten Optionen an Ihre Imkerei anpassen, einschließlich Behandlungsmethoden, Kontrolltypen, Belegstellen und Fütterungsarten.
+
+Dank der einfachen Bienenstandkarte können Sie Ihre Bienenstände leicht erstellen und verschieben, direkt in unserer Imker-App. Die meisten Daten werden in Tabellen angezeigt, um auch bei großen Datenmengen eine gute Übersicht zu gewährleisten und effizientes Arbeiten zu ermöglichen. Sie können auch alle Daten als CSV exportieren und für eigene Statistiken oder Ablagen verwenden. Mit einem vollständigen Datenbank-Backup haben Sie immer alle Daten als Backup zur Hand.
+
+Auf der Startseite finden Sie einen interaktiven Kalender, der eine Übersicht über alle Aufgaben bietet. Als Premium-Benutzer können Sie die Daten aus dem Kalender auch als iCal abonnieren und in Ihren eigenen Kalender am Computer oder Handy integrieren. So behalten Sie alle wichtigen Aufgaben im Blick und können diese einfach verwalten.
+
+Insgesamt ist unsere Imkerei-App eine praktische und effektive Lösung, um Ihre Imkerei effizient zu verwalten und alle wichtigen Aufgaben im Blick zu behalten.
+
+Cloud- und Multi-User-Funktionen
+Unsere Imkerei-Webanwendung unterstützt keinen Offline-Modus. Allerdings können Benutzer mit Internetverbindung jederzeit und von jedem Gerät aus auf aktuelle Daten zugreifen und diese bearbeiten. Außerdem können mehrere Mitarbeiter Zugang zur Imkerei-Web-Software erhalten.
+
+Statistiken und Daten
+Wichtige Daten sind in ansprechenden, responsiven Statistiken verfügbar, die für Premium-Benutzer zugänglich sind. Im statistischen Tabellenformat kann der Imker beispielsweise ablesen, wie viel Honig er pro Stock geerntet hat, oder eine Auswertung des gesamten Bienenstands durchführen. Unsere Statistik ermöglicht auch eine Filterung, um die besten Stöcke herauszufinden oder den Gesamtfuttereinsatz zu analysieren. Nutzen Sie unsere Imkerei-Webanwendung, um von einem Daten-Vorteil für Ihre professionelle Imkerei zu profitieren und Ihre Arbeitsabläufe zu verbessern!
+
+Kontrolle & Königinnen Zucht
+Die Imkerei App ermöglicht schnelle ToDo-Notizen und Aufgaben für einzelne Bienenstöcke oder den gesamten Bienenstand. Mit unserem Königinnen (Weisel) Zucht Planer können Imker ihre eigenen Methoden erstellen und im Kalender anzeigen lassen. Als Premium-User besteht die Möglichkeit, die Termine der wichtigen Königinnenzucht als iCal-Export zu exportieren und stets im Blick zu behalten.
+
+Karte & Kalendar für Bienenstände in der Imkerei App
+Die Imkerei Web-Applikation bietet eine eigene Bienenstandkarte, auf der Bienenstände mit einem einfachen Mausklick erstellt und verschoben werden können. Im Kalender werden alle vergangenen und zukünftigen Imkerei-Aufgaben angezeigt. Premium-User können den Kalender über einen Export-Link in jeden ihrer Kalender anzeigen lassen (iCal). Mit der Imkerei App behältst du den Überblick über deine Imkerei-Termine und Bienenstände.
+
+Die Verwendung einer Online-Imkereiverwaltungs-App kann Ihnen helfen, Ihre Bienenstockverwaltung zu rationalisieren, Zeit zu sparen und fundierte Entscheidungen über Ihre Bienenvölker zu treffen. Warum sollten Sie es also nicht ausprobieren?
+
+Die Grundnutzung ist gratis. Einige Funktionen brauchen eine Premium-Mitgliedschaft.
+
+Mehr Informationen und Dokumentation unter: https://www.btree.at/de/introduction/

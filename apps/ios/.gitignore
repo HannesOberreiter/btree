@@ -81,6 +81,10 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+# Contact data and the demo login for App Review stay in App Store Connect only.
+fastlane/metadata/review_information/
+fastlane/build/
+fastlane/.env
 
 # Code Injection
 #
