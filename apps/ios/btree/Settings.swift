@@ -16,7 +16,8 @@ let allowedOrigins: [String] = ["app.btree.at", "api.btree.at"]
 
 // auth origins will open in modal and show toolbar for back into the main origin.
 // These should also appear in Info.plist
-let authOrigins: [String] = ["dropbox.com", "accounts.google.com", "appleid.apple.com", "stripe.com", "mollie.com", "paypal.com"]
+// No payment providers: the web app hides payment in the iOS app (App Store rules).
+let authOrigins: [String] = ["dropbox.com", "accounts.google.com", "appleid.apple.com"]
 // allowedOrigins + authOrigins <= 10
 
 let platformCookie = Cookie(name: "app-platform", value: "iOS App Store")

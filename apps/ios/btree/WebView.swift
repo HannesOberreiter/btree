@@ -9,6 +9,11 @@ import Foundation
 
 
 // window.print() does nothing in WKWebView on iOS. Send it to the native print dialog.
+// True when host is domain or a subdomain of domain. A substring match would also accept app.btree.at.example.com.
+func hostMatches(_ host: String, domain: String) -> Bool {
+    return host == domain || host.hasSuffix("." + domain)
+}
+
 let printOverrideSource = "window.print = function () { window.webkit.messageHandlers.print.postMessage('print'); };"
 
 func createWebView(container: UIView, WKSMH: WKScriptMessageHandler, WKND: WKNavigationDelegate, NSO: NSObject, VC: ViewController) -> WKWebView{
@@ -179,7 +184,7 @@ extension ViewController: WKUIDelegate, WKDownloadDelegate {
         if let requestUrl = navigationAction.request.url{
             if let requestHost = requestUrl.host {
                 // NOTE: Match auth origin first, because host origin may be a subset of auth origin and may therefore always match
-                let matchingAuthOrigin = authOrigins.first(where: { requestHost.range(of: $0) != nil })
+                let matchingAuthOrigin = authOrigins.first(where: { hostMatches(requestHost, domain: $0) })
                 if (matchingAuthOrigin != nil) {
                     safeDecisionHandler(.allow)
                     if (toolbarView.isHidden) {
@@ -189,7 +194,7 @@ extension ViewController: WKUIDelegate, WKDownloadDelegate {
                     return
                 }
 
-                let matchingHostOrigin = allowedOrigins.first(where: { requestHost.range(of: $0) != nil })
+                let matchingHostOrigin = allowedOrigins.first(where: { hostMatches(requestHost, domain: $0) })
                 if (matchingHostOrigin != nil) {
                     // Open in main webview
                     safeDecisionHandler(.allow)
@@ -428,7 +433,19 @@ extension ViewController: WKUIDelegate, WKDownloadDelegate {
             try? FileManager.default.removeItem(at: fileURL)
         }
 
-        self.openFile(url: fileURL)
+        // Open the file after the download has written it, in downloadDidFinish.
+        downloadDestinations[download] = fileURL
         completionHandler(fileURL)
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        if let fileURL = downloadDestinations.removeValue(forKey: download) {
+            self.openFile(url: fileURL)
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        downloadDestinations.removeValue(forKey: download)
+        print("Download failed: \(error.localizedDescription)")
     }
 }

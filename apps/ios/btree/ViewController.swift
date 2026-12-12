@@ -6,6 +6,8 @@ var webView: WKWebView! = nil
 class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteractionControllerDelegate {
     
     var documentController: UIDocumentInteractionController?
+    // Destination file of each running download, to open it when the download is finished.
+    var downloadDestinations: [WKDownload: URL] = [:]
     func documentInteractionControllerViewControllerForPreview(_ controller: UIDocumentInteractionController) -> UIViewController {
         return self
     }
@@ -43,7 +45,10 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        btree.webView.frame = calcWebviewFrame(webviewView: webviewView, toolbarView: nil)
+        // Keep the Done toolbar visible on a sign-in page after a rotation.
+        let visibleToolbar = (toolbarView?.isHidden ?? true) ? nil : toolbarView
+        toolbarView?.frame.size.width = webviewView.frame.width
+        btree.webView.frame = calcWebviewFrame(webviewView: webviewView, toolbarView: visibleToolbar)
     }
     
     @objc func keyboardWillHide(_ notification: NSNotification) {
@@ -55,9 +60,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         webviewView.addSubview(btree.webView);
         
         btree.webView.uiDelegate = self;
-        
-        // Note: Observer is already added in createWebView function, no need to add again
-        btree.webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: .new, context: nil)
+        // createWebView already adds self as observer of estimatedProgress.
 
         if pullToRefresh {
             #if !targetEnvironment(macCatalyst)
