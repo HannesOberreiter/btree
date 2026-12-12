@@ -31,7 +31,7 @@ export const demoCaptcha = create({
   createChallengeParameters: () => ({
     algorithm: 'PBKDF2/SHA-256',
     cost: 5_000,
-    counter: randomInt(5_000, 10_000),
+    counter: randomInt(10_000, 5_000),
     expiresAt: new Date(Date.now() + CHALLENGE_SECONDS * 1000),
   }),
   deriveKey,
