@@ -1,7 +1,7 @@
 b.tree is a digital hive record and beekeeping management app. Keep your apiaries, colonies, inspections, treatments, feedings, harvests, queens and tasks in one place, from a few hives to a professional operation with many apiaries. Beekeepers have used b.tree since 2014.
 
 ONE PAGE PER HIVE
-Each hive has its own page with all tasks of the year, its apiary and its current queen. Scan the QR code or NFC tag of a hive to open its page in the apiary.
+Each hive has its own page with all tasks of the year, its apiary and its current queen. Open an entry to see its details and notes.
 
 FAST ENTRY IN THE APIARY
 Select an apiary in the Quicktool, and one save creates an entry for each of its hives. For feedings, treatments and harvests, enter a total amount and b.tree splits it across the hives.
@@ -13,16 +13,23 @@ TABLES FOR MANY COLONIES
 All records of your operation are in tables. Sort, filter and compare them, and edit many records at once.
 
 CALENDAR AND TASKS
-The calendar shows done and upcoming work. Plan tasks and recurring tasks, and print a yearly overview of each hive.
+The calendar shows done and upcoming work. Plan tasks and recurring tasks.
 
-QUEEN REARING
-Create your own rearing methods, plan rearing series, assign queens to colonies and see the rearing dates in the calendar.
+QUEENS AND QUEEN REARING
+Keep your queens with marking colour, breeding line, mating place and mother. The queen history shows in which hive each queen lived and for how long. Keep virgin queens in mating units until you introduce them. Create your own rearing methods, plan rearing series and see the rearing dates in the calendar.
 
 APIARIES AND MIGRATORY BEEKEEPING
 Place your apiaries on a map, move colonies between apiaries and keep the history of each colony.
 
 ORGANIC BEEKEEPING AND STOCK
 Done tasks book their stock, for example sugar or treatment products, with lot numbers. The wax cycle tracks own wax, purchases, processing, use and sales across lots, for traceable records.
+
+HELPERS AND MORE
+- Sugar water calculator for your feed
+- Bee lifecycle chart for workers, drones and queens
+- Attach files to your records with your own Dropbox
+- Print the yearly records of your hives
+- Available in English, German, French and Italian
 
 WORK AS A TEAM
 Your team works on one shared database from phone, tablet and computer, without syncing. Members get full or read-only access. b.tree needs an internet connection.
