@@ -34,13 +34,14 @@ WORK AS A TEAM
 Your team works on one shared database from phone, tablet and computer, without syncing. Members get full or read-only access. b.tree needs an internet connection.
 
 YOUR DATA STAYS YOURS
-Export your data as CSV at any time, and delete your account and data at any time. Servers and backups are in Frankfurt, Germany.
+Export your data as CSV at any time, and delete your account and data at any time. Servers and backups are in Frankfurt, Germany. b.tree is open source (AGPL).
 
 PREMIUM FEATURES
 - Statistics for harvests, feedings, treatments, varroa and queens, with a pedigree tree
 - Weather forecast for each apiary with flight weather for bees, frost and heat warnings, and official weather alerts
 - WizBee, the AI helper: record tasks in plain text and ask questions about your own data. WizBee uses Mistral AI from Europe.
-- Apiary map with weather overlay, iCal calendar subscription, hive scales, API access and connection of your own AI agent
+- Connect AI assistants such as ChatGPT or Claude to your data through MCP or the Agent API
+- Apiary map with weather overlay, iCal calendar subscription, hive scales and API access
 - Up to 1,000 hives and 100 apiaries
 
 Basic use is free, with up to 5 hives and 2 apiaries. Some features need a Premium membership.
