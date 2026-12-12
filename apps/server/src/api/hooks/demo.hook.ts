@@ -30,7 +30,7 @@ export async function demoReadOnly(req: FastifyRequest) {
   const blocked =
     method === 'GET' ? BLOCKED_ROUTES.has(route) : !ALLOWED_ROUTES.has(route);
   if (blocked)
-    throw Object.assign(httpErrors.Forbidden('Demo session is read-only'), {
+    throw httpErrors(403, 'Demo session is read-only', {
       code: 'DEMO_READ_ONLY',
     });
 }
