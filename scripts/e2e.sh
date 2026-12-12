@@ -65,6 +65,8 @@ pnpm install --frozen-lockfile
 pnpm run build
 pnpm run migrate
 pnpm exec knex seed:run
+# The demo companies for the demo login.
+node dist/demo.bootstrap.js >/dev/null
 node dist/app.bootstrap.js >"$log_dir/server.log" 2>&1 &
 server_pid=$!
 wait_for "$server_url/api/v1/openapi.json" "$log_dir/server.log"

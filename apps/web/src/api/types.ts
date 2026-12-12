@@ -88,6 +88,8 @@ export type CompanyUserResponse =
 
 export type AuthLoginResponse =
   paths['/v1/auth/login']['post']['responses'][200]['content']['application/json'];
+export type AuthDemoResponse =
+  paths['/v1/auth/demo']['post']['responses'][200]['content']['application/json'];
 export type AuthLogoutResponse =
   paths['/v1/auth/logout']['get']['responses'][200]['content']['application/json'];
 export type AuthOauthUrlResponse =

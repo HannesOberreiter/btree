@@ -41,6 +41,7 @@ export const useAuthUserStore = defineStore('auth/user', {
     getCompany: state => state.company,
     getDateFormat: state => state.user.format,
     isReadOnly: state => state.company.rank === 3,
+    isDemo: state => state.user.demo === true,
     isAdmin: state => state.company.rank === 1,
     isPremium: state => isPaidDayValid(dayjs(state.company.paid)),
     /*
@@ -102,6 +103,20 @@ export const useAuthUserStore = defineStore('auth/user', {
           return Promise.reject(error);
         }
       );
+    },
+    /**
+     * Starts a demo session. A demo session cannot log in again, so the
+     * store ends the current session first.
+     */
+    async demo(altcha: string) {
+      await AuthService.logout();
+      const lang = this.getLanguage === 'de' ? 'de' : 'en';
+      const res = await AuthService.demo(lang, altcha).catch(error => {
+        this.user = {};
+        this.company = {};
+        return Promise.reject(error);
+      });
+      this.refresh(res.data);
     },
     async logout(reason: 'manual' | 'session-expired' | 'account-deleted') {
       // Send the event before the router hook resets the user ID.

@@ -130,7 +130,8 @@ export default defineConfig(ctx => {
       viteVuePluginOptions: {
         template: {
           compilerOptions: {
-            isCustomElement: tag => tag === 'pwa-install'
+            isCustomElement: tag =>
+              tag === 'pwa-install' || tag === 'altcha-widget'
           }
         }
       },

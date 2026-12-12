@@ -42,6 +42,14 @@
     "wizbeeLink": "Vuoi collegare il tuo agente IA?",
     "wizbeeLinkAction": "Configura le chiavi agente"
   },
+  "demo": {
+    "error": "Non è stato possibile avviare la demo. Riprova più tardi.",
+    "link": "Prova la demo senza account",
+    "notAvailable": "Non disponibile nella demo",
+    "start": "Avvia la demo",
+    "text": "Prova b.tree con i dati di esempio di un'apicoltura dimostrativa. La demo è in sola lettura: puoi vedere tutto, ma non puoi salvare modifiche.",
+    "title": "Prova la demo"
+  },
   "forecast": {
     "now": "Adesso",
     "flight": "Tempo di volo",
