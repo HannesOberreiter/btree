@@ -1,5 +1,8 @@
 import { expect, test } from '../../support/helpers';
 
+const backendURL =
+  process.env.PLAYWRIGHT_BACKEND_URL ?? 'http://localhost:8101';
+
 test.describe('visitor - Demo', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/visitor/login');
@@ -37,5 +40,16 @@ test.describe('visitor - Demo', () => {
     const forum = dataCy('route - external - forum');
     await expect(forum).toHaveClass(/disabled/);
     await expect(forum).not.toHaveAttribute('href');
+
+    // The banner ends the demo session and opens the registration.
+    await expect(dataCy('demo-banner')).toBeVisible();
+    await dataCy('btn-demo-register').click();
+    await expect(page).toHaveURL(/\/visitor\/register$/);
+    const userAfter = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('user') ?? '{}')
+    );
+    expect(userAfter).toEqual({});
+    const session = await page.request.get(`${backendURL}/api/v1/user`);
+    expect(session.status()).toBe(401);
   });
 });

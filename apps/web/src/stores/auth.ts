@@ -118,7 +118,9 @@ export const useAuthUserStore = defineStore('auth/user', {
       });
       this.refresh(res.data);
     },
-    async logout(reason: 'manual' | 'session-expired' | 'account-deleted') {
+    async logout(
+      reason: 'manual' | 'session-expired' | 'account-deleted' | 'demo-register'
+    ) {
       // Send the event before the router hook resets the user ID.
       useTrackEvent().track('Auth', 'logout', reason);
       await AuthService.logout();
@@ -126,6 +128,10 @@ export const useAuthUserStore = defineStore('auth/user', {
       this.company = {};
       localStorage.removeItem('user');
       localStorage.removeItem('company');
+      // A demo visitor who wants an account goes to the registration.
+      if (reason === 'demo-register') {
+        return await Router.push({ name: 'register' }).then(v => v);
+      }
       return await Router.push({
         name: 'login',
         query: { next: Router.currentRoute.value.path }

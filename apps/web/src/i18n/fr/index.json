@@ -43,6 +43,8 @@
     "wizbeeLinkAction": "Configurer les clés d'agent"
   },
   "demo": {
+    "bannerRegister": "Créer votre propre compte",
+    "bannerText": "Vous consultez la démo avec des données d'exemple. La démo est en lecture seule : les modifications ne sont pas enregistrées.",
     "error": "La démo n'a pas pu démarrer. Veuillez réessayer plus tard.",
     "link": "Essayer la démo sans compte",
     "notAvailable": "Non disponible dans la démo",

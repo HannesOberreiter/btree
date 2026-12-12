@@ -43,6 +43,8 @@
     "wizbeeLinkAction": "Configura le chiavi agente"
   },
   "demo": {
+    "bannerRegister": "Crea il tuo account",
+    "bannerText": "Stai guardando la demo con dati di esempio. La demo è in sola lettura: le modifiche non vengono salvate.",
     "error": "Non è stato possibile avviare la demo. Riprova più tardi.",
     "link": "Prova la demo senza account",
     "notAvailable": "Non disponibile nella demo",

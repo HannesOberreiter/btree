@@ -43,6 +43,8 @@
     "wizbeeLinkAction": "Agent Keys einrichten"
   },
   "demo": {
+    "bannerRegister": "Eigenes Konto erstellen",
+    "bannerText": "Du siehst die Demo mit Beispieldaten. Die Demo ist schreibgeschützt: Änderungen werden nicht gespeichert.",
     "error": "Die Demo konnte nicht starten. Bitte versuche es später noch einmal.",
     "link": "Demo ohne Konto ausprobieren",
     "notAvailable": "In der Demo nicht verfügbar",

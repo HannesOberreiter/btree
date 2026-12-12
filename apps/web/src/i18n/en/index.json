@@ -43,6 +43,8 @@
     "wizbeeLinkAction": "Set up Agent Keys"
   },
   "demo": {
+    "bannerRegister": "Create your own account",
+    "bannerText": "You are looking at the demo with sample data. The demo is read-only: changes are not saved.",
     "error": "The demo could not start. Please try again later.",
     "link": "Try the demo without an account",
     "notAvailable": "Not available in the demo",
