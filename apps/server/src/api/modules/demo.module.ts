@@ -3,7 +3,11 @@ import { randomBytes } from 'node:crypto';
 import dayjs from 'dayjs';
 import type { Kysely, Transaction } from 'kysely';
 
-import { DEMO_ACCOUNTS, ROLES } from '../../config/constants.config.js';
+import {
+  DEMO_ACCOUNTS,
+  DEMO_REVIEW_ACCOUNT,
+  ROLES,
+} from '../../config/constants.config.js';
 import type { DB } from '../../types/db.types.js';
 import { hashPassword } from '../utils/password.util.js';
 import { deleteCompany } from './account_deletion.module.js';
@@ -22,7 +26,10 @@ import { saveFieldSettings } from './field_setting.module.js';
 const PREMIUM_YEARS = 2;
 const SCALE_DATA_CHUNK = 500;
 
-/** Field settings of the viewer: show all fields that the demo data fills. */
+/**
+ * Field settings of the viewer and the review account: show all fields that
+ * the demo data fills.
+ */
 const VIEWER_FIELD_SETTINGS = {
   checkup: {
     ratings: {
@@ -99,10 +106,13 @@ async function demoAccount(
 
 /**
  * Rebuilds the demo company of one language:
- * 1. Creates the owner and the viewer account (`DEMO_ACCOUNTS`), if they do
- *    not exist. Set the password of the owner with "Forgot password".
+ * 1. Creates the owner and the viewer account (`DEMO_ACCOUNTS`), and the
+ *    review account (`DEMO_REVIEW_ACCOUNT`) of its language, if they do not
+ *    exist. Set the password of the owner and of the review account with
+ *    "Forgot password".
  * 2. Inserts a new demo company with generated data for the year of
- *    `today` and the two years before it. The viewer gets rank read-only.
+ *    `today` and the two years before it. The viewer gets rank read-only,
+ *    the review account rank user.
  * 3. Deletes the old demo companies, after the new company is complete.
  *
  * A company of the demo accounts with other members is not a demo
@@ -118,7 +128,13 @@ export async function rebuildDemoCompany(
   const result = await db.transaction().execute(async (trx) => {
     const ownerId = await demoAccount(trx, accounts.owner, language, false);
     const viewerId = await demoAccount(trx, accounts.viewer, language, true);
-    const demoIds = [ownerId, viewerId];
+    const reviewId =
+      language === DEMO_REVIEW_ACCOUNT.language
+        ? await demoAccount(trx, DEMO_REVIEW_ACCOUNT.email, language, false)
+        : undefined;
+    const demoIds = reviewId
+      ? [ownerId, viewerId, reviewId]
+      : [ownerId, viewerId];
 
     const memberships = await trx
       .selectFrom('company_bee')
@@ -160,7 +176,12 @@ export async function rebuildDemoCompany(
     );
     await trx
       .insertInto('company_bee')
-      .values({ bee_id: viewerId, user_id: companyId, rank: ROLES.read })
+      .values([
+        { bee_id: viewerId, user_id: companyId, rank: ROLES.read },
+        ...(reviewId
+          ? [{ bee_id: reviewId, user_id: companyId, rank: ROLES.user }]
+          : []),
+      ])
       .execute();
 
     // One rearing method, used by the rearing of each year.
@@ -219,14 +240,15 @@ export async function rebuildDemoCompany(
       companyId,
       ownerId,
       viewerId,
+      reviewId,
       old: companyIds.filter((id) => !shared.includes(id)),
       shared,
     };
   });
 
-  await saveFieldSettings(db, result.viewerId, {
-    settings: VIEWER_FIELD_SETTINGS,
-  });
+  for (const beeId of [result.viewerId, result.reviewId])
+    if (beeId)
+      await saveFieldSettings(db, beeId, { settings: VIEWER_FIELD_SETTINGS });
   for (const companyId of result.old) await deleteCompany(db, companyId);
 
   return {
@@ -234,6 +256,7 @@ export async function rebuildDemoCompany(
     companyId: result.companyId,
     ownerId: result.ownerId,
     viewerId: result.viewerId,
+    reviewId: result.reviewId,
     deletedCompanies: result.old,
     leftCompanies: result.shared,
     rows: {
