@@ -23,6 +23,7 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       api: ${{ steps.filter.outputs.api }}
       deps: ${{ steps.filter.outputs.deps }}
+      ios: ${{ steps.filter.outputs.ios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -49,6 +50,10 @@ jobs:
             api:
               - 'apps/web/src/api/generated/**'
               - 'apps/web/scripts/update-api.mjs'
+            ios:
+              - 'apps/ios/**'
+              - '!apps/ios/CHANGELOG.md'
+              - '.github/workflows/ci.yml'
             deps:
               - 'apps/*/package.json'
               - 'apps/*/pnpm-lock.yaml'
@@ -147,6 +152,26 @@ jobs:
             echo "::error::apps/web/src/api/generated/schema.d.ts is not up to date. Run 'pnpm api:update' in apps/web against the server of this branch and commit the result."
             exit 1
           fi
+
+  # CI builds the iOS app only. Printing, NFC and universal links need a device.
+  ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Podfile has no pods, but the workspace needs the generated Pods project.
+      - name: Install CocoaPods project
+        run: pod install
+      - name: Build for the simulator
+        run: >-
+          xcodebuild -workspace btree.xcworkspace -scheme btree
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build
 
   # Rulesets cannot restrict the source branch of a PR. PRs to main must come
   # from beta or from the release-please branch of this repository.

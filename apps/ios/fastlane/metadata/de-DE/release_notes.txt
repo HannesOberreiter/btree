@@ -1,0 +1,1 @@
+Das Drucken von Tabellen und QR-Codes funktioniert wieder. b.tree-Links, QR-Codes und NFC-Tags öffnen sich in der App. Kleinere Korrekturen bei der Anmeldung und bei Downloads.

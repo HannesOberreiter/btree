@@ -1,0 +1,49 @@
+b.tree is a digital hive record and beekeeping management app. Keep your apiaries, colonies, inspections, treatments, feedings, harvests, queens and tasks in one place, from a few hives to a professional operation with many apiaries. Beekeepers have used b.tree since 2014.
+
+ONE PAGE PER HIVE
+Each hive has its own page with all tasks of the year, its apiary and its current queen. Open an entry to see its details and notes.
+
+FAST ENTRY IN THE APIARY
+Select an apiary in the Quicktool, and one save creates an entry for each of its hives. For feedings, treatments and harvests, enter a total amount and b.tree splits it across the hives.
+
+YOUR OWN WAY OF BEEKEEPING
+Choose the fields of the inspection form, for example queen seen, eggs, queen cells, frames, varroa, strength and ratings. Define your own inspection, feeding, treatment and harvest types.
+
+TABLES FOR MANY COLONIES
+All records of your operation are in tables. Sort, filter and compare them, and edit many records at once.
+
+CALENDAR AND TASKS
+The calendar shows done and upcoming work. Plan tasks and recurring tasks.
+
+QUEENS AND QUEEN REARING
+Keep your queens with marking colour, breeding line, mating place and mother. The queen history shows in which hive each queen lived and for how long. Keep virgin queens in mating units until you introduce them. Create your own rearing methods, plan rearing series and see the rearing dates in the calendar.
+
+APIARIES AND MIGRATORY BEEKEEPING
+Place your apiaries on a map, move colonies between apiaries and keep the history of each colony.
+
+ORGANIC BEEKEEPING AND STOCK
+Done tasks book their stock, for example sugar or treatment products, with lot numbers. The wax cycle tracks own wax, purchases, processing, use and sales across lots, for traceable records.
+
+HELPERS AND MORE
+- Sugar water calculator for your feed
+- Bee lifecycle chart for workers, drones and queens
+- Print the yearly records of your hives
+- Available in English, German, French and Italian
+
+WORK AS A TEAM
+Your team works on one shared database from phone, tablet and computer, without syncing. Members get full or read-only access. b.tree needs an internet connection.
+
+YOUR DATA STAYS YOURS
+Export your data as CSV at any time, and delete your account and data at any time. Servers and backups are in Frankfurt, Germany. b.tree is open source (AGPL).
+
+PREMIUM FEATURES
+- Statistics for harvests, feedings, treatments, varroa and queens, with a pedigree tree
+- Weather forecast for each apiary with flight weather for bees, frost and heat warnings, and official weather alerts
+- WizBee, the AI helper: record tasks in plain text and ask questions about your own data. WizBee uses Mistral AI from Europe.
+- Connect AI assistants such as ChatGPT or Claude to your data through MCP or the Agent API
+- Apiary map with weather overlay, iCal calendar subscription, hive scales and API access
+- Up to 1,000 hives and 100 apiaries
+
+Basic use is free, with up to 5 hives and 2 apiaries. Some features need a Premium membership.
+
+Help and documentation: https://www.btree.at/

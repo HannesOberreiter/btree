@@ -19,7 +19,10 @@ import {
   toDay,
   validatePlacements,
 } from '../../src/api/utils/queen_placement.util.js';
-import { DEMO_ACCOUNTS } from '../../src/config/constants.config.js';
+import {
+  DEMO_ACCOUNTS,
+  DEMO_REVIEW_ACCOUNT,
+} from '../../src/config/constants.config.js';
 import { knexConfig } from '../../src/config/environment.config.js';
 import { KyselyServer } from '../../src/servers/kysely.server.js';
 
@@ -155,6 +158,7 @@ describe('demo rebuild', () => {
     expect(second.companyId).not.toBe(first.companyId);
     expect(second.ownerId).toBe(first.ownerId);
     expect(second.viewerId).toBe(first.viewerId);
+    expect(second.reviewId).toBeUndefined();
     expect(second.deletedCompanies).toEqual([first.companyId]);
   });
 
@@ -174,6 +178,64 @@ describe('demo rebuild', () => {
       await db('company_bee')
         .where({ user_id: otherCompanyId, bee_id: second.viewerId })
         .first(),
+    ).toBeUndefined();
+  });
+});
+
+describe('demo rebuild with the review account', () => {
+  let db: Knex;
+  let first: Awaited<ReturnType<typeof rebuildDemoCompany>>;
+  let second: Awaited<ReturnType<typeof rebuildDemoCompany>>;
+
+  beforeAll(async () => {
+    db = knex(knexConfig);
+    const kysely = KyselyServer.getInstance().db;
+    first = await rebuildDemoCompany(
+      kysely,
+      DEMO_REVIEW_ACCOUNT.language,
+      TODAY,
+    );
+    second = await rebuildDemoCompany(
+      kysely,
+      DEMO_REVIEW_ACCOUNT.language,
+      TODAY,
+    );
+  });
+
+  afterAll(async () => {
+    await deleteCompany(KyselyServer.getInstance().db, second.companyId);
+    const beeIds = [second.ownerId, second.viewerId, second.reviewId ?? 0];
+    await db('field_settings').whereIn('bee_id', beeIds).delete();
+    await db('bees').whereIn('id', beeIds).delete();
+    await db.destroy();
+  });
+
+  it('creates the review account with the rank user, not activated', async () => {
+    const bee = await db('bees')
+      .where('email', DEMO_REVIEW_ACCOUNT.email)
+      .first('id', 'state', 'lang', 'saved_company');
+    expect(bee).toMatchObject({
+      id: second.reviewId,
+      state: 0,
+      lang: DEMO_REVIEW_ACCOUNT.language,
+      saved_company: second.companyId,
+    });
+    expect(
+      await db('company_bee')
+        .where({ user_id: second.companyId, bee_id: second.reviewId })
+        .first('rank'),
+    ).toEqual({ rank: 2 });
+    expect(
+      await db('field_settings').where('bee_id', second.reviewId).first(),
+    ).toBeDefined();
+  });
+
+  it('keeps the review account and deletes the old company', async () => {
+    expect(second.reviewId).toBe(first.reviewId);
+    expect(second.deletedCompanies).toEqual([first.companyId]);
+    expect(second.leftCompanies).toEqual([]);
+    expect(
+      await db('companies').where('id', first.companyId).first(),
     ).toBeUndefined();
   });
 });

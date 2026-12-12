@@ -1,0 +1,49 @@
+b.tree ist die digitale Stockkarte und Imkerei-Software für Imkerinnen und Imker. Verwalte Bienenstände, Völker, Kontrollen, Behandlungen, Fütterungen, Ernten, Königinnen und Aufgaben an einem Ort, von wenigen Völkern bis zur Erwerbsimkerei mit vielen Bienenständen. Imker nutzen b.tree seit 2014.
+
+EINE SEITE PRO VOLK
+Jedes Volk hat eine eigene Seite mit allen Aufgaben des Jahres, seinem Bienenstand und seiner aktuellen Königin. Öffne einen Eintrag, um seine Details und Notizen zu sehen.
+
+SCHNELLE EINGABE AM BIENENSTAND
+Wähle im Quicktool einen Bienenstand, und ein Speichern erstellt einen Eintrag für jedes seiner Völker. Bei Fütterungen, Behandlungen und Ernten gibst du eine Gesamtmenge ein, und b.tree teilt sie auf die Völker auf.
+
+DEINE ART ZU IMKERN
+Wähle die Felder der Kontrolle, zum Beispiel Königin gesehen, Eier, Weiselzellen, Waben, Varroa, Volksstärke und Bewertungen. Lege eigene Kontroll-, Futter-, Behandlungs- und Ernte-Arten an.
+
+TABELLEN FÜR VIELE VÖLKER
+Alle Einträge deiner Imkerei stehen in Tabellen. Sortiere, filtere und vergleiche sie, und bearbeite viele Einträge auf einmal.
+
+KALENDER UND AUFGABEN
+Der Kalender zeigt erledigte und anstehende Arbeiten. Plane Aufgaben und wiederkehrende Aufgaben.
+
+KÖNIGINNEN UND KÖNIGINNENZUCHT
+Verwalte deine Königinnen mit Markierung, Zuchtlinie, Belegstelle und Mutter. Der Königinnen-Verlauf zeigt, in welchem Volk jede Königin wie lange gelebt hat. Führe unbegattete Königinnen in Begattungseinheiten, bis du sie zusetzt. Erstelle eigene Zuchtmethoden, plane Zuchtserien und sieh die Zuchttermine im Kalender.
+
+BIENENSTÄNDE UND WANDERIMKEREI
+Lege deine Bienenstände auf der Karte an, wandere mit Völkern zwischen Bienenständen und behalte die Geschichte jedes Volkes.
+
+BIO-IMKEREI UND LAGER
+Erledigte Aufgaben buchen ihr Lager, zum Beispiel Zucker oder Behandlungsmittel, mit Chargennummern. Der Wachskreislauf dokumentiert Eigenwachs, Zukauf, Verarbeitung, Verwendung und Verkauf über einzelne Lose, für eine nachvollziehbare Dokumentation.
+
+HELFER UND MEHR
+- Zuckerwasser-Rechner für dein Futter
+- Lebenszyklus von Arbeiterinnen, Drohnen und Königinnen
+- Jahres-Stockkarten deiner Völker drucken
+- Auf Deutsch, Englisch, Französisch und Italienisch
+
+IM TEAM ARBEITEN
+Dein Team arbeitet von Handy, Tablet und Computer mit derselben Datenbank, ohne Synchronisation. Mitglieder bekommen vollen Zugriff oder nur Lesezugriff. b.tree braucht eine Internetverbindung.
+
+DEINE DATEN BLEIBEN DEINE
+Exportiere deine Daten jederzeit als CSV, und lösche dein Konto und deine Daten jederzeit. Server und Backups stehen in Frankfurt, Deutschland. b.tree ist Open Source (AGPL).
+
+PREMIUM-FUNKTIONEN
+- Statistiken für Ernten, Fütterungen, Behandlungen, Varroa und Königinnen, mit Stammbaum
+- Wettervorhersage für jeden Bienenstand mit Flugwetter für Bienen, Frost- und Hitzewarnungen und amtlichen Unwetterwarnungen
+- WizBee, der KI-Helfer: Aufgaben als normalen Text erfassen und Fragen zu den eigenen Daten stellen. WizBee nutzt Mistral AI aus Europa.
+- KI-Assistenten wie ChatGPT oder Claude über MCP oder die Agent API mit deinen Daten verbinden
+- Bienenstandkarte mit Wetter-Overlay, iCal-Kalenderabo, Stockwaagen und API-Zugriff
+- Bis zu 1.000 Völker und 100 Bienenstände
+
+Die Basis-Nutzung ist kostenlos, mit bis zu 5 Völkern und 2 Bienenständen. Einige Funktionen brauchen eine Premium-Mitgliedschaft.
+
+Hilfe und Dokumentation: https://www.btree.at/de/

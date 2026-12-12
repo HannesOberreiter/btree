@@ -1,0 +1,1 @@
+Record one inspection for all hives of an apiary with one save, and see the full history of each hive on one page. Basic use is free.

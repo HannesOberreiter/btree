@@ -61,6 +61,19 @@ export const DEMO_ACCOUNTS = {
   de: { owner: 'demo+de@btree.at', viewer: 'demo+viewer-de@btree.at' },
   en: { owner: 'demo+en@btree.at', viewer: 'demo+viewer-en@btree.at' },
 } as const;
-export const DEMO_EMAILS: readonly string[] = Object.values(
-  DEMO_ACCOUNTS,
-).flatMap((account) => [account.owner, account.viewer]);
+/**
+ * Account of the App Store review: a member with the rank user of the demo
+ * company of the language. App Review gets its login with the password from
+ * "Forgot password".
+ */
+export const DEMO_REVIEW_ACCOUNT = {
+  email: 'demo+ios@btree.at',
+  language: 'en',
+} as const;
+export const DEMO_EMAILS: readonly string[] = [
+  ...Object.values(DEMO_ACCOUNTS).flatMap((account) => [
+    account.owner,
+    account.viewer,
+  ]),
+  DEMO_REVIEW_ACCOUNT.email,
+];
