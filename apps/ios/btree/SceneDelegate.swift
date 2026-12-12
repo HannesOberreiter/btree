@@ -79,9 +79,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func windowScene(_ windowScene: UIWindowScene,
                      performActionFor shortcutItem: UIApplicationShortcutItem,
                      completionHandler: @escaping (Bool) -> Void) {
-        if let shortcutUrl = URL.init(string: shortcutItem.type) {
-            btree.webView.evaluateJavaScript("location.href = '\(shortcutUrl)'");
+        guard let shortcutUrl = URL.init(string: shortcutItem.type) else {
+            completionHandler(false)
+            return
         }
+        openInWebView(shortcutUrl)
+        completionHandler(true)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
