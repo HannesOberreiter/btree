@@ -1,0 +1,75 @@
+# App Store lanes of the iOS app. Run them from apps/ios: fastlane <lane>.
+# The lanes use the App Store Connect API key of the team (role App Manager).
+# Put ASC_KEY_ID and ASC_ISSUER_ID in fastlane/.env (Git-ignored). The key file
+# stays outside the repository, at ASC_KEY_PATH or
+# ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8.
+default_platform(:ios)
+
+API_KEY_ID = ENV.fetch("ASC_KEY_ID")
+API_ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
+API_KEY_PATH = File.expand_path(
+  ENV["ASC_KEY_PATH"] || "~/.appstoreconnect/private_keys/AuthKey_#{API_KEY_ID}.p8"
+)
+
+platform :ios do
+  before_all do
+    app_store_connect_api_key(
+      key_id: API_KEY_ID,
+      issuer_id: API_ISSUER_ID,
+      key_filepath: API_KEY_PATH
+    )
+  end
+
+  # MARKETING_VERSION of the Xcode project. deliver creates this version in
+  # App Store Connect when it does not exist.
+  def app_version
+    get_version_number(xcodeproj: "btree.xcodeproj", target: "btree")
+  end
+
+  desc "Upload the texts in fastlane/metadata to the version in App Store Connect"
+  lane :metadata do
+    deliver(
+      app_version: app_version,
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      force: true,
+      submit_for_review: false
+    )
+  end
+
+  desc "Replace the screenshots in App Store Connect with fastlane/screenshots"
+  lane :screenshots do
+    if Dir.glob("screenshots/*/*.png").empty?
+      UI.user_error!("No screenshots in fastlane/screenshots. Run take-appstore.mjs of btree_sites first.")
+    end
+    deliver(
+      app_version: app_version,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      overwrite_screenshots: true,
+      force: true,
+      submit_for_review: false
+    )
+  end
+
+  desc "Archive, sign and upload the build, then upload the texts"
+  lane :release do
+    build_app(
+      workspace: "btree.xcworkspace",
+      scheme: "btree",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "fastlane/build",
+      xcargs: "-allowProvisioningUpdates " \
+              "-authenticationKeyPath #{API_KEY_PATH} " \
+              "-authenticationKeyID #{API_KEY_ID} " \
+              "-authenticationKeyIssuerID #{API_ISSUER_ID}"
+    )
+    deliver(
+      app_version: app_version,
+      skip_screenshots: true,
+      force: true,
+      submit_for_review: false
+    )
+  end
+end

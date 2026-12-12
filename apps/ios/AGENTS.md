@@ -24,5 +24,10 @@ App Store wrapper around the web app `https://app.btree.at`. A WKWebView (Swift,
 ## Releases
 
 - release-please releases this folder as the component `btree-ios`. It does not change the Xcode project. Before an upload, set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `btree.xcodeproj/project.pbxproj` to the version of the release.
-- Upload by hand: Xcode, Product > Archive, then Organizer > Distribute App > App Store Connect.
+- fastlane uploads the build, the texts and the screenshots. Run the lanes from `apps/ios`. They need the team App Store Connect API key (role App Manager): `ASC_KEY_ID` and `ASC_ISSUER_ID` in `fastlane/.env`, and the key file `AuthKey_<ASC_KEY_ID>.p8` in `~/.appstoreconnect/private_keys/` or at `ASC_KEY_PATH`. `fastlane/.env` and the key file are not in Git.
+  - `fastlane release`: archive, sign, upload the build, and upload the texts of `fastlane/metadata`. Signing uses the keychain of the Mac.
+  - `fastlane metadata`: upload only the texts. Write the "What's New" text of each version in `fastlane/metadata/<locale>/release_notes.txt`.
+  - `fastlane screenshots`: replace the screenshots with the images in `fastlane/screenshots/<locale>/`. Make the images with `scripts/screenshots/take-appstore.mjs` of `btree_sites` and `SHOTS_APPSTORE_DIR=<this folder>/fastlane/screenshots`.
+- The lanes do not submit for review. Submit the version in App Store Connect.
+- The contact data and the demo login for App Review are only in App Store Connect. `fastlane/metadata/review_information/` is Git-ignored.
 - The btree.at news does not show iOS releases.
