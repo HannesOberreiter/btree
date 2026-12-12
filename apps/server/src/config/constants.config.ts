@@ -51,3 +51,16 @@ export const ROLES = {
   read: 3,
   ghost: 4,
 } as const;
+
+/**
+ * Accounts of the demo companies, see `demo.module.ts`. The owner is the
+ * admin of the demo company, the viewer has the rank read-only. Nobody can
+ * add these accounts to another company.
+ */
+export const DEMO_ACCOUNTS = {
+  de: { owner: 'demo+de@btree.at', viewer: 'demo+viewer-de@btree.at' },
+  en: { owner: 'demo+en@btree.at', viewer: 'demo+viewer-en@btree.at' },
+} as const;
+export const DEMO_EMAILS: readonly string[] = Object.values(
+  DEMO_ACCOUNTS,
+).flatMap((account) => [account.owner, account.viewer]);

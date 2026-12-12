@@ -1,5 +1,16 @@
 {
-   "webcredentials": {
-       "apps": [    "S8349HYQH9.at.btree.app" ]
-    }
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["X49TN2GN85.at.btree.app"],
+        "components": [
+          { "/": "/api/*", "exclude": true },
+          { "/": "/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["X49TN2GN85.at.btree.app"]
+  }
 }

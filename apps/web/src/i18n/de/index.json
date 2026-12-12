@@ -648,6 +648,7 @@
   },
   "read": "Lesen",
   "readMore": "Mehr lesen",
+  "readOnlyNotAvailable": "Für Read-Only-Benutzer nicht verfügbar",
   "ready": "Bereit",
   "rear": {
     "detailHourText": "Anzahl der Stunden, die vor diesem Schritt gewartet werden soll.",

@@ -24,19 +24,34 @@ function mailLanguage(value: string | null): MailLang {
   return MailLangs.includes(value as MailLang) ? (value as MailLang) : 'en';
 }
 
+/** Scales send the weight in their own unit, so the mail shows no unit. */
+function weight(value: number) {
+  return value.toFixed(2);
+}
+
 /**
- * Sends the mail about a big weight change, or about a missing weight when
- * the reading has no weight.
+ * Gives the template and the weight line of the mail about a big weight
+ * change, or about a missing weight when the reading has no weight. The
+ * weight line has no words, so it is the same in all languages.
  */
-async function sendWeightWarning(warning: WeightWarning) {
+export function weightWarningMail(warning: WeightWarning) {
   const { scaleName, previousWeight, currentWeight } = warning;
-  const mail =
-    currentWeight === null
-      ? { subject: 'weight_missing', key: `${scaleName}: ${previousWeight}` }
-      : {
-          subject: 'weight_warning',
-          key: `${scaleName}: ${Math.abs(previousWeight - currentWeight)} (${previousWeight} - ${currentWeight})`,
-        };
+  if (currentWeight === null) {
+    return {
+      subject: 'weight_missing',
+      key: `${scaleName}: ${weight(previousWeight)}`,
+    };
+  }
+  const change = currentWeight - previousWeight;
+  const sign = change > 0 ? '+' : '';
+  return {
+    subject: 'weight_warning',
+    key: `${scaleName}: ${sign}${weight(change)} (${weight(previousWeight)} → ${weight(currentWeight)})`,
+  };
+}
+
+async function sendWeightWarning(warning: WeightWarning) {
+  const mail = weightWarningMail(warning);
   await Promise.allSettled(
     warning.recipients
       .filter((recipient) => recipient.email)

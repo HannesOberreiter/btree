@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useApiFetch } from '@/composables/useApi';
 import { useNotification } from '@/composables/useNotification';
 import { useRearingTypesQuery } from '@/composables/useQuery';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
@@ -14,6 +15,7 @@ import ListRearingSteps from '@/components/ListRearingSteps.vue';
 const notification = useNotification();
 const api = useApiFetch();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const model = ref<any>(null);
 const options = ref<any>(null);
 const { t } = useI18n();
@@ -100,13 +102,21 @@ function onDelete() {
   <div class="row">
     <div class="col-12">
       <BtnBaseGroup>
-        <BtnBase color="negative" @click="onDelete">
+        <BtnBase
+          color="negative"
+          :disable="storeUser.isReadOnly"
+          @click="onDelete"
+        >
           {{ $t('delete') }}
         </BtnBase>
-        <BtnBase color="secondary" @click="onEdit">
+        <BtnBase
+          color="secondary"
+          :disable="storeUser.isReadOnly"
+          @click="onEdit"
+        >
           {{ $t('rename') }}
         </BtnBase>
-        <BtnBase color="primary" @click="onNew">
+        <BtnBase color="primary" :disable="storeUser.isReadOnly" @click="onNew">
           {{ $t('add') }}
         </BtnBase>
       </BtnBaseGroup>

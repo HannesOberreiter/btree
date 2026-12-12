@@ -8,6 +8,7 @@ import { useApiFetch } from '@/composables/useApi';
 import { useFormCleanup } from '@/composables/useFormCleanup';
 import { useNotification } from '@/composables/useNotification';
 import { useInvalidateQueries } from '@/composables/useQuery';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 
@@ -55,6 +56,9 @@ const useInvalidate = useInvalidateQueries();
 const notification = useNotification();
 const isSubmitting = ref(false);
 const api = useApiFetch();
+// A safety net: read-only members should not reach a form at all.
+const storeUser = useAuthUserStore();
+const readOnly = computed(() => storeUser.isReadOnly);
 const lastInsert = ref(null);
 const lastInsertTable = ref<string | null>(null);
 const { state, editIds, isEdit, v, form } = toRefs(props);
@@ -224,6 +228,7 @@ function onReset() {
       <BtnBase
         color="secondary"
         :loading="isSubmitting"
+        :disable="readOnly"
         :label="`${$t('save')} (${numberOfTasks})`"
         data-cy="btn-form-save-mobile"
         class="full-width q-mb-lg"
@@ -269,6 +274,7 @@ function onReset() {
       <BtnBase
         color="secondary"
         :loading="isSubmitting"
+        :disable="readOnly"
         :label="`${$t('save')} (${numberOfTasks})`"
         data-cy="btn-form-save"
         @click="onSubmit"
@@ -281,6 +287,7 @@ function onReset() {
       <BtnBase
         color="secondary"
         :loading="isSubmitting"
+        :disable="readOnly"
         :label="`${$t('update')} (${numberOfEdits})`"
         data-cy="btn-form-update-mobile"
         class="full-width q-mb-lg"
@@ -308,6 +315,7 @@ function onReset() {
       <BtnBase
         color="secondary"
         :loading="isSubmitting"
+        :disable="readOnly"
         :label="`${$t('update')} (${numberOfEdits})`"
         data-cy="btn-form-update"
         @click="onUpdate"

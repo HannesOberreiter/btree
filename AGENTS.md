@@ -17,10 +17,10 @@ Monorepo of the b.tree beekeeping app. Each app is a separate pnpm project with 
 
 ## CI
 
-- `infra/test/compose.yml` has the MariaDB and Redis for the tests, locally and in CI. `scripts/e2e.sh` runs the Playwright tests of `apps/web` the same way as the `e2e` CI job; it needs Docker.
+- `infra/test/compose.yml` has the MariaDB and Redis for the tests, locally and in CI. `scripts/e2e.sh` runs the Playwright tests of `apps/web` the same way as the `e2e` CI job; it needs Docker. `scripts/server-test.sh` runs the Vitest tests of `apps/server` the same way as the `server` CI job, on an empty database; it needs Docker.
 - `.github/workflows/ci.yml` runs on every PR. Jobs that the changed paths do not need are skipped and count as passed. All jobs are required checks, also `e2e`. `pull-protection` is required only for PRs to `main`.
 - `.github/workflows/pr-title.yml` checks that the title of a PR to `beta` is a Conventional Commit. It is a required check.
-- Dependabot opens grouped update PRs to `beta` once a month (`.github/dependabot.yml`). Production dependencies get `fix(deps)` and release the app; development dependencies get `build(deps-dev)`.
+- Dependabot opens only security update PRs for npm, and one grouped PR for GitHub Actions once a month (`.github/dependabot.yml`). npm version updates are off; upgrade dependencies by hand. Production dependencies get `fix(deps)` and release the app; development dependencies get `build(deps-dev)`. Do not set `target-branch`: it makes Dependabot ignore these options for security updates.
 - After an HTTP contract change in `apps/server`, run `pnpm api:update` in `apps/web` against the server of the branch, and commit `apps/web/src/api/generated/schema.d.ts` in the same PR. The `server` job fails when the file differs.
 - `ai-review` reviews a PR against `beta` once when it opens. Add the label `ai-review` for another review. The workflow reads `.github/ai-review/` from the PR base, so a change to it takes effect after the merge.
 

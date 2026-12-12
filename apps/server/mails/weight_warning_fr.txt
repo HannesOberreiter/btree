@@ -1,6 +1,6 @@
 <title>Différence de poids sur votre pèse-ruche</title>
 Cher apiculteur,
 
-pour votre information, il y a une grande différence de poids par rapport à votre dernière valeur transmise.
+pour votre information, il y a une grande différence de poids par rapport à votre dernière valeur transmise. La ligne ci-dessous indique la balance, la variation de poids, le poids précédent et le poids actuel.
 
->> %key%
+%key%

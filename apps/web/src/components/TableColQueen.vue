@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
+import { useAuthUserStore } from '@/stores/auth';
 import DialogForm from '@/components/DialogForm.vue';
 
 const props = defineProps({
@@ -14,6 +15,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['change']);
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 function dialogForm(title = 'queenEdit', ids = props.id, form = 'queen') {
   $q.dialog({
     component: DialogForm,
@@ -34,7 +36,10 @@ function onEmit() {
 </script>
 
 <template>
-  <q-td v-if="label" style="cursor: pointer" @click="dialogForm()">
+  <q-td v-if="label && storeUser.isReadOnly">
+    {{ label }}
+  </q-td>
+  <q-td v-else-if="label" style="cursor: pointer" @click="dialogForm()">
     {{ label }}
   </q-td>
   <q-td v-else>

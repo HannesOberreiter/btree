@@ -4,6 +4,7 @@ import { computed, ref, toRef } from 'vue';
 import { useApiFetch } from '@/composables/useApi';
 import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
@@ -22,6 +23,7 @@ const notification = useNotification();
 const api = useApiFetch();
 const useDate = useDateFormat();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const data = toRef(props, 'data');
 const isSubmitting = ref(false);
 
@@ -141,6 +143,7 @@ async function setModus(id: number, modus: boolean) {
               color="negative"
               :loading="isSubmitting"
               outline
+              :disable="storeUser.isReadOnly"
               @click="setModus(queen.id, queen.modus)"
             >
               {{ queen.modus ? $t('inactivateQueen') : $t('activateQueen') }}
@@ -148,6 +151,7 @@ async function setModus(id: number, modus: boolean) {
             <BtnBase
               outline
               color="secondary"
+              :disable="storeUser.isReadOnly"
               @click="openForm('queen', queen.id, null)"
             >
               {{ $t('editQueen') }}
@@ -155,6 +159,7 @@ async function setModus(id: number, modus: boolean) {
             <BtnBase
               outline
               color="primary"
+              :disable="storeUser.isReadOnly"
               @click="openForm('queen', null, data.id)"
             >
               {{ $t('new') }} {{ $t('queen') }}
