@@ -27,7 +27,6 @@ Erledigte Aufgaben buchen ihr Lager, zum Beispiel Zucker oder Behandlungsmittel,
 HELFER UND MEHR
 - Zuckerwasser-Rechner für dein Futter
 - Lebenszyklus von Arbeiterinnen, Drohnen und Königinnen
-- Dateien über deine eigene Dropbox an Einträge anhängen
 - Jahres-Stockkarten deiner Völker drucken
 - Auf Deutsch, Englisch, Französisch und Italienisch
 

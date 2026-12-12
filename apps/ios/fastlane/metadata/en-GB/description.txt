@@ -27,7 +27,6 @@ Done tasks book their stock, for example sugar or treatment products, with lot n
 HELPERS AND MORE
 - Sugar water calculator for your feed
 - Bee lifecycle chart for workers, drones and queens
-- Attach files to your records with your own Dropbox
 - Print the yearly records of your hives
 - Available in English, German, French and Italian
 
