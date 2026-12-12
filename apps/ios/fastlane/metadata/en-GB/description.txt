@@ -1,21 +1,42 @@
-Looking for an efficient way to manage your beekeeping tasks? Our beekeeping web application is just what you need! Designed to cater to both hobbyists and professionals, our app offers a quick and easy overview of your apiaries and colonies. With our app, you can keep track of your feedings, harvests, treatments, checkups, and more.
+b.tree is a digital hive record and beekeeping management app. Keep your apiaries, colonies, inspections, treatments, feedings, harvests, queens and tasks in one place, from a few hives to a professional operation with many apiaries. Beekeepers have used b.tree since 2014.
 
-Our application allows you to customize your beekeeping methods and edit options based on your needs. With an interactive dashboard calendar, you can easily keep track of past and upcoming beekeeping events. We also offer premium features, such as satellite images and weather overlays for apiary maps, as well as the option to export data as CSV or generate a full database backup. Premium users can also access the API which allows them to export iCal events and have access to helpful and responsive statistic in our beekeeping app.
+ONE PAGE PER HIVE
+Each hive has its own page with all tasks of the year, its apiary and its current queen. Scan the QR code or NFC tag of a hive to open its page in the apiary.
 
-Our beekeeping web app is perfect for organic beekeepers who need to keep accurate records, as well as anyone who wants to manage their beekeeping tasks in the cloud. With our app, you can work simultaneously with multiple users and easily access your data in the field or at home without any syncing needs. Sign up for our app today and experience the benefits of efficient beekeeping management!
+FAST ENTRY IN THE APIARY
+Select an apiary in the Quicktool, and one save creates an entry for each of its hives. For feedings, treatments and harvests, enter a total amount and b.tree splits it across the hives.
 
-Cloud & Multi User
-Looking for a comprehensive beekeeping app? Look no further than our cloud-based and multi-user platform! While we don’t offer an offline mode, you can easily access and edit your beekeeping records from any device with an internet connection. Plus, with the ability to have multiple users on the platform, you can easily collaborate and streamline your beekeeping operation.
+YOUR OWN WAY OF BEEKEEPING
+Choose the fields of the inspection form, for example queen seen, eggs, queen cells, frames, varroa, strength and ratings. Define your own inspection, feeding, treatment and harvest types.
 
-Statistics & Data
-When it comes to statistics and data, our responsive tabular and graphic statistics make it easy to view all the important information you need. From honey harvests to bee hive performance, you can easily compare and analyze your data to make informed decisions for your operation. And with the ability to select specific hives or treatment methods, you can dive deep into the details to optimize your workflow. So why not start beekeeping with a data advantage today? Try our beekeeping web application and see the difference it can make for your operation!
+TABLES FOR MANY COLONIES
+All records of your operation are in tables. Sort, filter and compare them, and edit many records at once.
 
-Checkup and Queen Rearing
-With our easy-to-use tool, you can create your own customized queen rearing method, starting from any step you choose. Plus, you’ll never miss an important rearing date again thanks to our intuitive calendar feature. And if you need to add a quick and simple task, just use the calendar on your dashboard or create a recurring task with our provided form.
+CALENDAR AND TASKS
+The calendar shows done and upcoming work. Plan tasks and recurring tasks, and print a yearly overview of each hive.
 
-Map & Calendar
-In addition to our Queen Rearing builder, we offer a powerful Map & Calendar tool to help you stay on top of all your beekeeping duties. Adding apiaries is as easy as a click of a mouse or a simple drag and drop, and our detailed map even includes weather overlay and satellite images (a premium feature). With our user-friendly calendar, you can easily manage all your upcoming and completed tasks. And as a premium user, you’ll have the added benefit of being able to export your calendar to your phone (iCal).
+QUEEN REARING
+Create your own rearing methods, plan rearing series, assign queens to colonies and see the rearing dates in the calendar.
 
-Basic use is free. Some features need a Premium membership.
+APIARIES AND MIGRATORY BEEKEEPING
+Place your apiaries on a map, move colonies between apiaries and keep the history of each colony.
 
-For more information and documentation see: https://www.btree.at/introduction/
+ORGANIC BEEKEEPING AND STOCK
+Done tasks book their stock, for example sugar or treatment products, with lot numbers. The wax cycle tracks own wax, purchases, processing, use and sales across lots, for traceable records.
+
+WORK AS A TEAM
+Your team works on one shared database from phone, tablet and computer, without syncing. Members get full or read-only access. b.tree needs an internet connection.
+
+YOUR DATA STAYS YOURS
+Export your data as CSV at any time, and delete your account and data at any time. Servers and backups are in Frankfurt, Germany.
+
+PREMIUM FEATURES
+- Statistics for harvests, feedings, treatments, varroa and queens, with a pedigree tree
+- Weather forecast for each apiary with flight weather for bees, frost and heat warnings, and official weather alerts
+- WizBee, the AI helper: record tasks in plain text and ask questions about your own data. WizBee uses Mistral AI from Europe.
+- Apiary map with weather overlay, iCal calendar subscription, hive scales, API access and connection of your own AI agent
+- Up to 1,000 hives and 100 apiaries
+
+Basic use is free, with up to 5 hives and 2 apiaries. Some features need a Premium membership.
+
+Help and documentation: https://www.btree.at/
