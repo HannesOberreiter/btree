@@ -1,6 +1,6 @@
 <title>Differenza di peso sulla bilancia dell'alveare</title>
 Gentile apicoltore,
 
-per tua informazione, c'è una grande differenza di peso rispetto all'ultimo valore trasmesso.
+per tua informazione, c'è una grande differenza di peso rispetto all'ultimo valore trasmesso. La riga qui sotto mostra la bilancia, la variazione di peso, il peso precedente e il peso attuale.
 
->> %key%
+%key%

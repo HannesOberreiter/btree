@@ -1,6 +1,6 @@
 <title>Weight difference on your hive scale</title>
 Dear Beekeeper,
 
-For your information, there is a big weight difference to your last transmitted value.
+For your information, there is a big weight difference to your last transmitted value. The line below shows the scale, the weight change, and the previous and the current weight.
 
->> %key%
+%key%
