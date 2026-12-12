@@ -833,6 +833,119 @@ export interface paths {
     };
     trace?: never;
   };
+  '/v1/auth/demo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            altcha: string;
+            /** @enum {string} */
+            lang: 'de' | 'en';
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              data: {
+                acdate?: boolean;
+                company: ({
+                  api_active?: boolean;
+                  id: number;
+                  name: string;
+                  paid?: string | null;
+                  rank?: number | null;
+                } & {
+                  [key: string]: unknown;
+                })[];
+                demo: boolean;
+                email: string;
+                format?: string | null;
+                id: number;
+                lang: string;
+                newsletter?: boolean;
+                saved_company?: number | null;
+                sound?: boolean;
+                state: number;
+                todo?: boolean;
+                username?: string | null;
+              } & {
+                [key: string]: unknown;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/demo/challenge': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              parameters: {
+                algorithm: string;
+              } & {
+                [key: string]: unknown;
+              };
+              signature?: string;
+            } & {
+              [key: string]: unknown;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/auth/discourse': {
     parameters: {
       query?: never;
@@ -989,6 +1102,7 @@ export interface paths {
                 } & {
                   [key: string]: unknown;
                 })[];
+                demo: boolean;
                 email: string;
                 format?: string | null;
                 id: number;

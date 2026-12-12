@@ -426,6 +426,14 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/VisitorUnsubscribe.vue')
       },
       {
+        path: 'demo',
+        name: 'demo',
+        meta: {
+          title: 'demo.title'
+        },
+        component: () => import('@/pages/VisitorDemo.vue')
+      },
+      {
         path: 'forum',
         name: 'forum',
         meta: {

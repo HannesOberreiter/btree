@@ -1,4 +1,5 @@
 import type {
+  AuthDemoResponse,
   AuthEmailResponse,
   AuthLoginResponse,
   AuthLogoutResponse,
@@ -26,6 +27,13 @@ class AuthService {
       password: user.password
     });
     return api.post('/v1/auth/login', data) as Promise<AuthLoginResponse>;
+  }
+
+  /** Starts a read-only demo session. `altcha` is the captcha payload. */
+  demo(lang: 'de' | 'en', altcha: string) {
+    const api = useApiFetch();
+    const data = JSON.stringify({ lang, altcha });
+    return api.post('/v1/auth/demo', data) as Promise<AuthDemoResponse>;
   }
 
   async logout() {

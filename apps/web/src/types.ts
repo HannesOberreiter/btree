@@ -29,6 +29,8 @@ export declare interface User {
   accessToken?: string;
   source?: string;
   otherSource?: string;
+  /** The session is a read-only demo session. */
+  demo?: boolean;
   company: Company[];
 }
 

@@ -108,7 +108,8 @@ async function sso() {
     </div>
     <FormErrorMax v-if="submitCount >= 15" />
     <div v-else-if="ssoError" class="text-center" data-cy="sso-error">
-      {{ $t('error.forbidden') }}
+      <!-- The server blocks the forum login of a demo session. -->
+      {{ store.isDemo ? $t('demo.notAvailable') : $t('error.forbidden') }}
     </div>
     <q-form v-else class="q-gutter-md" @submit.stop="onSubmit">
       <FormInputEmail v-model="state.email" />

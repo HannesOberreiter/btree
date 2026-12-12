@@ -42,6 +42,14 @@
     "wizbeeLink": "Want to connect your own AI agent?",
     "wizbeeLinkAction": "Set up Agent Keys"
   },
+  "demo": {
+    "error": "The demo could not start. Please try again later.",
+    "link": "Try the demo without an account",
+    "notAvailable": "Not available in the demo",
+    "start": "Start demo",
+    "text": "Try b.tree with the sample data of a demo beekeeping operation. The demo is read-only: you can look at everything, but you cannot save changes.",
+    "title": "Try the demo"
+  },
   "forecast": {
     "now": "Now",
     "flight": "Flight weather",

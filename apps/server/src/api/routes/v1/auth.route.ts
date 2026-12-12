@@ -6,10 +6,13 @@ import { ROLES } from '../../../config/constants.config.js';
 import { AppleAuth, GoogleAuth } from '../../../services/federated.service.js';
 import AuthController from '../../controllers/auth.controller.js';
 import { Guard } from '../../hooks/guard.hook.js';
+import { demoCaptcha } from '../../modules/captcha.module.js';
 import {
   appleCallbackGetSchema,
   appleCallbackSchema,
   confirmBodySchema,
+  demoBodySchema,
+  demoChallengeResponseSchema,
   discourseQuerySchema,
   discourseResponseSchema,
   emailBodySchema,
@@ -35,6 +38,16 @@ export default function routes(
 
   server.register(fastifyFormbody);
 
+  // Limits per IP. Each demo login needs a new challenge.
+  const demoChallengeRateLimit = instance.rateLimit({
+    max: 30,
+    timeWindow: '10 minutes',
+  });
+  const demoRateLimit = instance.rateLimit({
+    max: 10,
+    timeWindow: '10 minutes',
+  });
+
   server.post(
     '/register',
     {
@@ -55,6 +68,28 @@ export default function routes(
       },
     },
     AuthController.login,
+  );
+
+  server.get(
+    '/demo/challenge',
+    {
+      onRequest: demoChallengeRateLimit,
+      schema: { response: { 200: demoChallengeResponseSchema } },
+    },
+    demoCaptcha.challengeHandler,
+  );
+
+  server.post(
+    '/demo',
+    {
+      onRequest: demoRateLimit,
+      preHandler: demoCaptcha.middleware(),
+      schema: {
+        body: demoBodySchema,
+        response: { 200: loginResponseSchema },
+      },
+    },
+    AuthController.demo,
   );
 
   server.get(

@@ -42,6 +42,14 @@
     "wizbeeLink": "Vous voulez connecter votre propre agent IA ?",
     "wizbeeLinkAction": "Configurer les clés d'agent"
   },
+  "demo": {
+    "error": "La démo n'a pas pu démarrer. Veuillez réessayer plus tard.",
+    "link": "Essayer la démo sans compte",
+    "notAvailable": "Non disponible dans la démo",
+    "start": "Démarrer la démo",
+    "text": "Essayez b.tree avec les données d'exemple d'une exploitation apicole de démonstration. La démo est en lecture seule : vous pouvez tout consulter, mais rien enregistrer.",
+    "title": "Essayer la démo"
+  },
   "forecast": {
     "now": "Maintenant",
     "flight": "Temps de vol",
