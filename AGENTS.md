@@ -1,9 +1,10 @@
 # b.tree
 
-Monorepo of the b.tree beekeeping app. Each app is a separate pnpm project with its own lockfile, so run pnpm commands inside the app directory.
+Monorepo of the b.tree beekeeping app. `apps/server` and `apps/web` are separate pnpm projects with their own lockfiles, so run pnpm commands inside the app directory.
 
 - `apps/server`: the API server. Read `apps/server/AGENTS.md` before you change it.
 - `apps/web`: the web app (PWA). Read `apps/web/AGENTS.md` before you change it.
+- `apps/ios`: the iOS App Store wrapper around the web app. Read `apps/ios/AGENTS.md` before you change it.
 - `integrations/agent-plugin`: the agent skill and plugin that ClawHub publishes, and the source of the skill template in the web app. Read its `AGENTS.md` before you change it.
 
 ## Branches and PRs
