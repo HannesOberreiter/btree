@@ -22,16 +22,6 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     
     private var themeObservation: NSKeyValueObservation?
     var currentWebViewTheme: UIUserInterfaceStyle = .unspecified
-    override var preferredStatusBarStyle : UIStatusBarStyle {
-        if #available(iOS 13, *), overrideStatusBar{
-            if #available(iOS 15, *) {
-                return .default
-            } else {
-                return statusBarTheme == "dark" ? .lightContent : .darkContent
-            }
-        }
-        return .default
-    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -71,7 +61,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
             #endif
         }
 
-        if #available(iOS 15.0, *), adaptiveUIStyle {
+        if adaptiveUIStyle {
             themeObservation = btree.webView.observe(\.underPageBackgroundColor) { [unowned self] webView, _ in
                 currentWebViewTheme = btree.webView.underPageBackgroundColor.isLight() ?? true ? .light : .dark
                 self.overrideUIStyle()
@@ -98,7 +88,6 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         let toolbarView = UIToolbar(frame: CGRect(x: 0, y: 0, width: webviewView.frame.width, height: 0))
         toolbarView.sizeToFit()
         toolbarView.frame = CGRect(x: 0, y: 0, width: webviewView.frame.width, height: toolbarView.frame.height + statusBarHeight)
-//        toolbarView.autoresizingMask = [.flexibleTopMargin, .flexibleRightMargin, .flexibleWidth]
         
         let flex = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
         let close = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(loadRootUrl))
@@ -110,7 +99,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     }
     
     func overrideUIStyle(toDefault: Bool = false) {
-        if #available(iOS 15.0, *), adaptiveUIStyle {
+        if adaptiveUIStyle {
             if (((htmlIsLoaded && !btree.webView.isHidden) || toDefault) && self.currentWebViewTheme != .unspecified) {
                 UIApplication
                     .shared
