@@ -1,6 +1,6 @@
 ## b.tree iOS app
 
-App Store wrapper around the web app `https://app.btree.at`. A WKWebView (Swift, UIKit) shows the web app. PWABuilder generated the project once; the code has changed by hand since then, so do not replace it with a new PWABuilder export. The app has no own UI texts and no own API calls.
+App Store wrapper around the web app `https://app.btree.at`. A WKWebView (Swift, UIKit) shows the web app. PWABuilder generated the project once; the code has changed by hand since then, so do not replace it with a new PWABuilder export. The app makes no own API calls. Its few own UI texts, such as OK and Cancel in JavaScript dialogs, are in English.
 
 ## Policy
 
@@ -19,7 +19,7 @@ App Store wrapper around the web app `https://app.btree.at`. A WKWebView (Swift,
 
 - Open `btree.xcworkspace` in Xcode, not `btree.xcodeproj`. Run `pod install` first; the Podfile has no pods, but the workspace needs the generated `Pods` project.
 - Build for the simulator without signing: `xcodebuild -workspace btree.xcworkspace -scheme btree -sdk iphonesimulator -destination 'platform=iOS Simulator,name=<device>' CODE_SIGNING_ALLOWED=NO build`.
-- CI does not build this app. Test changes in the simulator, and on a device for printing, NFC, and universal links.
+- The CI job `ios` only builds the app for the simulator and runs no tests. Test changes in the simulator, and on a device for printing, NFC, and universal links.
 
 ## Releases
 
