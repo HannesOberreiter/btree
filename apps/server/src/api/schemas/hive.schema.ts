@@ -161,7 +161,7 @@ export const hiveSchema = z.object({
 });
 
 export const hivePatchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: hiveSchema.partial(),
 });
 
@@ -178,10 +178,12 @@ export const hiveCreateBodySchema = z
     position: z.number().int().optional().default(0),
   });
 
-export const hiveIdsBodySchema = z.object({ ids: z.array(numberSchema) });
+export const hiveIdsBodySchema = z.object({
+  ids: z.array(numberSchema).min(1),
+});
 
 export const hiveStatusBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   status: z.boolean(),
 });
 

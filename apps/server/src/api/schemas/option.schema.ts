@@ -57,7 +57,7 @@ export const optionValuesSchema = z.object({
 });
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: optionValuesSchema,
 });
 
@@ -66,20 +66,20 @@ export const postBodySchema = optionValuesSchema.extend({
 });
 
 export const updateStatusBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   status: z.boolean(),
 });
 
 export const updateFavoriteBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 
 export const batchDeleteBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 
 export const batchGetBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 
 const decimalResponseSchema = z.union([z.string(), z.number()]).nullable();

@@ -119,7 +119,7 @@ export const checkupDataSchema = z.object({
 });
 
 export const checkupCreateSchema = checkupDataSchema.extend({
-  hive_ids: z.array(numberSchema),
+  hive_ids: z.array(numberSchema).min(1),
   date: z.string(),
   interval: z.number().min(0).max(365),
   repeat: z.number().min(0).max(15),
@@ -131,21 +131,21 @@ export const checkupUpdateDataSchema = checkupDataSchema.partial().extend({
 });
 
 export const checkupBatchUpdateSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: checkupUpdateDataSchema,
 });
 
 export const checkupIdsSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 
 export const checkupUpdateStatusSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   status: z.boolean(),
 });
 
 export const checkupUpdateDateSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   start: z.string(),
   end: z.string(),
 });

@@ -191,7 +191,7 @@ describe('rearing routes', () => {
         `${route}/date`,
         null,
         null,
-        { ids: [], start: testInsert.date, end: testInsert.date },
+        { ids: [1], start: testInsert.date, end: testInsert.date },
       );
       expect(res.statusCode).toEqual(401);
       expect(res.errors, 'JsonWebTokenError');
@@ -230,7 +230,7 @@ describe('rearing routes', () => {
         `${route}/batchDelete`,
         null,
         null,
-        { ids: [] },
+        { ids: [1] },
       );
       expect(res.statusCode).toEqual(401);
       expect(res.errors, 'JsonWebTokenError');

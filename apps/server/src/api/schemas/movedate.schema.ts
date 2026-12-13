@@ -36,14 +36,14 @@ export const movedateIdsResponseSchema = z.array(z.number());
 export const movedateMutationCountResponseSchema = z.number();
 
 export const postBodySchema = z.object({
-  hive_ids: z.array(numberSchema),
+  hive_ids: z.array(numberSchema).min(1),
   apiary_id: z.number(),
   date: z.string(),
 });
 export type PostBody = z.infer<typeof postBodySchema>;
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: z.object({
     apiary_id: numberSchema.optional(),
     hive_id: numberSchema.optional(),
@@ -53,17 +53,17 @@ export const patchBodySchema = z.object({
 export type PatchBody = z.infer<typeof patchBodySchema>;
 
 export const updateDateBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   start: z.string().min(1),
 });
 export type UpdateDateBody = z.infer<typeof updateDateBodySchema>;
 
 export const batchDeleteBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchDeleteBody = z.infer<typeof batchDeleteBodySchema>;
 
 export const batchGetBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchGetBody = z.infer<typeof batchGetBodySchema>;

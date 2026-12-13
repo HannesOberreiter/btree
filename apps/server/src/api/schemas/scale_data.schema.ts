@@ -54,12 +54,16 @@ export const postBodySchema = scaleDataValuesSchema.extend({
 });
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: scaleDataValuesSchema.partial(),
 });
 
-export const batchDeleteBodySchema = z.object({ ids: z.array(numberSchema) });
-export const batchGetBodySchema = z.object({ ids: z.array(numberSchema) });
+export const batchDeleteBodySchema = z.object({
+  ids: z.array(numberSchema).min(1),
+});
+export const batchGetBodySchema = z.object({
+  ids: z.array(numberSchema).min(1),
+});
 
 const decimalResponseSchema = z.union([z.string(), z.number()]).nullable();
 const hiveResponseSchema = z

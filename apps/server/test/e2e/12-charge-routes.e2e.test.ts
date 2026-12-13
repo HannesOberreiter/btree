@@ -443,7 +443,7 @@ describe('charge routes', () => {
         `${route}/batchDelete`,
         null,
         null,
-        { ids: [] },
+        { ids: [1] },
       );
       expect(res.statusCode).toEqual(401);
       expect(res.errors, 'JsonWebTokenError');
