@@ -1,7 +1,7 @@
 {
   "name": "b.tree Beekeeping Database",
   "short_name": "btree",
-  "description": "Designed to cater to both hobbyists and professionals, our app offers a quick and easy overview of your apiaries and colonies. With b.tree, you can keep track of your feedings, harvests, treatments, checkups, and more. Our beekeeping web app is perfect for organic beekeepers who need to keep accurate records, as well as anyone who wants to manage their beekeeping tasks in the cloud. With our app, you can work simultaneously with multiple users and easily access your data in the field or at home without any syncing needs.",
+  "description": "Digital hive records and beekeeping management: apiaries, colonies, inspections, treatments, feedings, harvests, queens and tasks in one place, for you and your team.",
   "orientation": "portrait",
   "theme_color": "#2b957a",
   "background_color": "#f5f7fa",
