@@ -1,5 +1,26 @@
 # Changelog
 
+## [7.17.0](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.16.0...btree-client-v7.17.0) (2026-12-13)
+
+
+### Features
+
+* add a read-only demo session with a demo page ([#427](https://github.com/HannesOberreiter/btree/issues/427)) ([01a10fa](https://github.com/HannesOberreiter/btree/commit/01a10faab226e6021141e979f4e5dfb89c54553d))
+* add demo rearings and show WizBee disabled for read-only members ([#416](https://github.com/HannesOberreiter/btree/issues/416)) ([812d042](https://github.com/HannesOberreiter/btree/commit/812d04263015fed9040f589705897a816da0b3f2))
+* **web:** show write actions disabled for read-only members ([#418](https://github.com/HannesOberreiter/btree/issues/418)) ([3e8bee5](https://github.com/HannesOberreiter/btree/commit/3e8bee58a43e57ef5532d398522efe0b1d70d13f))
+
+
+### Bug Fixes
+
+* reject empty id arrays in batch routes with 400 ([#428](https://github.com/HannesOberreiter/btree/issues/428)) ([27b9877](https://github.com/HannesOberreiter/btree/commit/27b98775106d7dc02c987d730775d7a91effb812))
+* **web:** open app.btree.at links and NFC tags in the iOS app ([#425](https://github.com/HannesOberreiter/btree/issues/425)) ([62b84b2](https://github.com/HannesOberreiter/btree/commit/62b84b20f6234916a8de42491f64933af32c19b8))
+* **web:** shorten the description of the PWA manifest ([#429](https://github.com/HannesOberreiter/btree/issues/429)) ([db2e327](https://github.com/HannesOberreiter/btree/commit/db2e3274b50bfcd11408c09da6464a5784bf073f))
+
+
+### Miscellaneous
+
+* merge beta into main ([a2a7f2b](https://github.com/HannesOberreiter/btree/commit/a2a7f2bde769403e59f4cbd78d527e60a6790e6b))
+
 ## [7.16.0](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.15.0...btree-client-v7.16.0) (2026-12-04)
 
 
