@@ -261,7 +261,7 @@ describe('apiary routes', () => {
         `${route}/batchDelete`,
         null,
         null,
-        { ids: [] },
+        { ids: [1] },
       );
       expect(res.statusCode).toEqual(401);
       expect(res.errors, 'JsonWebTokenError');
@@ -300,7 +300,7 @@ describe('apiary routes', () => {
         `${route}/status`,
         null,
         null,
-        { ids: [], status: true },
+        { ids: [1], status: true },
       );
       expect(res.statusCode).toEqual(401);
       expect(res.errors, 'JsonWebTokenError');
