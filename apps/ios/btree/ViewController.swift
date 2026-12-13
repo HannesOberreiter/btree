@@ -244,17 +244,5 @@ extension ViewController: WKScriptMessageHandler {
             // Print the web view that called window.print(), for example a popup.
             printView(webView: message.webView ?? btree.webView)
         }
-        /*if message.name == "push-subscribe" {
-            handleSubscribeTouch(message: message)
-        }
-        if message.name == "push-permission-request" {
-            handlePushPermission()
-        }
-        if message.name == "push-permission-state" {
-            handlePushState()
-        }
-        if message.name == "push-token" {
-            handleFCMToken()
-        }*/
   }
 }

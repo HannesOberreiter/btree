@@ -17,8 +17,8 @@ App Store wrapper around the web app `https://app.btree.at`. A WKWebView (Swift,
 
 ## Running and verifying
 
-- Open `btree.xcworkspace` in Xcode, not `btree.xcodeproj`. Run `pod install` first; the Podfile has no pods, but the workspace needs the generated `Pods` project.
-- Build for the simulator without signing: `xcodebuild -workspace btree.xcworkspace -scheme btree -sdk iphonesimulator -destination 'platform=iOS Simulator,name=<device>' CODE_SIGNING_ALLOWED=NO build`.
+- Open `btree.xcodeproj` in Xcode. The app has no dependencies (no CocoaPods, no Swift packages), and no push notifications.
+- Build for the simulator without signing: `xcodebuild -project btree.xcodeproj -scheme btree -sdk iphonesimulator -destination 'platform=iOS Simulator,name=<device>' CODE_SIGNING_ALLOWED=NO build`.
 - The CI job `ios` only builds the app for the simulator and runs no tests. Test changes in the simulator, and on a device for printing, NFC, and universal links.
 
 ## Releases

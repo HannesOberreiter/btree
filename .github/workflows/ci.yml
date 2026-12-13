@@ -163,12 +163,9 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The Podfile has no pods, but the workspace needs the generated Pods project.
-      - name: Install CocoaPods project
-        run: pod install
       - name: Build for the simulator
         run: >-
-          xcodebuild -workspace btree.xcworkspace -scheme btree
+          xcodebuild -project btree.xcodeproj -scheme btree
           -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO build

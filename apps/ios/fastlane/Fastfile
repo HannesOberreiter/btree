@@ -55,7 +55,7 @@ platform :ios do
   desc "Archive, sign and upload the build, then upload the texts"
   lane :release do
     build_app(
-      workspace: "btree.xcworkspace",
+      project: "btree.xcodeproj",
       scheme: "btree",
       configuration: "Release",
       export_method: "app-store",

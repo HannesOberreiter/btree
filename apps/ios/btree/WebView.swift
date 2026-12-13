@@ -8,12 +8,11 @@ import Foundation
 #endif
 
 
-// window.print() does nothing in WKWebView on iOS. Send it to the native print dialog.
-// True when host is domain or a subdomain of domain. A substring match would also accept app.btree.at.example.com.
 func hostMatches(_ host: String, domain: String) -> Bool {
     return host == domain || host.hasSuffix("." + domain)
 }
 
+// window.print() does nothing in WKWebView on iOS. Send it to the native print dialog.
 let printOverrideSource = "window.print = function () { window.webkit.messageHandlers.print.postMessage('print'); };"
 
 func createWebView(container: UIView, WKSMH: WKScriptMessageHandler, WKND: WKNavigationDelegate, NSO: NSObject, VC: ViewController) -> WKWebView{
@@ -22,10 +21,6 @@ func createWebView(container: UIView, WKSMH: WKScriptMessageHandler, WKND: WKNav
     let userContentController = WKUserContentController()
 
     userContentController.add(WKSMH, name: "print")
-    //userContentController.add(WKSMH, name: "push-subscribe")
-    //userContentController.add(WKSMH, name: "push-permission-request")
-    //userContentController.add(WKSMH, name: "push-permission-state")
-    //userContentController.add(WKSMH, name: "push-token")
 
     userContentController.addUserScript(WKUserScript(source: printOverrideSource, injectionTime: .atDocumentStart, forMainFrameOnly: false))
 
