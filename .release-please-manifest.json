@@ -1,4 +1,5 @@
 {
   "apps/server": "7.12.0",
-  "apps/web": "7.10.1"
+  "apps/web": "7.10.1",
+  "apps/ios": "2.3.0"
 }
