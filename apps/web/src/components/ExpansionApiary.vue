@@ -3,6 +3,7 @@ import { useQuasar } from 'quasar';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDateFormat } from '@/composables/useDate';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import DialogFileShow from '@/components/DialogFileShow.vue';
 import DialogForm from '@/components/DialogForm.vue';
@@ -19,6 +20,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['refetch']);
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const { t } = useI18n();
 const useDate = useDateFormat();
 
@@ -132,7 +134,12 @@ function showFile(value: string) {
         <pre>{{ data.note }}</pre>
       </q-card-section>
       <q-card-actions align="right">
-        <BtnBase color="primary" outline @click="openForm('apiary', data.id)">
+        <BtnBase
+          color="primary"
+          outline
+          :disable="storeUser.isReadOnly"
+          @click="openForm('apiary', data.id)"
+        >
           {{ $t('edit') }} {{ $t('apiary') }}
         </BtnBase>
       </q-card-actions>

@@ -127,12 +127,12 @@ export const chargeUpdateDataSchema = z.object({
 });
 
 export const chargeBatchUpdateSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: chargeUpdateDataSchema,
 });
 
 export const chargeIdsSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 
 export const chargeBatchDeleteQuerySchema = z.looseObject({

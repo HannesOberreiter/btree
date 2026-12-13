@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useApiFetch } from '@/composables/useApi';
 import { useNotification } from '@/composables/useNotification';
 import { usePreventNavigation } from '@/composables/usePreventNavgiation';
+import { useAuthUserStore } from '@/stores/auth';
 import { sleep } from '@/helpers';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
@@ -28,6 +29,7 @@ const usePrevent = usePreventNavigation();
 const api = useApiFetch();
 const notification = useNotification();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const { t } = useI18n();
 const holdingButton = ref(false);
 
@@ -216,7 +218,7 @@ function getCurrentSum(index: number) {
         class="q-pa-xs"
       >
         <q-item-section
-          v-if="$q.screen.gt.xs"
+          v-if="$q.screen.gt.xs && !storeUser.isReadOnly"
           avatar
           @click="
             (e: Event) => setActiveStep(step.id, step.active ? false : true, e)
@@ -254,7 +256,11 @@ function getCurrentSum(index: number) {
               <br />
             </span>
             <span v-show="index > 0">
-              <span class="ignore-click show-pointer" @click="editSleep(index)">
+              <span
+                class="ignore-click"
+                :class="storeUser.isReadOnly ? '' : 'show-pointer'"
+                @click="storeUser.isReadOnly || editSleep(index)"
+              >
                 <q-tooltip>
                   {{ $t('total') }}:
                   <helper-day-and-hour :hour="getCurrentSum(index)" />
@@ -263,6 +269,7 @@ function getCurrentSum(index: number) {
                 <helper-day-and-hour :hour="step.sleep_before" />
               </span>
               <BtnBase
+                v-if="!storeUser.isReadOnly"
                 flat
                 class="ignore-click"
                 :color="step.active ? 'primary' : 'grey'"
@@ -275,6 +282,7 @@ function getCurrentSum(index: number) {
                 @pointerup="holdingButton = false"
               />
               <BtnBase
+                v-if="!storeUser.isReadOnly"
                 flat
                 class="ignore-click"
                 :color="step.active ? 'secondary' : 'grey'"
@@ -291,7 +299,7 @@ function getCurrentSum(index: number) {
           {{ step.note }}
         </q-item-section>
         <q-item-section avatar>
-          <BtnBaseGroup v-if="!$q.screen.gt.xs">
+          <BtnBaseGroup v-if="!$q.screen.gt.xs && !storeUser.isReadOnly">
             <BtnBase
               flat
               :color="step.active ? 'primary' : 'grey'"
@@ -317,7 +325,7 @@ function getCurrentSum(index: number) {
             <BtnBase
               flat
               :color="step.active ? 'negative' : 'grey'"
-              :disable="!step.active"
+              :disable="storeUser.isReadOnly || !step.active"
               icon="fas fa-xmark"
               @click="onDelete(step.id)"
             />
@@ -328,10 +336,14 @@ function getCurrentSum(index: number) {
   </div>
   <div class="col-12 q-pt-md">
     <BtnBaseGroup>
-      <BtnBase color="secondary" @click="onAdd">
+      <BtnBase color="secondary" :disable="storeUser.isReadOnly" @click="onAdd">
         {{ $t('add') }} {{ $t('step') }}
       </BtnBase>
-      <BtnBase color="primary" @click="onSave(true)">
+      <BtnBase
+        color="primary"
+        :disable="storeUser.isReadOnly"
+        @click="onSave(true)"
+      >
         {{ $t('save') }}
       </BtnBase>
     </BtnBaseGroup>

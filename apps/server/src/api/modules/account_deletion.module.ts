@@ -138,6 +138,19 @@ export async function deleteCompany(db: Kysely<DB>, company_id: number) {
           .where('user_id', '=', company_id)
           .execute(),
       ]);
+      await trx
+        .deleteFrom('scale_data')
+        .where('scale_id', 'in', (query) =>
+          query
+            .selectFrom('scales')
+            .select('id')
+            .where('user_id', '=', company_id),
+        )
+        .execute();
+      await trx
+        .deleteFrom('scales')
+        .where('user_id', '=', company_id)
+        .execute();
       await trx.deleteFrom('hives').where('user_id', '=', company_id).execute();
       await trx
         .deleteFrom('dropbox')

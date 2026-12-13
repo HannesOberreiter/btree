@@ -42,7 +42,10 @@ export const ARCHIVE_FORMAT = 'btree-company-export';
  * - Version 2: `queen_placements.csv` is the only source of the placements.
  */
 export const ARCHIVE_VERSION = 2;
-type CsvRecord = Record<string, string | number | boolean | null | undefined>;
+export type CsvRecord = Record<
+  string,
+  string | number | boolean | null | undefined
+>;
 type TransferKey =
   | 'hives'
   | 'hive_types'
@@ -74,7 +77,7 @@ type TransferKey =
   | 'queen_matings'
   | 'queen_races'
   | 'todos';
-type TransferData = Record<TransferKey, CsvRecord[]>;
+export type TransferData = Record<TransferKey, CsvRecord[]>;
 type CompanyTransferKey = Exclude<
   TransferKey,
   | 'movedates'
@@ -896,12 +899,9 @@ function parseFormat(text: string) {
   return version;
 }
 
-export async function importCompanyArchive(
-  db: Database,
-  beeId: number,
-  upload: Buffer,
-) {
-  const data: TransferData = {
+/** Returns transfer data without rows. */
+export function emptyTransferData(): TransferData {
+  return {
     hives: [],
     hive_types: [],
     hive_sources: [],
@@ -933,6 +933,14 @@ export async function importCompanyArchive(
     queen_races: [],
     todos: [],
   };
+}
+
+export async function importCompanyArchive(
+  db: Database,
+  beeId: number,
+  upload: Buffer,
+) {
+  const data = emptyTransferData();
   // An archive without format.json is from before the versions.
   let version = 1;
   const zip = await yauzl.fromBuffer(upload);
@@ -994,337 +1002,354 @@ export async function importCompanyArchive(
   const name = `${Date.now()}`;
   const paid = new Date();
   paid.setDate(paid.getDate() + 4);
-  await db.transaction().execute(async (trx) => {
-    const companyInsert = await trx
-      .insertInto('companies')
-      .values({ name, paid })
-      .executeTakeFirstOrThrow();
-    const companyId = Number(companyInsert.insertId);
-    await trx
-      .insertInto('company_bee')
-      .values({ bee_id: beeId, user_id: companyId })
-      .execute();
-    const apiaryIds = await insertRows(
-      trx,
-      'apiaries',
-      data.apiaries.map((row) =>
-        clean('apiaries', row, {
-          user_id: companyId,
-          latitude: Number(row.latitude),
-          longitude: Number(row.longitude),
-        }),
-      ),
+  await db
+    .transaction()
+    .execute((trx) =>
+      insertCompanyData(trx, beeId, data, { version, name, paid }),
     );
-    const apiaries = idMap(data.apiaries, apiaryIds);
-    const hiveTypes = await optionRows(
-      trx,
-      'hive_types',
-      data.hive_types,
-      companyId,
-    );
-    const hiveSources = await optionRows(
-      trx,
-      'hive_sources',
-      data.hive_sources,
-      companyId,
-    );
-    const hiveIds = await insertRows(
-      trx,
-      'hives',
-      data.hives.map((row) =>
-        clean('hives', row, {
-          user_id: companyId,
-          type_id: mapped(hiveTypes, row.type_id),
-          source_id: mapped(hiveSources, row.source_id),
-        }),
-      ),
-    );
-    const hives = idMap(data.hives, hiveIds);
-    await insertRows(
-      trx,
-      'movedates',
-      data.movedates.map((row) =>
-        clean('movedates', row, {
-          apiary_id: mapped(apiaries, row.apiary_id),
-          hive_id: mapped(hives, row.hive_id),
-        }),
-      ),
-    );
-
-    const waxProducts = await optionRows(
-      trx,
-      'wax_products',
-      data.wax_products,
-      companyId,
-    );
-    const waxOrigins = await optionRows(
-      trx,
-      'wax_origin_types',
-      data.wax_origin_types,
-      companyId,
-    );
-    const waxLotIds = await insertRows(
-      trx,
-      'wax_lots',
-      data.wax_lots.map((row) =>
-        clean('wax_lots', row, {
-          user_id: companyId,
-          bee_id: beeId,
-          edit_id: null,
-          product_id: mapped(waxProducts, row.product_id),
-          created_by_operation_id: null,
-        }),
-      ),
-    );
-    const waxLots = idMap(data.wax_lots, waxLotIds);
-    const waxOperationIds = await insertRows(
-      trx,
-      'wax_operations',
-      data.wax_operations.map((row) =>
-        clean('wax_operations', row, {
-          user_id: companyId,
-          bee_id: beeId,
-          edit_id: null,
-          origin_type_id: mapped(waxOrigins, row.origin_type_id),
-          reversal_of_id: null,
-        }),
-      ),
-    );
-    const waxOperations = idMap(data.wax_operations, waxOperationIds);
-    for (const row of data.wax_lots) {
-      const lotId = mapped(waxLots, row.id);
-      const creatorReference =
-        row.created_by_operation_id ??
-        data.wax_operation_lines.find(
-          (line) =>
-            line.direction === 'output' &&
-            String(line.lot_id) === String(row.id),
-        )?.operation_id;
-      const creatorId = mapped(waxOperations, creatorReference);
-      if (lotId && creatorId)
-        await trx
-          .updateTable('wax_lots')
-          .set({ created_by_operation_id: creatorId })
-          .where('id', '=', lotId)
-          .execute();
-    }
-    for (const row of data.wax_operations) {
-      const operationId = mapped(waxOperations, row.id);
-      const reversalOfId = mapped(waxOperations, row.reversal_of_id);
-      if (operationId && reversalOfId)
-        await trx
-          .updateTable('wax_operations')
-          .set({
-            reversal_of_id: reversalOfId,
-            ...(row.updated_at && {
-              updated_at: parseDbDateTime(String(row.updated_at)),
-            }),
-          })
-          .where('id', '=', operationId)
-          .execute();
-    }
-    await insertRows(
-      trx,
-      'wax_operation_hives',
-      data.wax_operation_hives.map((row) =>
-        clean('wax_operation_hives', row, {
-          operation_id: mapped(waxOperations, row.operation_id),
-          hive_id: mapped(hives, row.hive_id),
-        }),
-      ),
-    );
-    await insertRows(
-      trx,
-      'wax_operation_lines',
-      data.wax_operation_lines.map((row) =>
-        clean('wax_operation_lines', row, {
-          operation_id: mapped(waxOperations, row.operation_id),
-          lot_id: mapped(waxLots, row.lot_id),
-        }),
-      ),
-    );
-    await insertRows(
-      trx,
-      'wax_inventory_counts',
-      data.wax_inventory_counts.map((row) =>
-        clean('wax_inventory_counts', row, {
-          operation_id: mapped(waxOperations, row.operation_id),
-          lot_id: mapped(waxLots, row.lot_id),
-        }),
-      ),
-    );
-
-    const chargeTypes = await optionRows(
-      trx,
-      'charge_types',
-      data.charge_types,
-      companyId,
-    );
-    await insertRows(
-      trx,
-      'todos',
-      data.todos.map((row) =>
-        clean('todos', row, {
-          user_id: companyId,
-          apiary_id: mapped(apiaries, row.apiary_id),
-        }),
-      ),
-    );
-    const treatmentTypes = await optionRows(
-      trx,
-      'treatment_types',
-      data.treatment_types,
-      companyId,
-    );
-    const diseases = await optionRows(
-      trx,
-      'treatment_diseases',
-      data.treatment_diseases,
-      companyId,
-    );
-    const vets = await optionRows(
-      trx,
-      'treatment_vets',
-      data.treatment_vets,
-      companyId,
-    );
-    const treatmentIds = await insertRows(
-      trx,
-      'treatments',
-      data.treatments.map((row) =>
-        clean('treatments', row, {
-          user_id: companyId,
-          hive_id: mapped(hives, row.hive_id),
-          type_id: mapped(treatmentTypes, row.type_id),
-          disease_id: mapped(diseases, row.disease_id),
-          vet_id: mapped(vets, row.vet_id),
-        }),
-      ),
-    );
-    const harvestTypes = await optionRows(
-      trx,
-      'harvest_types',
-      data.harvest_types,
-      companyId,
-    );
-    const harvestIds = await insertRows(
-      trx,
-      'harvests',
-      data.harvests.map((row) =>
-        clean('harvests', row, {
-          user_id: companyId,
-          hive_id: mapped(hives, row.hive_id),
-          type_id: mapped(harvestTypes, row.type_id),
-        }),
-      ),
-    );
-    const feedTypes = await optionRows(
-      trx,
-      'feed_types',
-      data.feed_types,
-      companyId,
-    );
-    const feedIds = await insertRows(
-      trx,
-      'feeds',
-      data.feeds.map((row) =>
-        clean('feeds', row, {
-          user_id: companyId,
-          hive_id: mapped(hives, row.hive_id),
-          type_id: mapped(feedTypes, row.type_id),
-        }),
-      ),
-    );
-    const checkupTypes = await optionRows(
-      trx,
-      'checkup_types',
-      data.checkup_types,
-      companyId,
-    );
-    const checkupIds = await insertRows(
-      trx,
-      'checkups',
-      data.checkups.map((row) =>
-        clean('checkups', row, {
-          user_id: companyId,
-          hive_id: mapped(hives, row.hive_id),
-          type_id: mapped(checkupTypes, row.type_id),
-        }),
-      ),
-    );
-    const feeds = idMap(data.feeds, feedIds);
-    const treatments = idMap(data.treatments, treatmentIds);
-    const harvests = idMap(data.harvests, harvestIds);
-    const checkups = idMap(data.checkups, checkupIds);
-    await insertRows(
-      trx,
-      'charges',
-      data.charges.map((row) =>
-        clean('charges', row, {
-          user_id: companyId,
-          type_id: mapped(chargeTypes, row.type_id),
-          feed_id: mapped(feeds, row.feed_id),
-          treatment_id: mapped(treatments, row.treatment_id),
-          harvest_id: mapped(harvests, row.harvest_id),
-          checkup_id: mapped(checkups, row.checkup_id),
-        }),
-      ),
-    );
-    const stockLines = data.task_type_stock_lines.map((row) =>
-      clean('task_type_stock_lines', row, {
-        user_id: companyId,
-        feed_type_id: mapped(feedTypes, row.feed_type_id),
-        treatment_type_id: mapped(treatmentTypes, row.treatment_type_id),
-        harvest_type_id: mapped(harvestTypes, row.harvest_type_id),
-        checkup_type_id: mapped(checkupTypes, row.checkup_type_id),
-        charge_type_id: mapped(chargeTypes, row.charge_type_id),
-      }),
-    );
-    await insertRows(
-      trx,
-      'task_type_stock_lines',
-      stockLines.filter(
-        (row) =>
-          row.charge_type_id !== undefined &&
-          [
-            row.feed_type_id,
-            row.treatment_type_id,
-            row.harvest_type_id,
-            row.checkup_type_id,
-          ].filter((value) => value !== undefined).length === 1,
-      ),
-    );
-    const races = await optionRows(
-      trx,
-      'queen_races',
-      data.queen_races,
-      companyId,
-    );
-    const matings = await optionRows(
-      trx,
-      'queen_matings',
-      data.queen_matings,
-      companyId,
-    );
-    const queenRows = data.queens.map((row) =>
-      clean('queens', row, {
-        user_id: companyId,
-        race_id: mapped(races, row.race_id),
-        mating_id: mapped(matings, row.mating_id),
-        mother_id: null,
-      }),
-    );
-    const queenIds = await insertRows(trx, 'queens', queenRows);
-    await importQueenPlacements(
-      trx,
-      data,
-      version,
-      companyId,
-      idMap(data.queens, queenIds),
-      hives,
-    );
-  });
   return { name };
+}
+
+/**
+ * Inserts the transfer data as a new company, with the user as a member of
+ * rank admin. The rows link to each other through their `id` values, which
+ * the insert replaces with new IDs. Returns the ID of the new company.
+ */
+export async function insertCompanyData(
+  trx: Transaction<DB>,
+  beeId: number,
+  data: TransferData,
+  company: { version: number; name: string; paid: Date },
+) {
+  const { version } = company;
+  const companyInsert = await trx
+    .insertInto('companies')
+    .values({ name: company.name, paid: company.paid })
+    .executeTakeFirstOrThrow();
+  const companyId = Number(companyInsert.insertId);
+  await trx
+    .insertInto('company_bee')
+    .values({ bee_id: beeId, user_id: companyId })
+    .execute();
+  const apiaryIds = await insertRows(
+    trx,
+    'apiaries',
+    data.apiaries.map((row) =>
+      clean('apiaries', row, {
+        user_id: companyId,
+        latitude: Number(row.latitude),
+        longitude: Number(row.longitude),
+      }),
+    ),
+  );
+  const apiaries = idMap(data.apiaries, apiaryIds);
+  const hiveTypes = await optionRows(
+    trx,
+    'hive_types',
+    data.hive_types,
+    companyId,
+  );
+  const hiveSources = await optionRows(
+    trx,
+    'hive_sources',
+    data.hive_sources,
+    companyId,
+  );
+  const hiveIds = await insertRows(
+    trx,
+    'hives',
+    data.hives.map((row) =>
+      clean('hives', row, {
+        user_id: companyId,
+        type_id: mapped(hiveTypes, row.type_id),
+        source_id: mapped(hiveSources, row.source_id),
+      }),
+    ),
+  );
+  const hives = idMap(data.hives, hiveIds);
+  await insertRows(
+    trx,
+    'movedates',
+    data.movedates.map((row) =>
+      clean('movedates', row, {
+        apiary_id: mapped(apiaries, row.apiary_id),
+        hive_id: mapped(hives, row.hive_id),
+      }),
+    ),
+  );
+
+  const waxProducts = await optionRows(
+    trx,
+    'wax_products',
+    data.wax_products,
+    companyId,
+  );
+  const waxOrigins = await optionRows(
+    trx,
+    'wax_origin_types',
+    data.wax_origin_types,
+    companyId,
+  );
+  const waxLotIds = await insertRows(
+    trx,
+    'wax_lots',
+    data.wax_lots.map((row) =>
+      clean('wax_lots', row, {
+        user_id: companyId,
+        bee_id: beeId,
+        edit_id: null,
+        product_id: mapped(waxProducts, row.product_id),
+        created_by_operation_id: null,
+      }),
+    ),
+  );
+  const waxLots = idMap(data.wax_lots, waxLotIds);
+  const waxOperationIds = await insertRows(
+    trx,
+    'wax_operations',
+    data.wax_operations.map((row) =>
+      clean('wax_operations', row, {
+        user_id: companyId,
+        bee_id: beeId,
+        edit_id: null,
+        origin_type_id: mapped(waxOrigins, row.origin_type_id),
+        reversal_of_id: null,
+      }),
+    ),
+  );
+  const waxOperations = idMap(data.wax_operations, waxOperationIds);
+  for (const row of data.wax_lots) {
+    const lotId = mapped(waxLots, row.id);
+    const creatorReference =
+      row.created_by_operation_id ??
+      data.wax_operation_lines.find(
+        (line) =>
+          line.direction === 'output' && String(line.lot_id) === String(row.id),
+      )?.operation_id;
+    const creatorId = mapped(waxOperations, creatorReference);
+    if (lotId && creatorId)
+      await trx
+        .updateTable('wax_lots')
+        .set({ created_by_operation_id: creatorId })
+        .where('id', '=', lotId)
+        .execute();
+  }
+  for (const row of data.wax_operations) {
+    const operationId = mapped(waxOperations, row.id);
+    const reversalOfId = mapped(waxOperations, row.reversal_of_id);
+    if (operationId && reversalOfId)
+      await trx
+        .updateTable('wax_operations')
+        .set({
+          reversal_of_id: reversalOfId,
+          ...(row.updated_at && {
+            updated_at: parseDbDateTime(String(row.updated_at)),
+          }),
+        })
+        .where('id', '=', operationId)
+        .execute();
+  }
+  await insertRows(
+    trx,
+    'wax_operation_hives',
+    data.wax_operation_hives.map((row) =>
+      clean('wax_operation_hives', row, {
+        operation_id: mapped(waxOperations, row.operation_id),
+        hive_id: mapped(hives, row.hive_id),
+      }),
+    ),
+  );
+  await insertRows(
+    trx,
+    'wax_operation_lines',
+    data.wax_operation_lines.map((row) =>
+      clean('wax_operation_lines', row, {
+        operation_id: mapped(waxOperations, row.operation_id),
+        lot_id: mapped(waxLots, row.lot_id),
+      }),
+    ),
+  );
+  await insertRows(
+    trx,
+    'wax_inventory_counts',
+    data.wax_inventory_counts.map((row) =>
+      clean('wax_inventory_counts', row, {
+        operation_id: mapped(waxOperations, row.operation_id),
+        lot_id: mapped(waxLots, row.lot_id),
+      }),
+    ),
+  );
+
+  const chargeTypes = await optionRows(
+    trx,
+    'charge_types',
+    data.charge_types,
+    companyId,
+  );
+  await insertRows(
+    trx,
+    'todos',
+    data.todos.map((row) =>
+      clean('todos', row, {
+        user_id: companyId,
+        apiary_id: mapped(apiaries, row.apiary_id),
+      }),
+    ),
+  );
+  const treatmentTypes = await optionRows(
+    trx,
+    'treatment_types',
+    data.treatment_types,
+    companyId,
+  );
+  const diseases = await optionRows(
+    trx,
+    'treatment_diseases',
+    data.treatment_diseases,
+    companyId,
+  );
+  const vets = await optionRows(
+    trx,
+    'treatment_vets',
+    data.treatment_vets,
+    companyId,
+  );
+  const treatmentIds = await insertRows(
+    trx,
+    'treatments',
+    data.treatments.map((row) =>
+      clean('treatments', row, {
+        user_id: companyId,
+        hive_id: mapped(hives, row.hive_id),
+        type_id: mapped(treatmentTypes, row.type_id),
+        disease_id: mapped(diseases, row.disease_id),
+        vet_id: mapped(vets, row.vet_id),
+      }),
+    ),
+  );
+  const harvestTypes = await optionRows(
+    trx,
+    'harvest_types',
+    data.harvest_types,
+    companyId,
+  );
+  const harvestIds = await insertRows(
+    trx,
+    'harvests',
+    data.harvests.map((row) =>
+      clean('harvests', row, {
+        user_id: companyId,
+        hive_id: mapped(hives, row.hive_id),
+        type_id: mapped(harvestTypes, row.type_id),
+      }),
+    ),
+  );
+  const feedTypes = await optionRows(
+    trx,
+    'feed_types',
+    data.feed_types,
+    companyId,
+  );
+  const feedIds = await insertRows(
+    trx,
+    'feeds',
+    data.feeds.map((row) =>
+      clean('feeds', row, {
+        user_id: companyId,
+        hive_id: mapped(hives, row.hive_id),
+        type_id: mapped(feedTypes, row.type_id),
+      }),
+    ),
+  );
+  const checkupTypes = await optionRows(
+    trx,
+    'checkup_types',
+    data.checkup_types,
+    companyId,
+  );
+  const checkupIds = await insertRows(
+    trx,
+    'checkups',
+    data.checkups.map((row) =>
+      clean('checkups', row, {
+        user_id: companyId,
+        hive_id: mapped(hives, row.hive_id),
+        type_id: mapped(checkupTypes, row.type_id),
+      }),
+    ),
+  );
+  const feeds = idMap(data.feeds, feedIds);
+  const treatments = idMap(data.treatments, treatmentIds);
+  const harvests = idMap(data.harvests, harvestIds);
+  const checkups = idMap(data.checkups, checkupIds);
+  await insertRows(
+    trx,
+    'charges',
+    data.charges.map((row) =>
+      clean('charges', row, {
+        user_id: companyId,
+        type_id: mapped(chargeTypes, row.type_id),
+        feed_id: mapped(feeds, row.feed_id),
+        treatment_id: mapped(treatments, row.treatment_id),
+        harvest_id: mapped(harvests, row.harvest_id),
+        checkup_id: mapped(checkups, row.checkup_id),
+      }),
+    ),
+  );
+  const stockLines = data.task_type_stock_lines.map((row) =>
+    clean('task_type_stock_lines', row, {
+      user_id: companyId,
+      feed_type_id: mapped(feedTypes, row.feed_type_id),
+      treatment_type_id: mapped(treatmentTypes, row.treatment_type_id),
+      harvest_type_id: mapped(harvestTypes, row.harvest_type_id),
+      checkup_type_id: mapped(checkupTypes, row.checkup_type_id),
+      charge_type_id: mapped(chargeTypes, row.charge_type_id),
+    }),
+  );
+  await insertRows(
+    trx,
+    'task_type_stock_lines',
+    stockLines.filter(
+      (row) =>
+        row.charge_type_id !== undefined &&
+        [
+          row.feed_type_id,
+          row.treatment_type_id,
+          row.harvest_type_id,
+          row.checkup_type_id,
+        ].filter((value) => value !== undefined).length === 1,
+    ),
+  );
+  const races = await optionRows(
+    trx,
+    'queen_races',
+    data.queen_races,
+    companyId,
+  );
+  const matings = await optionRows(
+    trx,
+    'queen_matings',
+    data.queen_matings,
+    companyId,
+  );
+  const queenRows = data.queens.map((row) =>
+    clean('queens', row, {
+      user_id: companyId,
+      race_id: mapped(races, row.race_id),
+      mating_id: mapped(matings, row.mating_id),
+      mother_id: null,
+    }),
+  );
+  const queenIds = await insertRows(trx, 'queens', queenRows);
+  await importQueenPlacements(
+    trx,
+    data,
+    version,
+    companyId,
+    idMap(data.queens, queenIds),
+    hives,
+  );
+  return { companyId, hives };
 }
 
 async function appendTable(

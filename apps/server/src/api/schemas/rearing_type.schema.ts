@@ -8,7 +8,7 @@ const typeDataSchema = z.object({
 });
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: typeDataSchema,
 });
 export type PatchBody = z.infer<typeof patchBodySchema>;
@@ -19,11 +19,11 @@ export const postBodySchema = typeDataSchema.extend({
 export type PostBody = z.infer<typeof postBodySchema>;
 
 export const batchDeleteBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchDeleteBody = z.infer<typeof batchDeleteBodySchema>;
 
 export const batchGetBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchGetBody = z.infer<typeof batchGetBodySchema>;

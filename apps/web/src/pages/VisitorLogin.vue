@@ -231,6 +231,16 @@ async function redirect() {
             outline
             @click="onLoginGoogle()"
           />
+          <q-btn
+            class="full-width q-mt-md"
+            color="orange-6"
+            :label="$t('demo.link')"
+            icon="fas fa-eye"
+            no-caps
+            flat
+            data-cy="btn-login-demo"
+            :to="{ name: 'demo' }"
+          />
         </div>
       </q-card-actions>
     </q-form>

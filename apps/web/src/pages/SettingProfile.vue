@@ -57,7 +57,11 @@ watch(activeTab, newTab => {
       <q-tab name="federatedCredentials" :label="$t('federatedCredentials')" />
       <q-tab name="session" :label="$t('session', 2)" />
       <q-tab v-if="userStore.isAdmin" name="api" :label="$t('api')" />
-      <q-tab name="agent-keys" :label="$t('profile.agentKeysTab')" />
+      <q-tab
+        v-if="!userStore.isReadOnly"
+        name="agent-keys"
+        :label="$t('profile.agentKeysTab')"
+      />
       <q-tab name="mcp" :label="$t('profile.mcpTab')" />
     </q-tabs>
 
@@ -136,7 +140,7 @@ watch(activeTab, newTab => {
         </div>
       </q-tab-panel>
 
-      <q-tab-panel name="agent-keys">
+      <q-tab-panel v-if="!userStore.isReadOnly" name="agent-keys">
         <div class="row justify-center">
           <div class="col-12 col-sm-10 col-md-8">
             <div class="text-body2 q-pb-sm text-center">

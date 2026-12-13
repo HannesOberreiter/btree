@@ -1,0 +1,26 @@
+import WebKit
+
+struct Cookie {
+    var name: String
+    var value: String
+}
+
+// URL for first launch
+let rootUrl = URL(string: "https://app.btree.at")!
+
+// allowed origin is for what we are sticking to pwa domain
+// This should also appear in Info.plist
+let allowedOrigins: [String] = ["app.btree.at", "api.btree.at"]
+
+// auth origins will open in modal and show toolbar for back into the main origin.
+// These should also appear in Info.plist
+// No payment providers: the web app hides payment in the iOS app (App Store rules).
+let authOrigins: [String] = ["dropbox.com", "accounts.google.com", "appleid.apple.com"]
+// allowedOrigins + authOrigins <= 10
+
+let platformCookie = Cookie(name: "app-platform", value: "iOS App Store")
+
+// UI options
+let displayMode = "standalone" // standalone / fullscreen.
+let adaptiveUIStyle = true     // Change app theme on the fly to dark/light related to WebView background color.
+let pullToRefresh = true    // Enable/disable pull down to refresh page

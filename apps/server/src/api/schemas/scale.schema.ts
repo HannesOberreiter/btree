@@ -39,7 +39,7 @@ export const scaleDataSchema = z.object({
 });
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: scaleDataSchema,
 });
 

@@ -9,6 +9,7 @@ import {
   useRouter
 } from 'vue-router';
 import BtnBase from '@/components/BtnBase.vue';
+import DemoBanner from '@/components/DemoBanner.vue';
 import MainDrawer from '@/components/MainDrawer.vue';
 import MainFooter from '@/components/MainFooter.vue';
 import MainNavbar from '@/components/MainNavbar.vue';
@@ -108,6 +109,7 @@ trackSessionState();
     </q-drawer>
 
     <q-page-container>
+      <DemoBanner v-if="storeUser.isDemo" />
       <div class="q-pa-xs">
         <RouterView />
       </div>

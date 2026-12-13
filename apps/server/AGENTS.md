@@ -21,7 +21,8 @@ This repository owns application schema migrations and the HTTP and agent-facing
 
 - Use Node 22 and pinned pnpm 11.4.0.
 - Run `pnpm run build` before Knex commands, development serving, or E2E; they consume `dist`. Keep `pnpm run dev:build` running when serving changing TypeScript.
-- Before E2E, start MariaDB and Redis with `docker compose -f infra/test/compose.yml up -d --wait` from the repository root, then run `pnpm run ci:e2e`; it uses the tracked `env/ci.env`. `pnpm run test:e2e` uses a local `env/test.env` instead. Both start the compiled server themselves. Do not start another backend on its port.
+- Run E2E with `scripts/server-test.sh` from the repository root. It starts MariaDB and Redis on an empty database, builds, runs `pnpm run ci:e2e`, and stops the containers. Arguments go to Vitest.
+- To run E2E by hand, start MariaDB and Redis with `docker compose -f infra/test/compose.yml up -d --wait` from the repository root, then run `pnpm run ci:e2e`; it uses the tracked `env/ci.env`. `pnpm run test:e2e` uses a local `env/test.env` instead. Both start the compiled server themselves. Do not start another backend on its port. `ci:e2e` does not empty the tables, so run `docker compose -f infra/test/compose.yml down` before a second run.
 - Keep E2E serial; tests share a database managed by global setup.
 - Run lint separately from CI's build/E2E checks; `pnpm run lint` checks, while `pnpm run lint:fix` writes.
 - Use the DB type wrapper rather than bare codegen; it normalizes tinyint and Decimal types. It defaults to `env/development.env`; its positional environment argument does not inherit runtime `SERVER` selection.

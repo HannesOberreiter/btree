@@ -41,6 +41,7 @@ export const useAuthUserStore = defineStore('auth/user', {
     getCompany: state => state.company,
     getDateFormat: state => state.user.format,
     isReadOnly: state => state.company.rank === 3,
+    isDemo: state => state.user.demo === true,
     isAdmin: state => state.company.rank === 1,
     isPremium: state => isPaidDayValid(dayjs(state.company.paid)),
     /*
@@ -103,7 +104,23 @@ export const useAuthUserStore = defineStore('auth/user', {
         }
       );
     },
-    async logout(reason: 'manual' | 'session-expired' | 'account-deleted') {
+    /**
+     * Starts a demo session. A demo session cannot log in again, so the
+     * store ends the current session first.
+     */
+    async demo(altcha: string) {
+      await AuthService.logout();
+      const lang = this.getLanguage === 'de' ? 'de' : 'en';
+      const res = await AuthService.demo(lang, altcha).catch(error => {
+        this.user = {};
+        this.company = {};
+        return Promise.reject(error);
+      });
+      this.refresh(res.data);
+    },
+    async logout(
+      reason: 'manual' | 'session-expired' | 'account-deleted' | 'demo-register'
+    ) {
       // Send the event before the router hook resets the user ID.
       useTrackEvent().track('Auth', 'logout', reason);
       await AuthService.logout();
@@ -111,6 +128,10 @@ export const useAuthUserStore = defineStore('auth/user', {
       this.company = {};
       localStorage.removeItem('user');
       localStorage.removeItem('company');
+      // A demo visitor who wants an account goes to the registration.
+      if (reason === 'demo-register') {
+        return await Router.push({ name: 'register' }).then(v => v);
+      }
       return await Router.push({
         name: 'login',
         query: { next: Router.currentRoute.value.path }

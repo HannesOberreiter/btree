@@ -120,13 +120,13 @@ export const taskDataSchema = z
   .loose();
 
 export const taskCreateBodySchema = taskDataSchema.extend({
-  hive_ids: z.array(numberSchema),
+  hive_ids: z.array(numberSchema).min(1),
   interval: z.number().min(0).max(365).optional(),
   repeat: z.number().min(0).max(15).optional(),
 });
 
 export const taskPatchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: taskDataSchema.partial().extend({
     date: z.string().min(1).optional(),
     enddate: z.string().min(1).optional(),
@@ -134,17 +134,19 @@ export const taskPatchBodySchema = z.object({
 });
 
 export const taskStatusBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   status: z.boolean(),
 });
 
 export const taskDateBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   start: z.string().min(1),
   end: z.string().min(1),
 });
 
-export const taskIdsBodySchema = z.object({ ids: z.array(numberSchema) });
+export const taskIdsBodySchema = z.object({
+  ids: z.array(numberSchema).min(1),
+});
 
 export type TaskListQuery = z.infer<typeof taskListQuerySchema>;
 export type TaskCreateBody = z.infer<typeof taskCreateBodySchema>;

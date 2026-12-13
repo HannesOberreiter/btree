@@ -21,6 +21,8 @@ export interface MenuSection {
   premium?: boolean;
   /** Hide the link for read-only members (rank 3). */
   hideReadOnly?: boolean;
+  /** Show the link disabled for read-only members (rank 3). */
+  disableReadOnly?: boolean;
   params?: Record<string, string>;
   menu: MenuSection[] | boolean;
 }
@@ -320,7 +322,7 @@ const links = computed(
             label: 'WizBee',
             route: 'wizbee',
             icon: 'fas fa-person-circle-question',
-            hideReadOnly: true,
+            disableReadOnly: true,
             menu: [] as any
           },
           {
@@ -506,6 +508,14 @@ const visibleLinks = computed(() =>
   )
 );
 
+/** Links that only write ("new" pages, WizBee) are disabled for read-only members. */
+function readOnlyLink(link: MenuSection) {
+  return (
+    storeUser.isReadOnly &&
+    (!!link.disableReadOnly || link.route.startsWith('new-'))
+  );
+}
+
 function openLink(link: string) {
   window.location.href = link;
 }
@@ -527,12 +537,16 @@ function openLink(link: string) {
         clickable
         exact
         active-class="text-yellow"
+        :disable="storeUser.isReadOnly"
       >
         <q-item-section avatar>
           <q-icon name="fas fa-magic" />
         </q-item-section>
         <q-item-section>
-          {{ $t('quicktool.name') }}
+          <q-item-label>{{ $t('quicktool.name') }}</q-item-label>
+          <q-item-label v-if="storeUser.isReadOnly" caption>
+            {{ $t('readOnlyNotAvailable') }}
+          </q-item-label>
         </q-item-section>
       </q-item>
       <q-expansion-item
@@ -554,21 +568,27 @@ function openLink(link: string) {
             :key="subindex"
             :link="sublink"
             :disable="sublink.premium && !storeUser.isPremium ? true : false"
+            :read-only="readOnlyLink(sublink)"
           />
         </div>
       </q-expansion-item>
+      <!-- The demo account cannot log in to the forum. -->
       <q-item
         v-ripple
         clickable
         data-cy="route - external - forum"
-        href="https://forum.btree.at"
+        :href="storeUser.isDemo ? undefined : 'https://forum.btree.at'"
+        :disable="storeUser.isDemo"
         @click.prevent="openLink('https://forum.btree.at')"
       >
         <q-item-section avatar>
           <q-icon name="fab fa-discourse" />
         </q-item-section>
         <q-item-section>
-          {{ $t('forum') }}
+          <q-item-label>{{ $t('forum') }}</q-item-label>
+          <q-item-label v-if="storeUser.isDemo" caption>
+            {{ $t('demo.notAvailable') }}
+          </q-item-label>
         </q-item-section>
       </q-item>
       <BtnRefresh />

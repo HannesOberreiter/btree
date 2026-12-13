@@ -21,6 +21,7 @@ import {
   checkMySQLError,
   isConcurrentUpdateError,
 } from '../api/adapters/mysql_error.adapter.js';
+import { demoReadOnly } from '../api/hooks/demo.hook.js';
 import routes from '../api/routes/index.js';
 import mcpRoutes from '../api/routes/mcp.route.js';
 import {
@@ -251,6 +252,10 @@ export class Application {
         path: '/',
       },
     });
+
+    // After the session plugin, which loads the session in its own onRequest
+    // hook.
+    this.app.addHook('onRequest', demoReadOnly);
 
     /**
      * @description Configure API Rate limit

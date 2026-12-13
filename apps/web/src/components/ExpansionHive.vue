@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router';
 import { useApiFetch } from '@/composables/useApi';
 import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
@@ -23,6 +24,7 @@ defineProps({
 const emit = defineEmits(['refetch']);
 const notification = useNotification();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const useDate = useDateFormat();
 const router = useRouter();
 const isSubmitting = ref(false);
@@ -168,11 +170,17 @@ async function setModus(id: number, modus: boolean) {
             color="negative"
             :loading="isSubmitting"
             outline
+            :disable="storeUser.isReadOnly"
             @click="setModus(data.id, data.modus)"
           >
             {{ data.modus ? $t('inactivateHive') : $t('activateHive') }}
           </BtnBase>
-          <BtnBase color="secondary" outline @click="openForm('hive', data.id)">
+          <BtnBase
+            color="secondary"
+            outline
+            :disable="storeUser.isReadOnly"
+            @click="openForm('hive', data.id)"
+          >
             {{ $t('editHive') }}
           </BtnBase>
           <slot />

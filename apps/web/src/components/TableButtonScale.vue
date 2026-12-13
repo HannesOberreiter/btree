@@ -3,6 +3,7 @@ import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { useApiFetch } from '@/composables/useApi';
 import { useNotification } from '@/composables/useNotification';
+import { useAuthUserStore } from '@/stores/auth';
 import DialogForm from '@/components/DialogForm.vue';
 import DialogSelectOption from '@/components/DialogSelectOption.vue';
 
@@ -11,6 +12,7 @@ const $q = useQuasar();
 const { t } = useI18n();
 const notification = useNotification();
 const api = useApiFetch();
+const storeUser = useAuthUserStore();
 function dialogSelectScale(type: 'edit' | 'delete') {
   $q.dialog({
     component: DialogSelectOption,
@@ -85,17 +87,33 @@ function onEdit() {
     data-cy="btn-dropdown-scale"
   >
     <q-list>
-      <q-item v-close-popup clickable data-cy="btn-new-scale" @click="onNew">
+      <q-item
+        v-close-popup
+        clickable
+        :disable="storeUser.isReadOnly"
+        data-cy="btn-new-scale"
+        @click="onNew"
+      >
         <q-item-section>
           <q-item-label>{{ $t('new') }}</q-item-label>
         </q-item-section>
       </q-item>
-      <q-item v-close-popup clickable @click="onEdit">
+      <q-item
+        v-close-popup
+        clickable
+        :disable="storeUser.isReadOnly"
+        @click="onEdit"
+      >
         <q-item-section>
           <q-item-label>{{ $t('edit') }}</q-item-label>
         </q-item-section>
       </q-item>
-      <q-item v-close-popup clickable @click="onDelete">
+      <q-item
+        v-close-popup
+        clickable
+        :disable="storeUser.isReadOnly"
+        @click="onDelete"
+      >
         <q-item-section>
           <q-item-label>{{ $t('delete') }}</q-item-label>
         </q-item-section>

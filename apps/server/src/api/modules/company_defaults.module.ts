@@ -138,6 +138,64 @@ const standardValues = {
   },
 } as const;
 
+/** Position of the grafting step in the standard rearing method. */
+export const REARING_GRAFT_STEP = 2;
+
+/**
+ * Hours from the grafting step to the last step (queens emerge) of the
+ * standard rearing method.
+ */
+export function rearingHoursAfterGraft(language: string) {
+  const values = standardValues[language === 'de' ? 'de' : 'en'];
+  return values.reardetail.time
+    .slice(REARING_GRAFT_STEP + 1)
+    .reduce((sum, hours) => sum + hours, 0);
+}
+
+/**
+ * Inserts the standard rearing method ("Starter Finisher") with its steps.
+ * Returns the ID of the method and the detail ID of each step.
+ */
+export async function insertRearingMethod(
+  db: Database,
+  companyId: number,
+  language: string,
+) {
+  const values = standardValues[language === 'de' ? 'de' : 'en'];
+  const typeInsert = await db
+    .insertInto('rearing_types')
+    .values({
+      name: values.reartype.name,
+      note: values.reartype.note,
+      user_id: companyId,
+    })
+    .executeTakeFirstOrThrow();
+  const typeId = Number(typeInsert.insertId);
+  const detailIds: number[] = [];
+  for (let index = 0; index < values.reardetail.job.length; index++) {
+    const detailInsert = await db
+      .insertInto('rearing_details')
+      .values({
+        job: values.reardetail.job[index],
+        note: values.reardetail.note[index],
+        user_id: companyId,
+      })
+      .executeTakeFirstOrThrow();
+    const detailId = Number(detailInsert.insertId);
+    detailIds.push(detailId);
+    await db
+      .insertInto('rearing_steps')
+      .values({
+        position: index,
+        type_id: typeId,
+        detail_id: detailId,
+        sleep_before: values.reardetail.time[index],
+      })
+      .execute();
+  }
+  return { typeId, detailIds };
+}
+
 export async function autoFill(
   db: Database,
   companyId: number,
@@ -210,34 +268,7 @@ export async function autoFill(
       .values({ name, user_id: companyId })
       .execute();
 
-  const typeInsert = await db
-    .insertInto('rearing_types')
-    .values({
-      name: values.reartype.name,
-      note: values.reartype.note,
-      user_id: companyId,
-    })
-    .executeTakeFirstOrThrow();
-  const typeId = Number(typeInsert.insertId);
-  for (let index = 0; index < values.reardetail.job.length; index++) {
-    const detailInsert = await db
-      .insertInto('rearing_details')
-      .values({
-        job: values.reardetail.job[index],
-        note: values.reardetail.note[index],
-        user_id: companyId,
-      })
-      .executeTakeFirstOrThrow();
-    await db
-      .insertInto('rearing_steps')
-      .values({
-        position: index,
-        type_id: typeId,
-        detail_id: Number(detailInsert.insertId),
-        sleep_before: values.reardetail.time[index],
-      })
-      .execute();
-  }
+  await insertRearingMethod(db, companyId, language);
   await db
     .insertInto('apiaries')
     .values({
