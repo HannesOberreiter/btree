@@ -50,6 +50,7 @@
     "@mollie/api-client": "^4.6.0",
     "@node-rs/argon2": "^2.2.2",
     "ajv-formats": "^3.0.1",
+    "altcha-lib": "^2.10.0",
     "archiver": "^8.0.0",
     "close-with-grace": "^2.2.0",
     "connect-redis": "^10.0.0",

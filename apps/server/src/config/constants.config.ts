@@ -64,3 +64,12 @@ export const DEMO_ACCOUNTS = {
 export const DEMO_EMAILS: readonly string[] = Object.values(
   DEMO_ACCOUNTS,
 ).flatMap((account) => [account.owner, account.viewer]);
+/**
+ * Every session of a viewer account is a demo session, also after a normal
+ * login. See `demo.hook.ts`.
+ */
+export const DEMO_VIEWER_EMAILS: readonly string[] = Object.values(
+  DEMO_ACCOUNTS,
+).map((account) => account.viewer);
+/** Lifetime of a demo session without requests: 1 day. */
+export const DEMO_SESSION_MS = 1000 * 60 * 60 * 24;

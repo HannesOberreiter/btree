@@ -4,7 +4,11 @@ import dayjs from 'dayjs';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import httpErrors from 'http-errors';
 
-import { ENVIRONMENT } from '../../config/constants.config.js';
+import {
+  DEMO_SESSION_MS,
+  DEMO_VIEWER_EMAILS,
+  ENVIRONMENT,
+} from '../../config/constants.config.js';
 import {
   discourseSecret,
   env,
@@ -25,6 +29,7 @@ import {
   unsubscribeMail,
 } from '../modules/auth.module.js';
 import { autoFill } from '../modules/company_defaults.module.js';
+import { demoLogin } from '../modules/demo.module.js';
 import { loginCheck } from '../modules/login.module.js';
 import {
   appleCallbackGetSchema,
@@ -33,6 +38,7 @@ import {
 import type {
   AppleCallback,
   ConfirmBody,
+  DemoBody,
   DiscourseQuery,
   EmailBody,
   GoogleCallbackQuery,
@@ -41,6 +47,44 @@ import type {
   ResetPasswordBody,
 } from '../schemas/auth.schema.js';
 import { parseDbDateTime } from '../utils/date.util.js';
+
+/**
+ * Starts a new session for the account and returns whether it is a demo
+ * session. Every session of a demo viewer account is a demo session, also
+ * after a password login (see `demo.hook.ts`), and it has a shorter
+ * lifetime.
+ */
+async function startSession(
+  req: FastifyRequest,
+  login: Awaited<ReturnType<typeof loginCheck>>,
+) {
+  const demo = DEMO_VIEWER_EMAILS.includes(login.data.email ?? '');
+  // Add bee_id to req as regenerate will call genid which uses bee_id as prefix to store key
+  // see app.config.ts session(genId: function);
+  (req as FastifyRequest & { bee_id: number }).bee_id = login.bee_id;
+  try {
+    await req.session.regenerate();
+    req.session.user = {
+      bee_id: login.bee_id,
+      user_id: login.user_id,
+      paid: login.paid,
+      rank: login.rank as typeof req.session.user.rank,
+      user_agent: buildUserAgent(req),
+      last_visit: new Date(),
+      uuid: randomUUID(),
+      ip: req.ip,
+    };
+    if (demo) {
+      req.session.demo = true;
+      req.session.cookie.maxAge = DEMO_SESSION_MS;
+    }
+    await req.session.save();
+  } catch (error) {
+    req.log.error(error);
+    throw httpErrors[500]('Failed to create session');
+  }
+  return demo;
+}
 
 export default class AuthController {
   static async confirmMail(req: FastifyRequest, _reply: FastifyReply) {
@@ -218,35 +262,21 @@ export default class AuthController {
 
   static async login(req: FastifyRequest, _reply: FastifyReply) {
     const { email, password } = req.body as LoginBody;
-    const userAgent = buildUserAgent(req);
-    const { bee_id, user_id, data, paid, rank } = await loginCheck(
+    const login = await loginCheck(
       KyselyServer.getInstance().db,
       email,
       password,
       undefined,
     );
+    const demo = await startSession(req, login);
+    return { data: { ...login.data, demo } };
+  }
 
-    // Add bee_id to req as regenerate will call genid which uses bee_id as prefix to store key
-    // see app.config.ts session(genId: function);
-    (req as FastifyRequest & { bee_id: number }).bee_id = bee_id;
-    try {
-      await req.session.regenerate();
-      req.session.user = {
-        bee_id,
-        user_id,
-        paid,
-        rank: rank as typeof req.session.user.rank,
-        user_agent: userAgent,
-        last_visit: new Date(),
-        uuid: randomUUID(),
-        ip: req.ip,
-      };
-      await req.session.save();
-    } catch (error) {
-      req.log.error(error);
-      throw httpErrors[500]('Failed to create session');
-    }
-    return { data };
+  static async demo(req: FastifyRequest, _reply: FastifyReply) {
+    const { lang } = req.body as DemoBody;
+    const login = await demoLogin(KyselyServer.getInstance().db, lang);
+    const demo = await startSession(req, login);
+    return { data: { ...login.data, demo } };
   }
 
   static async discourse(req: FastifyRequest, _reply: FastifyReply) {
@@ -311,33 +341,13 @@ export default class AuthController {
       );
     }
 
-    const userAgent = buildUserAgent(req);
-
-    const { bee_id, user_id, paid, rank } = await loginCheck(
+    const login = await loginCheck(
       KyselyServer.getInstance().db,
       '',
       '',
       result.bee_id,
     );
-
-    try {
-      (req as FastifyRequest & { bee_id: number }).bee_id = bee_id;
-      await req.session.regenerate();
-      req.session.user = {
-        bee_id,
-        user_id,
-        paid,
-        rank: rank as typeof req.session.user.rank,
-        user_agent: userAgent,
-        last_visit: new Date(),
-        uuid: randomUUID(),
-        ip: req.ip,
-      };
-      await req.session.save();
-    } catch (error) {
-      req.log.error(error);
-      throw httpErrors[500]('Failed to create session');
-    }
+    await startSession(req, login);
     reply.redirect(`${frontend}/visitor/login?server=${serverLocation}`);
     return reply;
   }
@@ -406,33 +416,13 @@ export default class AuthController {
       );
     }
 
-    const userAgent = buildUserAgent(req);
-
-    const { bee_id, user_id, paid, rank } = await loginCheck(
+    const login = await loginCheck(
       KyselyServer.getInstance().db,
       '',
       '',
       result.bee_id,
     );
-
-    try {
-      (req as FastifyRequest & { bee_id: number }).bee_id = bee_id;
-      await req.session.regenerate();
-      req.session.user = {
-        bee_id,
-        user_id,
-        paid,
-        rank: rank as typeof req.session.user.rank,
-        user_agent: userAgent,
-        last_visit: new Date(),
-        uuid: randomUUID(),
-        ip: req.ip,
-      };
-      await req.session.save();
-    } catch (error) {
-      req.log.error(error);
-      throw httpErrors[500]('Failed to create session');
-    }
+    await startSession(req, login);
     reply.redirect(`${frontend}/visitor/login?server=${serverLocation}`);
     return reply;
   }

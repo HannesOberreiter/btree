@@ -118,7 +118,7 @@ export default class UserController {
 
     await req.session.save();
 
-    return { ...data };
+    return { ...data, demo: req.session.demo === true };
   }
 
   static async delete(req: FastifyRequest, _reply: FastifyReply) {

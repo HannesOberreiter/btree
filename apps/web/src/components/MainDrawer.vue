@@ -572,18 +572,23 @@ function openLink(link: string) {
           />
         </div>
       </q-expansion-item>
+      <!-- The demo account cannot log in to the forum. -->
       <q-item
         v-ripple
         clickable
         data-cy="route - external - forum"
-        href="https://forum.btree.at"
+        :href="storeUser.isDemo ? undefined : 'https://forum.btree.at'"
+        :disable="storeUser.isDemo"
         @click.prevent="openLink('https://forum.btree.at')"
       >
         <q-item-section avatar>
           <q-icon name="fab fa-discourse" />
         </q-item-section>
         <q-item-section>
-          {{ $t('forum') }}
+          <q-item-label>{{ $t('forum') }}</q-item-label>
+          <q-item-label v-if="storeUser.isDemo" caption>
+            {{ $t('demo.notAvailable') }}
+          </q-item-label>
         </q-item-section>
       </q-item>
       <BtnRefresh />

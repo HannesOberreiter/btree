@@ -3,6 +3,8 @@ declare module 'fastify' {
     id?: number;
     agent?: boolean;
     llm?: boolean;
+    /** Read-only demo session, see `demo.hook.ts`. */
+    demo?: boolean;
     user: {
       bee_id: number;
       user_id: number;

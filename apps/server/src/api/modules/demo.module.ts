@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 
 import dayjs from 'dayjs';
+import httpErrors from 'http-errors';
 import type { Kysely, Transaction } from 'kysely';
 
 import { DEMO_ACCOUNTS, ROLES } from '../../config/constants.config.js';
+import type { Database } from '../../types/database.types.js';
 import type { DB } from '../../types/db.types.js';
 import { hashPassword } from '../utils/password.util.js';
 import { deleteCompany } from './account_deletion.module.js';
@@ -18,6 +20,7 @@ import {
 import type { DemoLanguage } from './demo_data.module.js';
 import { DEMO_LANGUAGES, generateDemoData } from './demo_data.module.js';
 import { saveFieldSettings } from './field_setting.module.js';
+import { fetchUser, getPaidRank } from './login.module.js';
 
 const PREMIUM_YEARS = 2;
 const SCALE_DATA_CHUNK = 500;
@@ -254,4 +257,22 @@ export async function rebuildDemo(db: Kysely<DB>, today?: string) {
   for (const language of DEMO_LANGUAGES)
     results.push(await rebuildDemoCompany(db, language, today));
   return results;
+}
+
+/**
+ * Returns the login data of the viewer of the demo company. The demo login
+ * checks no password and no failed logins, so that nobody can lock the demo
+ * with wrong passwords. It accepts only the read-only rank.
+ */
+export async function demoLogin(db: Database, language: DemoLanguage) {
+  const user = await fetchUser(db, DEMO_ACCOUNTS[language].viewer);
+  const company =
+    user?.company.find((item) => item.id === user.saved_company) ??
+    user?.company[0];
+  if (!user || user.state !== 1 || !company)
+    throw httpErrors.ServiceUnavailable('Demo is not available');
+  const { rank, paid } = await getPaidRank(db, user.id, company.id);
+  if (rank !== ROLES.read)
+    throw httpErrors.ServiceUnavailable('Demo is not available');
+  return { bee_id: user.id, user_id: company.id, data: user, paid, rank };
 }
