@@ -1,5 +1,26 @@
 # Changelog
 
+## [7.19.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.18.0...btree-server-v7.19.0) (2026-12-13)
+
+
+### Features
+
+* add a read-only demo session with a demo page ([#427](https://github.com/HannesOberreiter/btree/issues/427)) ([01a10fa](https://github.com/HannesOberreiter/btree/commit/01a10faab226e6021141e979f4e5dfb89c54553d))
+* add demo rearings and show WizBee disabled for read-only members ([#416](https://github.com/HannesOberreiter/btree/issues/416)) ([812d042](https://github.com/HannesOberreiter/btree/commit/812d04263015fed9040f589705897a816da0b3f2))
+* **server:** add generated demo companies with a yearly rebuild ([#414](https://github.com/HannesOberreiter/btree/issues/414)) ([fae4069](https://github.com/HannesOberreiter/btree/commit/fae4069afb4d8b8849dc0c82a2f912c4353343af))
+
+
+### Bug Fixes
+
+* reject empty id arrays in batch routes with 400 ([#428](https://github.com/HannesOberreiter/btree/issues/428)) ([27b9877](https://github.com/HannesOberreiter/btree/commit/27b98775106d7dc02c987d730775d7a91effb812))
+* **server:** delete scales and scale readings with the company ([#417](https://github.com/HannesOberreiter/btree/issues/417)) ([010382e](https://github.com/HannesOberreiter/btree/commit/010382eaf0e978bf78dc9120cbdee81bcec53450))
+* **server:** round the weight in the weight warning mail ([#423](https://github.com/HannesOberreiter/btree/issues/423)) ([a095e3f](https://github.com/HannesOberreiter/btree/commit/a095e3f7c7cf9cd0f51394ce894895c844f5df48))
+
+
+### Miscellaneous
+
+* merge beta into main ([a2a7f2b](https://github.com/HannesOberreiter/btree/commit/a2a7f2bde769403e59f4cbd78d527e60a6790e6b))
+
 ## [7.18.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.17.0...btree-server-v7.18.0) (2026-12-04)
 
 
