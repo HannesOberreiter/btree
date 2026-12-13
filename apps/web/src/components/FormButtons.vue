@@ -287,7 +287,7 @@ function onReset() {
       <BtnBase
         color="secondary"
         :loading="isSubmitting"
-        :disable="readOnly"
+        :disable="readOnly || numberOfEdits === 0"
         :label="`${$t('update')} (${numberOfEdits})`"
         data-cy="btn-form-update-mobile"
         class="full-width q-mb-lg"
@@ -315,7 +315,7 @@ function onReset() {
       <BtnBase
         color="secondary"
         :loading="isSubmitting"
-        :disable="readOnly"
+        :disable="readOnly || numberOfEdits === 0"
         :label="`${$t('update')} (${numberOfEdits})`"
         data-cy="btn-form-update"
         @click="onUpdate"
