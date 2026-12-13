@@ -98,34 +98,34 @@ export const todoUpdateSchema = z.object({
 export type TodoUpdate = z.infer<typeof todoUpdateSchema>;
 
 export const todoBatchUpdateSchema = z.object({
-  ids: z.array(z.number()),
+  ids: z.array(z.number()).min(1),
   data: todoUpdateSchema,
 });
 
 export type TodoBatchUpdate = z.infer<typeof todoBatchUpdateSchema>;
 
 export const todoUpdateStatusSchema = z.object({
-  ids: z.array(z.number()),
+  ids: z.array(z.number()).min(1),
   status: z.boolean(),
 });
 
 export type TodoUpdateStatus = z.infer<typeof todoUpdateStatusSchema>;
 
 export const todoUpdateDateSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   start: z.string().min(1),
 });
 
 export type TodoUpdateDate = z.infer<typeof todoUpdateDateSchema>;
 
 export const todoBatchGetSchema = z.object({
-  ids: z.array(z.number()),
+  ids: z.array(z.number()).min(1),
 });
 
 export type TodoBatchGet = z.infer<typeof todoBatchGetSchema>;
 
 export const todoBatchDeleteSchema = z.object({
-  ids: z.array(z.number()),
+  ids: z.array(z.number()).min(1),
 });
 
 export type TodoBatchDelete = z.infer<typeof todoBatchDeleteSchema>;

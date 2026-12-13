@@ -15,6 +15,7 @@ const tasks = vi.hoisted(() => ({
   vis: vi.fn<() => Promise<unknown>>(),
   premium: vi.fn<() => Promise<unknown>>(),
   observations: vi.fn<(taxa: string) => Promise<unknown>>(),
+  demo: vi.fn<() => Promise<unknown>>(),
 }));
 
 vi.mock('../../src/config/environment.config.js', () => config);
@@ -27,6 +28,9 @@ vi.mock('../../src/api/modules/maintenance.module.js', () => ({
   reminderDeletion: tasks.deletion,
   reminderPremium: tasks.premium,
   reminderVIS: tasks.vis,
+}));
+vi.mock('../../src/api/modules/demo.module.js', () => ({
+  rebuildDemo: tasks.demo,
 }));
 vi.mock('../../src/servers/kysely.server.js', () => ({
   KyselyServer: { getInstance: () => ({ db: {} }) },
@@ -116,7 +120,7 @@ it('schedules a full Swiss sync on the first of every month in Vienna time', asy
     updatedObservations: 0,
   });
   await Cron.getInstance().start();
-  expect(schedule).toHaveBeenCalledTimes(2);
+  expect(schedule).toHaveBeenCalledTimes(3);
   expect(schedule).toHaveBeenNthCalledWith(
     1,
     { rule: config.cronjobTimer, tz: 'Europe/Vienna' },
@@ -131,6 +135,18 @@ it('schedules a full Swiss sync on the first of every month in Vienna time', asy
     throw new Error('Missing monthly callback');
   await callback(new Date());
   expect(sync).toHaveBeenCalledWith(true);
+
+  // The demo companies are rebuilt on 1 January.
+  expect(schedule).toHaveBeenNthCalledWith(
+    3,
+    { rule: '0 3 1 1 *', tz: 'Europe/Vienna' },
+    expect.any(Function),
+  );
+  const demoCallback = schedule.mock.calls[2]?.[1];
+  if (typeof demoCallback !== 'function')
+    throw new Error('Missing yearly callback');
+  await demoCallback(new Date());
+  expect(tasks.demo).toHaveBeenCalledOnce();
 
   const shutdown = vi.spyOn(cron, 'gracefulShutdown').mockResolvedValue();
   await Cron.getInstance().gracefulShutdown();

@@ -4,6 +4,7 @@ import {
   fetchAsiatischeHornisseCh,
   fetchObservations,
 } from '../api/adapters/pest.adapter.js';
+import { rebuildDemo } from '../api/modules/demo.module.js';
 import {
   cleanupDatabase,
   reminderDeletion,
@@ -120,6 +121,18 @@ export class Cron {
           error instanceof Error ? error.message : String(error),
           { label: 'CronJob' },
         );
+      }
+    });
+    // The demo data covers the current year and the two years before it.
+    cron.scheduleJob({ rule: '0 3 1 1 *', tz: 'Europe/Vienna' }, async () => {
+      try {
+        this.Logging(
+          await this.timed('rebuildDemo', () =>
+            rebuildDemo(KyselyServer.getInstance().db),
+          ),
+        );
+      } catch (error) {
+        this.logTaskError('rebuildDemo', error);
       }
     });
     this.nextRun();

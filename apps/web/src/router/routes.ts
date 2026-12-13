@@ -255,7 +255,9 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/new',
     meta: {
-      auth: true
+      auth: true,
+      // Pages that only write: read-only members go to the calendar.
+      hideReadOnly: true
     },
     component: MainLaylout,
     children: [
@@ -321,7 +323,9 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/edit',
     meta: {
-      auth: true
+      auth: true,
+      // Pages that only write: read-only members go to the calendar.
+      hideReadOnly: true
     },
     component: MainLaylout,
     children: [
@@ -420,6 +424,14 @@ const routes: RouteRecordRaw[] = [
           title: 'unsubscribe.name'
         },
         component: () => import('@/pages/VisitorUnsubscribe.vue')
+      },
+      {
+        path: 'demo',
+        name: 'demo',
+        meta: {
+          title: 'demo.title'
+        },
+        component: () => import('@/pages/VisitorDemo.vue')
       },
       {
         path: 'forum',

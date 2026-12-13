@@ -17,11 +17,15 @@ web_port=9000
 # Stop all child processes when the script ends.
 trap 'trap - INT TERM EXIT; kill 0 2>/dev/null' INT TERM EXIT
 
+# Check IPv4 and IPv6, because the browser tries localhost on ::1 first.
 for port in "$server_port" "$web_port"; do
-  if nc -z 127.0.0.1 "$port" 2>/dev/null; then
-    echo "Something already listens on port $port. Stop it first." >&2
-    exit 1
-  fi
+  for host in 127.0.0.1 ::1; do
+    if nc -z "$host" "$port" 2>/dev/null; then
+      echo "Something already listens on port $port ($host). Stop it first." >&2
+      lsof -nP -iTCP:"$port" -sTCP:LISTEN >&2 2>/dev/null || true
+      exit 1
+    fi
+  done
 done
 
 # Ports of the development MariaDB and Redis in development.env.

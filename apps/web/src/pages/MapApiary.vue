@@ -212,7 +212,7 @@ function moveApiaryEnd(e: any) {
                 v-if="value.modus || showInactive"
                 :options="{ alt: value.name }"
                 :lat-lng="[value.latitude, value.longitude]"
-                :draggable="true"
+                :draggable="userStore.isAdmin"
                 :icon="icon"
                 @dragstart="moveApiaryStart(value)"
                 @dragend="moveApiaryEnd"

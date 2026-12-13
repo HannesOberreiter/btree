@@ -77,7 +77,7 @@ export const postBodySchema = queenDataSchema.extend({
 export type PostBody = z.infer<typeof postBodySchema>;
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: queenDataSchema.partial().extend({
     date: z.string().min(1).optional(),
   }),
@@ -85,7 +85,7 @@ export const patchBodySchema = z.object({
 export type PatchBody = z.infer<typeof patchBodySchema>;
 
 export const updateStatusBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   status: z.boolean(),
   /**
    * Day of the status change (`YYYY-MM-DD`), the local day of the client.
@@ -99,11 +99,11 @@ export const updateStatusBodySchema = z.object({
 export type UpdateStatusBody = z.infer<typeof updateStatusBodySchema>;
 
 export const batchDeleteBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchDeleteBody = z.infer<typeof batchDeleteBodySchema>;
 
 export const batchGetBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchGetBody = z.infer<typeof batchGetBodySchema>;

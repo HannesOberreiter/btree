@@ -3,6 +3,7 @@ import { useQuasar } from 'quasar';
 import { toRef } from 'vue';
 import { useDateFormat } from '@/composables/useDate';
 import { useQueenPedigree } from '@/composables/useQuery';
+import { useAuthUserStore } from '@/stores/auth';
 import DialogForm from '@/components/DialogForm.vue';
 import GlobalLoading from '@/components/GlobalLoading.vue';
 
@@ -14,6 +15,7 @@ const props = defineProps({
 });
 
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 
 const id = toRef(props, 'id');
 
@@ -44,7 +46,8 @@ function openDialog(id: number) {
   <div v-else>
     <ul>
       <li v-for="(item, index) in data" :key="index">
-        <b @click="openDialog(item.id)">{{ item.name }}</b>
+        <b v-if="storeUser.isReadOnly">{{ item.name }}</b>
+        <b v-else @click="openDialog(item.id)">{{ item.name }}</b>
         <span v-if="item.mark_colour">&nbsp;{{ item.mark_colour }}</span>
         <ul>
           <li>

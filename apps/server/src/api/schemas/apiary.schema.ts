@@ -125,12 +125,12 @@ export const apiaryCreateSchema = apiaryValuesSchema.extend({
 });
 
 export const apiaryBatchUpdateSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: apiaryValuesSchema,
 });
 
 export const apiaryIdsSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 
 export const apiaryBatchDeleteQuerySchema = z.looseObject({
@@ -139,7 +139,7 @@ export const apiaryBatchDeleteQuerySchema = z.looseObject({
 });
 
 export const apiaryUpdateStatusSchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   status: z.boolean(),
 });
 

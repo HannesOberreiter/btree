@@ -15,7 +15,7 @@ const rearingDataSchema = z.object({
 });
 
 export const patchBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   data: rearingDataSchema,
 });
 export type PatchBody = z.infer<typeof patchBodySchema>;
@@ -28,17 +28,17 @@ export const postBodySchema = rearingDataSchema.extend({
 export type PostBody = z.infer<typeof postBodySchema>;
 
 export const updateDateBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
   start: z.string(),
 });
 export type UpdateDateBody = z.infer<typeof updateDateBodySchema>;
 
 export const batchDeleteBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchDeleteBody = z.infer<typeof batchDeleteBodySchema>;
 
 export const batchGetBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });
 export type BatchGetBody = z.infer<typeof batchGetBodySchema>;

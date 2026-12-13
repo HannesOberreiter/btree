@@ -42,6 +42,16 @@
     "wizbeeLink": "Möchtest du deinen eigenen KI-Agenten verbinden?",
     "wizbeeLinkAction": "Agent Keys einrichten"
   },
+  "demo": {
+    "bannerRegister": "Eigenes Konto erstellen",
+    "bannerText": "Du siehst die Demo mit Beispieldaten. Die Demo ist schreibgeschützt: Änderungen werden nicht gespeichert.",
+    "error": "Die Demo konnte nicht starten. Bitte versuche es später noch einmal.",
+    "link": "Demo ohne Konto ausprobieren",
+    "notAvailable": "In der Demo nicht verfügbar",
+    "start": "Demo starten",
+    "text": "Teste b.tree mit den Beispieldaten einer Demo-Imkerei. Die Demo ist schreibgeschützt: du kannst alles ansehen, aber nichts speichern.",
+    "title": "Demo ausprobieren"
+  },
   "forecast": {
     "now": "Jetzt",
     "flight": "Flugwetter",
@@ -648,6 +658,7 @@
   },
   "read": "Lesen",
   "readMore": "Mehr lesen",
+  "readOnlyNotAvailable": "Für Read-Only-Benutzer nicht verfügbar",
   "ready": "Bereit",
   "rear": {
     "detailHourText": "Anzahl der Stunden, die vor diesem Schritt gewartet werden soll.",

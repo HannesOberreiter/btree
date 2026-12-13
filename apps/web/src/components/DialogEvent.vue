@@ -8,6 +8,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { useApiFetch } from '@/composables/useApi';
 import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
+import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import BtnCloseDialog from '@/components/BtnCloseDialog.vue';
@@ -24,6 +25,7 @@ const props = defineProps({
 defineEmits([...useDialogPluginComponent.emits]);
 const useDate = useDateFormat();
 const $q = useQuasar();
+const storeUser = useAuthUserStore();
 const notification = useNotification();
 const api = useApiFetch();
 const { dialogRef, onDialogHide, onDialogOK } = useDialogPluginComponent();
@@ -132,6 +134,12 @@ function editTask() {
             <div v-if="!isMovement">
               <b>{{ $t('status') }}: </b>
               <span
+                v-if="storeUser.isReadOnly"
+                :class="eventInfo.done ? 'text-green-8' : 'text-red-8'"
+                >{{ eventInfo.done ? $t('done') : $t('open') }}</span
+              >
+              <span
+                v-else
                 class="show-pointer"
                 data-cy="btn-dialog-event-status"
                 :class="eventInfo.done ? 'text-green-8' : 'text-red-8'"
@@ -222,25 +230,42 @@ function editTask() {
               color="negative darken-1"
               data-cy="btn-dialog-event-delete"
               icon="fas fa-trash"
+              :disable="storeUser.isReadOnly"
               @click="deleteEvent"
             >
-              <TooltipBase>{{ t('delete') }}</TooltipBase>
+              <TooltipBase>
+                {{
+                  storeUser.isReadOnly ? t('readOnlyNotAvailable') : t('delete')
+                }}
+              </TooltipBase>
             </BtnBase>
             <BtnBase
               v-if="!isVis && !isRearings"
               color="green darken-1"
               icon="fas fa-pen"
+              :disable="storeUser.isReadOnly"
               @click="editTask()"
             >
-              <TooltipBase>{{ t('edit') }}</TooltipBase>
+              <TooltipBase>
+                {{
+                  storeUser.isReadOnly ? t('readOnlyNotAvailable') : t('edit')
+                }}
+              </TooltipBase>
             </BtnBase>
             <BtnBase
               v-if="!isMovement && !isVis && !isRearings"
               color="secondary darken-1"
               icon="fas fa-refresh"
+              :disable="storeUser.isReadOnly"
               @click="updateStatus()"
             >
-              <TooltipBase>{{ t('changeStatus') }}</TooltipBase>
+              <TooltipBase>
+                {{
+                  storeUser.isReadOnly
+                    ? t('readOnlyNotAvailable')
+                    : t('changeStatus')
+                }}
+              </TooltipBase>
             </BtnBase>
           </BtnBaseGroup>
         </div>

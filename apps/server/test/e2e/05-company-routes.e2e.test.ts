@@ -308,6 +308,37 @@ describe('company routes', () => {
       expect(gone).toBeUndefined();
     });
 
+    it('200 - deletes the scales and scale readings of the company', async () => {
+      const temp = await doRequest(agent, 'post', route, null, accessToken, {
+        name: `TempScale${Date.now()}`,
+      });
+      expect(temp.statusCode).toEqual(200);
+      const [scaleId] = await db('scales').insert({
+        name: 'TempScale',
+        user_id: temp.body.id,
+      });
+      const readings = [1, 2].map((day) => ({
+        datetime: new Date(Date.UTC(2026, 0, day, 6)),
+        weight: 40 + day,
+        scale_id: scaleId,
+      }));
+      const readingIds = [];
+      for (const reading of readings)
+        readingIds.push(...(await db('scale_data').insert(reading)));
+
+      const res = await doRequest(
+        agent,
+        'delete',
+        route,
+        temp.body.id,
+        accessToken,
+        {},
+      );
+      expect(res.statusCode).toEqual(200);
+      expect(await db('scales').where('id', scaleId).first()).toBeUndefined();
+      expect(await db('scale_data').whereIn('id', readingIds)).toEqual([]);
+    });
+
     it('200 - repairs saved_company when it pointed at the deleted company', async () => {
       const temp = await doRequest(agent, 'post', route, null, accessToken, {
         name: `TempSaved${Date.now()}`,

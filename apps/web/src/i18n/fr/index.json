@@ -42,6 +42,16 @@
     "wizbeeLink": "Vous voulez connecter votre propre agent IA ?",
     "wizbeeLinkAction": "Configurer les clés d'agent"
   },
+  "demo": {
+    "bannerRegister": "Créer votre propre compte",
+    "bannerText": "Vous consultez la démo avec des données d'exemple. La démo est en lecture seule : les modifications ne sont pas enregistrées.",
+    "error": "La démo n'a pas pu démarrer. Veuillez réessayer plus tard.",
+    "link": "Essayer la démo sans compte",
+    "notAvailable": "Non disponible dans la démo",
+    "start": "Démarrer la démo",
+    "text": "Essayez b.tree avec les données d'exemple d'une exploitation apicole de démonstration. La démo est en lecture seule : vous pouvez tout consulter, mais rien enregistrer.",
+    "title": "Essayer la démo"
+  },
   "forecast": {
     "now": "Maintenant",
     "flight": "Temps de vol",
@@ -648,6 +658,7 @@
   },
   "read": "Lire",
   "readMore": "En savoir plus",
+  "readOnlyNotAvailable": "Non disponible pour les membres en lecture seule",
   "ready": "Prêt",
   "rear": {
     "detailHourText": "Nombre d'heures à attendre avant cette étape.",

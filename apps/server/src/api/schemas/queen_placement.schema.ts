@@ -44,5 +44,5 @@ export const patchBodySchema = z.object({
 export type PatchBody = z.infer<typeof patchBodySchema>;
 
 export const batchIdsBodySchema = z.object({
-  ids: z.array(numberSchema),
+  ids: z.array(numberSchema).min(1),
 });

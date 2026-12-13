@@ -58,6 +58,19 @@ export const loginBodySchema = z.object({
   password: z.string().min(6).max(128).trim(),
 });
 
+export const demoBodySchema = z.object({
+  lang: z.enum(['de', 'en']),
+  /** Base64 payload of the ALTCHA widget. */
+  altcha: z.string().max(4096),
+});
+export type DemoBody = z.infer<typeof demoBodySchema>;
+
+/** ALTCHA challenge, see `createChallenge` of altcha-lib. */
+export const demoChallengeResponseSchema = z.looseObject({
+  parameters: z.looseObject({ algorithm: z.string() }),
+  signature: z.string().optional(),
+});
+
 export const confirmBodySchema = z.object({
   confirm: z.string().min(100).max(128),
 });
@@ -101,6 +114,8 @@ const authenticatedUserResponseSchema = z.looseObject({
   acdate: z.boolean().optional(),
   newsletter: z.boolean().optional(),
   company: z.array(companyResponseSchema),
+  /** The session is a read-only demo session. */
+  demo: z.boolean(),
 });
 
 export const registerResponseSchema = z.object({
