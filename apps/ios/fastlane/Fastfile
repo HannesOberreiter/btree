@@ -33,7 +33,9 @@ platform :ios do
       skip_binary_upload: true,
       skip_screenshots: true,
       force: true,
-      submit_for_review: false
+      submit_for_review: false,
+      # precheck cannot check in-app purchases with an API key; the app has none.
+      precheck_include_in_app_purchases: false
     )
   end
 
@@ -48,7 +50,9 @@ platform :ios do
       skip_metadata: true,
       overwrite_screenshots: true,
       force: true,
-      submit_for_review: false
+      submit_for_review: false,
+      # precheck cannot check in-app purchases with an API key; the app has none.
+      precheck_include_in_app_purchases: false
     )
   end
 
@@ -69,7 +73,9 @@ platform :ios do
       app_version: app_version,
       skip_screenshots: true,
       force: true,
-      submit_for_review: false
+      submit_for_review: false,
+      # precheck cannot check in-app purchases with an API key; the app has none.
+      precheck_include_in_app_purchases: false
     )
   end
 end
