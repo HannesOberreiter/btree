@@ -3,5 +3,5 @@
   "apps/web": "7.17.0",
   "integrations/agent-plugin": "1.0.1",
   "apps/ios": "2.3.1",
-  "apps/android": "6.0.3"
+  "apps/android": "6.0.4"
 }
