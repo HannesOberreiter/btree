@@ -11,7 +11,7 @@ test.describe('user - Calendar', () => {
 
   test('fullcalendar', async ({ page, dataCy }) => {
     const calendar = page.locator('.calendar-container');
-    await expect(calendar.getByRole('grid')).toBeAttached();
+    await expect(calendar.getByRole('table')).toBeAttached();
 
     const btnToday = dataCy('calendar-btn-today');
     const btnNext = dataCy('calendar-btn-next');
@@ -26,7 +26,7 @@ test.describe('user - Calendar', () => {
       const date = new Date();
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     });
-    const element = calendar.locator(`[role="gridcell"][data-date="${today}"]`);
+    const element = calendar.locator(`[role="cell"][data-date="${today}"]`);
     await element.scrollIntoViewIfNeeded();
     const box = await element.boundingBox();
     if (!box) {
@@ -73,7 +73,7 @@ test.describe('user - Calendar', () => {
     await expect(monthTab).toHaveAttribute('aria-selected', 'true');
 
     await calendar
-      .locator(`[role="gridcell"][data-date="${today}"]`)
+      .locator(`[role="cell"][data-date="${today}"]`)
       .getByRole('button', { name: todo, exact: true })
       .click();
     await expect(dataCy('dialog-event')).toBeAttached();
