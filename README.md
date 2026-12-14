@@ -5,7 +5,7 @@
 
 The b.tree application is for managing your honey bee colonies in a modern way. More infos at <https://www.btree.at>.
 
-This repository contains the b.tree server, the b.tree web app, and the iOS app:
+This repository contains the b.tree server, the b.tree web app, the iOS app, and the Android app:
 
 - [`apps/server`](apps/server) - Backend API, written in TypeScript with Node.js, Fastify, Kysely, and Knex migration tooling.
   - Live: <https://api.btree.at>
@@ -16,6 +16,8 @@ This repository contains the b.tree server, the b.tree web app, and the iOS app:
   - Beta: <https://beta.btree.at>
 - [`apps/ios`](apps/ios) - iOS app for the App Store, a WKWebView wrapper around the web app, written in Swift.
   - App Store: <https://apps.apple.com/app/id1115267587>
+- [`apps/android`](apps/android) - Android app for the Play Store, a Trusted Web Activity around the web app.
+  - Play Store: <https://play.google.com/store/apps/details?id=com.bnative>
 
 Related repositories:
 

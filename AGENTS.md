@@ -5,6 +5,7 @@ Monorepo of the b.tree beekeeping app. `apps/server` and `apps/web` are separate
 - `apps/server`: the API server. Read `apps/server/AGENTS.md` before you change it.
 - `apps/web`: the web app (PWA). Read `apps/web/AGENTS.md` before you change it.
 - `apps/ios`: the iOS App Store wrapper around the web app. Read `apps/ios/AGENTS.md` before you change it.
+- `apps/android`: the Android Play Store wrapper (TWA) around the web app. Read `apps/android/AGENTS.md` before you change it.
 - `integrations/agent-plugin`: the agent skill and plugin that ClawHub publishes, and the source of the skill template in the web app. Read its `AGENTS.md` before you change it.
 
 ## Branches and PRs
