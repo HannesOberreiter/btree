@@ -1,5 +1,176 @@
 # Changelog
 
+## [7.19.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.18.0...btree-server-v7.19.0) (2026-12-13)
+
+
+### Features
+
+* add a read-only demo session with a demo page ([#427](https://github.com/HannesOberreiter/btree/issues/427)) ([01a10fa](https://github.com/HannesOberreiter/btree/commit/01a10faab226e6021141e979f4e5dfb89c54553d))
+* add demo rearings and show WizBee disabled for read-only members ([#416](https://github.com/HannesOberreiter/btree/issues/416)) ([812d042](https://github.com/HannesOberreiter/btree/commit/812d04263015fed9040f589705897a816da0b3f2))
+* **server:** add generated demo companies with a yearly rebuild ([#414](https://github.com/HannesOberreiter/btree/issues/414)) ([fae4069](https://github.com/HannesOberreiter/btree/commit/fae4069afb4d8b8849dc0c82a2f912c4353343af))
+
+
+### Bug Fixes
+
+* reject empty id arrays in batch routes with 400 ([#428](https://github.com/HannesOberreiter/btree/issues/428)) ([27b9877](https://github.com/HannesOberreiter/btree/commit/27b98775106d7dc02c987d730775d7a91effb812))
+* **server:** delete scales and scale readings with the company ([#417](https://github.com/HannesOberreiter/btree/issues/417)) ([010382e](https://github.com/HannesOberreiter/btree/commit/010382eaf0e978bf78dc9120cbdee81bcec53450))
+* **server:** round the weight in the weight warning mail ([#423](https://github.com/HannesOberreiter/btree/issues/423)) ([a095e3f](https://github.com/HannesOberreiter/btree/commit/a095e3f7c7cf9cd0f51394ce894895c844f5df48))
+
+
+### Miscellaneous
+
+* merge beta into main ([a2a7f2b](https://github.com/HannesOberreiter/btree/commit/a2a7f2bde769403e59f4cbd78d527e60a6790e6b))
+
+## [7.18.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.17.0...btree-server-v7.18.0) (2026-12-04)
+
+
+### Features
+
+* add breeding mode with ratings and harvest sections ([#398](https://github.com/HannesOberreiter/btree/issues/398)) ([374431e](https://github.com/HannesOberreiter/btree/commit/374431e2746c9f110175d43afc0742f22acd5b81))
+* limit WizBee, payments and member list for read-only members ([#408](https://github.com/HannesOberreiter/btree/issues/408)) ([8486c34](https://github.com/HannesOberreiter/btree/commit/8486c34458929be14cb26fb40b8978fec23d6edb))
+
+
+### Bug Fixes
+
+* **server:** delete the empty wax production with its lot and skip it on import ([#400](https://github.com/HannesOberreiter/btree/issues/400)) ([b055d55](https://github.com/HannesOberreiter/btree/commit/b055d556176d5c11eec8f6252838f0f1ed0b2d14))
+* **server:** hash passwords with argon2id ([#406](https://github.com/HannesOberreiter/btree/issues/406)) ([b99add8](https://github.com/HannesOberreiter/btree/commit/b99add80e0734bb713ddaded029f6196f5295d96))
+* **server:** log expected 4xx errors at info without stack trace ([#391](https://github.com/HannesOberreiter/btree/issues/391)) ([25eb26a](https://github.com/HannesOberreiter/btree/commit/25eb26af6682f34c9dd02101848e4fc2df3756d4))
+* **server:** log observation provider failures with url, cause and stack ([#392](https://github.com/HannesOberreiter/btree/issues/392)) ([3973cc9](https://github.com/HannesOberreiter/btree/commit/3973cc975d1df466af50afba8681172221364ecb))
+* **server:** log tool calls with unknown tool names ([#393](https://github.com/HannesOberreiter/btree/issues/393)) ([2c1b7f2](https://github.com/HannesOberreiter/btree/commit/2c1b7f217678a21e98b4500e71262ee393d5dfde))
+* **server:** return 404 when a query finds no row ([#407](https://github.com/HannesOberreiter/btree/issues/407)) ([6ca992c](https://github.com/HannesOberreiter/btree/commit/6ca992c1ccdf3410b7ed2d402dcb6678b8a6ab37))
+* show queens without hive only in the virgin table ([#396](https://github.com/HannesOberreiter/btree/issues/396)) ([5407360](https://github.com/HannesOberreiter/btree/commit/540736042c0c9526b947fd4376d21b44df99c3c4))
+
+
+### Miscellaneous
+
+* drop queens.hive_id and move_date ([#395](https://github.com/HannesOberreiter/btree/issues/395)) ([4409ea7](https://github.com/HannesOberreiter/btree/commit/4409ea72ba3981ab4b42872d6ca9d1d7c7ce0821))
+
+## [7.17.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.16.1...btree-server-v7.17.0) (2026-11-23)
+
+
+### Features
+
+* **server:** add queen placement history table ([#384](https://github.com/HannesOberreiter/btree/issues/384)) ([4bb17f9](https://github.com/HannesOberreiter/btree/commit/4bb17f9e35c3f43e3930f5fa2cd7e215b2c6281d))
+* **web:** show and edit the queen placement history ([#386](https://github.com/HannesOberreiter/btree/issues/386)) ([8173145](https://github.com/HannesOberreiter/btree/commit/8173145e40b6e5ee3c40a5e2ff54ec24c2d1457f))
+
+
+### Bug Fixes
+
+* explain why a company cannot be deleted or left ([#381](https://github.com/HannesOberreiter/btree/issues/381)) ([cfb6f69](https://github.com/HannesOberreiter/btree/commit/cfb6f695f3dc07aa253e996b3dbb73d4a3205c0a))
+* keep the queen modus date in sync with a placement edit ([#388](https://github.com/HannesOberreiter/btree/issues/388)) ([7fc8675](https://github.com/HannesOberreiter/btree/commit/7fc8675fbe8f799fafde0f68b60b3a2aa28d04c6))
+* parse database times as UTC and keep the paid day valid ([#382](https://github.com/HannesOberreiter/btree/issues/382)) ([4cc2545](https://github.com/HannesOberreiter/btree/commit/4cc2545014ffb1ebc3c8e71aae9f9e50ebb17951))
+* **server:** allow recipe mode per_hive only for checkup types ([#379](https://github.com/HannesOberreiter/btree/issues/379)) ([ec9edb4](https://github.com/HannesOberreiter/btree/commit/ec9edb4c723ee65802471fc94b17f06566598562))
+
+## [7.16.1](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.16.0...btree-server-v7.16.1) (2026-11-20)
+
+
+### Bug Fixes
+
+* **server:** keep rating statistics when one rating column is NULL ([#370](https://github.com/HannesOberreiter/btree/issues/370)) ([c9febaf](https://github.com/HannesOberreiter/btree/commit/c9febaff12b4286139c484484ebce09e6a58307d))
+* **server:** keep the active company when deleting a non-active one ([#366](https://github.com/HannesOberreiter/btree/issues/366)) ([5146d38](https://github.com/HannesOberreiter/btree/commit/5146d38a6c3e7fe85b05f7aaf9a13e1c28ef3d5d))
+* **server:** let fetchTasks last-action queries look back past 2 months ([#367](https://github.com/HannesOberreiter/btree/issues/367)) ([deb7577](https://github.com/HannesOberreiter/btree/commit/deb757720f3e499ed8c217b68201a7d5ba3453a3))
+* **server:** return the rearing date as a UTC ISO instant ([#372](https://github.com/HannesOberreiter/btree/issues/372)) ([c586fc5](https://github.com/HannesOberreiter/btree/commit/c586fc5fed4fe804f5c70289106a6d372922f8f3))
+* **server:** show company and login e-mail on the MCP consent page ([#374](https://github.com/HannesOberreiter/btree/issues/374)) ([6358783](https://github.com/HannesOberreiter/btree/commit/63587832e7744d145d011aaa98ff4face9605648))
+* **server:** style and localize the MCP consent page ([#369](https://github.com/HannesOberreiter/btree/issues/369)) ([ced9d35](https://github.com/HannesOberreiter/btree/commit/ced9d35640d57532023d672ebacc04e1c14c307b))
+
+## [7.16.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.15.0...btree-server-v7.16.0) (2026-11-19)
+
+
+### Features
+
+* show the DevEUI of the scale in the scale data table ([#361](https://github.com/HannesOberreiter/btree/issues/361)) ([a27cfdc](https://github.com/HannesOberreiter/btree/commit/a27cfdcd14bf37edd24bf9604dde881862290544))
+
+
+### Bug Fixes
+
+* **server:** switch the company API on and off again ([#362](https://github.com/HannesOberreiter/btree/issues/362)) ([9fc4b3a](https://github.com/HannesOberreiter/btree/commit/9fc4b3ab710eacd374a78c9dc6a953fb2ee7d061))
+* store a missing scale value as null and not as 0 ([#363](https://github.com/HannesOberreiter/btree/issues/363)) ([8c93149](https://github.com/HannesOberreiter/btree/commit/8c93149498fa984385635c7e058cfd7a87830cd7))
+
+## [7.15.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.14.0...btree-server-v7.15.0) (2026-11-18)
+
+
+### Features
+
+* add TTN webhook for LoRaWAN scales ([#358](https://github.com/HannesOberreiter/btree/issues/358)) ([60cdef3](https://github.com/HannesOberreiter/btree/commit/60cdef321d7b49a19145bd286da5f899ea4a9c72))
+
+
+### Bug Fixes
+
+* **server:** exec node so it receives SIGTERM ([#356](https://github.com/HannesOberreiter/btree/issues/356)) ([0bd5c6c](https://github.com/HannesOberreiter/btree/commit/0bd5c6c2937852ed90832c6ae7424a1a6bd83556))
+
+## [7.14.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.13.1...btree-server-v7.14.0) (2026-11-18)
+
+
+### Features
+
+* **server:** add titles to MCP tools ([#344](https://github.com/HannesOberreiter/btree/issues/344)) ([dcfe945](https://github.com/HannesOberreiter/btree/commit/dcfe94561117c60163946bb11e68c36653a351c6))
+
+
+### Bug Fixes
+
+* **deps:** apply patch updates and pin deploy actions ([#346](https://github.com/HannesOberreiter/btree/issues/346)) ([5f47f49](https://github.com/HannesOberreiter/btree/commit/5f47f49402cf26c1a4751d546f379fd169b940b5))
+* **server:** match CORS origins exactly ([#341](https://github.com/HannesOberreiter/btree/issues/341)) ([efde0a8](https://github.com/HannesOberreiter/btree/commit/efde0a89555802c859f5077080dd35539f45e0d8))
+* **server:** match external CORS routes by path ([#342](https://github.com/HannesOberreiter/btree/issues/342)) ([ade0b99](https://github.com/HannesOberreiter/btree/commit/ade0b9991b21a110c373e9c059c43045b5557f96))
+
+## [7.13.1](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.13.0...btree-server-v7.13.1) (2026-11-11)
+
+
+### Bug Fixes
+
+* require a birth date on queens ([#329](https://github.com/HannesOberreiter/btree/issues/329)) ([9d4a411](https://github.com/HannesOberreiter/btree/commit/9d4a411b2cf162d9ff1ebcd39dbb0b865e75fc80))
+* require dates on tasks, todos and movements ([#331](https://github.com/HannesOberreiter/btree/issues/331)) ([8623df8](https://github.com/HannesOberreiter/btree/commit/8623df809f5de5ff035146b1e7082df4edaa1268))
+* **server:** keep a new queen active outside UTC ([#333](https://github.com/HannesOberreiter/btree/issues/333)) ([699ee0b](https://github.com/HannesOberreiter/btree/commit/699ee0bc3a3bf1298b256413fba68128052dd6ea))
+* **server:** make queen and charge dates NOT NULL ([#330](https://github.com/HannesOberreiter/btree/issues/330)) ([293a186](https://github.com/HannesOberreiter/btree/commit/293a1866905df7e5957dafc3b9235bf663818314))
+* **server:** return apiary fields only for apiary groups ([#328](https://github.com/HannesOberreiter/btree/issues/328)) ([e1ba26a](https://github.com/HannesOberreiter/btree/commit/e1ba26a4dd47076b3c773ae60da4edb067e97e1f))
+
+## [7.13.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.12.3...btree-server-v7.13.0) (2026-11-10)
+
+
+### Features
+
+* **server:** add listCompanyUsers agent tool ([#317](https://github.com/HannesOberreiter/btree/issues/317)) ([fd2ce9b](https://github.com/HannesOberreiter/btree/commit/fd2ce9b00b29d5333d0acf9e81491413859c37bb))
+* **server:** page agent fetchTasks results and add compact formats ([#318](https://github.com/HannesOberreiter/btree/issues/318)) ([2e3d91f](https://github.com/HannesOberreiter/btree/commit/2e3d91f1c18fe396136ab6d913de10cdad62dc4c))
+* **server:** page movement, queen and apiary tools ([#322](https://github.com/HannesOberreiter/btree/issues/322)) ([789f280](https://github.com/HannesOberreiter/btree/commit/789f280a0bfe13b9ff6f6f2e050fc5b247bea6dd))
+* **server:** page warehouse tools ([#321](https://github.com/HannesOberreiter/btree/issues/321)) ([ff10ff2](https://github.com/HannesOberreiter/btree/commit/ff10ff2e8e6d3bc0dc3ed4678312d84349b53f45))
+
+
+### Bug Fixes
+
+* require a date on charges ([#320](https://github.com/HannesOberreiter/btree/issues/320)) ([1473099](https://github.com/HannesOberreiter/btree/commit/1473099633dad29eda5ae31d46b052d90a44076a))
+* **server:** expose findHives to agents and fix includeDeleted ([#319](https://github.com/HannesOberreiter/btree/issues/319)) ([4516b9c](https://github.com/HannesOberreiter/btree/commit/4516b9ccea5d1f7747815dc364d069c8b581a2d5))
+
+
+### Performance
+
+* **server:** index task lists by company and date ([#316](https://github.com/HannesOberreiter/btree/issues/316)) ([fd3bc99](https://github.com/HannesOberreiter/btree/commit/fd3bc992553528cf92f2b0f0b142a9fae3892b6b))
+
+## [7.12.3](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.12.2...btree-server-v7.12.3) (2026-11-09)
+
+
+### Bug Fixes
+
+* address German users with du and fix German spelling in app and mails ([#300](https://github.com/HannesOberreiter/btree/issues/300)) ([ee8cb04](https://github.com/HannesOberreiter/btree/commit/ee8cb0490cca24396d5a7d88fb6263a0079ef07f))
+* address Italian users with tu and fix wrong Italian texts ([#303](https://github.com/HannesOberreiter/btree/issues/303)) ([13453cf](https://github.com/HannesOberreiter/btree/commit/13453cf9e66dd7183c1857a7bf60ea7954a617d1))
+* **deps:** apply security patch updates ([#308](https://github.com/HannesOberreiter/btree/issues/308)) ([1f8f31f](https://github.com/HannesOberreiter/btree/commit/1f8f31f2418ee223109461ebcccba15e688366e6))
+* fix English spelling in app and mails ([#301](https://github.com/HannesOberreiter/btree/issues/301)) ([b8e8a4f](https://github.com/HannesOberreiter/btree/commit/b8e8a4fa9d524704f2ad15ae7c78785f1362f7d9))
+* fix wrong French texts in app and mails ([#302](https://github.com/HannesOberreiter/btree/issues/302)) ([75a7895](https://github.com/HannesOberreiter/btree/commit/75a7895668a4da66806a52fca5d23944e3c55511))
+* **map:** limit recent pest observations to one month ([#304](https://github.com/HannesOberreiter/btree/issues/304)) ([4b80c49](https://github.com/HannesOberreiter/btree/commit/4b80c499ac6bf5c69a2684113f30dd360bd56149))
+* **server:** correct ownership checks, hive defaults, varroa average and movement delete ([#298](https://github.com/HannesOberreiter/btree/issues/298)) ([7218619](https://github.com/HannesOberreiter/btree/commit/7218619844354391d918bc427c9f6806089f7411))
+
+## [7.12.2](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.12.1...btree-server-v7.12.2) (2026-11-06)
+
+
+### Bug Fixes
+
+* **server:** accept only PayPal order IDs in the capture route ([#290](https://github.com/HannesOberreiter/btree/issues/290)) ([48eae84](https://github.com/HannesOberreiter/btree/commit/48eae84e0d7b1bb9587657be0e92a3bbf57dc7b2))
+
+## [7.12.1](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.12.0...btree-server-v7.12.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* **wizbee:** keep documentation results below the size limit ([#278](https://github.com/HannesOberreiter/btree/issues/278)) ([22b208c](https://github.com/HannesOberreiter/btree/commit/22b208c16146f60bdcf151801a1b44a5f6be2bcc))
+
 ## [7.12.0](https://github.com/HannesOberreiter/btree_server/compare/btree-server-v7.11.0...btree-server-v7.12.0) (2026-11-06)
 
 
