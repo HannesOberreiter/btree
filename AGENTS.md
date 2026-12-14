@@ -5,6 +5,7 @@ Monorepo of the b.tree beekeeping app. `apps/server` and `apps/web` are separate
 - `apps/server`: the API server. Read `apps/server/AGENTS.md` before you change it.
 - `apps/web`: the web app (PWA). Read `apps/web/AGENTS.md` before you change it.
 - `apps/ios`: the iOS App Store wrapper around the web app. Read `apps/ios/AGENTS.md` before you change it.
+- `apps/android`: the Android Play Store wrapper (TWA) around the web app. Read `apps/android/AGENTS.md` before you change it.
 - `integrations/agent-plugin`: the agent skill and plugin that ClawHub publishes, and the source of the skill template in the web app. Read its `AGENTS.md` before you change it.
 
 ## Branches and PRs
@@ -14,6 +15,7 @@ Monorepo of the b.tree beekeeping app. `apps/server` and `apps/web` are separate
 - Start every PR description with the `## User impact` section of `.github/pull_request_template.md`: one or two plain sentences on what a beekeeper notices and where in the app, or `None.` The btree.at news generator in btree_sites reads this section.
 - release-please assigns a commit to an app by its changed paths. `feat`, `fix`, `perf`, `chore`, `refactor` and `style` start a release of that app; `build`, `ci`, `docs` and `test` do not.
 - `main` gets only PRs from `beta` (merge commit) and the release-please PR. The CI job `pull-protection` enforces this.
+- release-please commits only to `main`, and squash merges do not bring these commits to `beta`. A PR that changes `.release-please-manifest.json` on `beta`, for example to add a component, therefore causes a merge conflict in the next PR from `beta` to `main`. Before such a PR, or when the conflict occurs, merge `main` into `beta`: branch from `beta`, run `git merge origin/main`, keep the manifest of `beta` (versions of `main` plus the new entries), and open a PR `build: sync beta with main`. Merge it with "Create a merge commit" (admin bypass); a squash merge does not fix the conflict.
 - A merge to `beta` deploys beta.btree.at and the `beta` server image. A release on `main` deploys production.
 
 ## CI

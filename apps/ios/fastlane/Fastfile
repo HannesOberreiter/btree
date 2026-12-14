@@ -33,7 +33,9 @@ platform :ios do
       skip_binary_upload: true,
       skip_screenshots: true,
       force: true,
-      submit_for_review: false
+      submit_for_review: false,
+      # precheck cannot check in-app purchases with an API key; the app has none.
+      precheck_include_in_app_purchases: false
     )
   end
 
@@ -48,7 +50,9 @@ platform :ios do
       skip_metadata: true,
       overwrite_screenshots: true,
       force: true,
-      submit_for_review: false
+      submit_for_review: false,
+      # precheck cannot check in-app purchases with an API key; the app has none.
+      precheck_include_in_app_purchases: false
     )
   end
 
@@ -58,18 +62,19 @@ platform :ios do
       project: "btree.xcodeproj",
       scheme: "btree",
       configuration: "Release",
-      export_method: "app-store",
+      export_method: "app-store-connect",
       output_directory: "fastlane/build",
-      xcargs: "-allowProvisioningUpdates " \
-              "-authenticationKeyPath #{API_KEY_PATH} " \
-              "-authenticationKeyID #{API_KEY_ID} " \
-              "-authenticationKeyIssuerID #{API_ISSUER_ID}"
+      # Signing uses the Apple ID in Xcode > Settings > Accounts, not the API
+      # key: the role App Manager has no access to cloud-managed certificates.
+      xcargs: "-allowProvisioningUpdates"
     )
     deliver(
       app_version: app_version,
       skip_screenshots: true,
       force: true,
-      submit_for_review: false
+      submit_for_review: false,
+      # precheck cannot check in-app purchases with an API key; the app has none.
+      precheck_include_in_app_purchases: false
     )
   end
 end

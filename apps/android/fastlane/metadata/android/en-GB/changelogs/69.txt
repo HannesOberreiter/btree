@@ -1,0 +1,1 @@
+Upgraded Android Target SDK to 36

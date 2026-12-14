@@ -67,6 +67,8 @@ Dependencies/
 # https://docs.fastlane.tools/best-practices/source-control/#source-control
 
 fastlane/report.xml
+# fastlane writes the README on every run; apps/ios/AGENTS.md describes the lanes.
+fastlane/README.md
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output

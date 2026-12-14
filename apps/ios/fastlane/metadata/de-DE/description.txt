@@ -1,4 +1,4 @@
-b.tree ist die digitale Stockkarte und Imkerei-Software für Imkerinnen und Imker. Verwalte Bienenstände, Völker, Kontrollen, Behandlungen, Fütterungen, Ernten, Königinnen und Aufgaben an einem Ort, von wenigen Völkern bis zur Erwerbsimkerei mit vielen Bienenständen. Imker nutzen b.tree seit 2014.
+b.tree ist Imkersoftware zur Imkereiverwaltung für Imkerinnen und Imker, mit digitaler Stockkarte. Verwalte Bienenstände, Völker, Kontrollen, Behandlungen, Fütterungen, Ernten, Königinnen und Aufgaben an einem Ort, von wenigen Völkern bis zur Erwerbsimkerei mit vielen Bienenständen. Imker nutzen b.tree seit 2014.
 
 EINE SEITE PRO VOLK
 Jedes Volk hat eine eigene Seite mit allen Aufgaben des Jahres, seinem Bienenstand und seiner aktuellen Königin. Öffne einen Eintrag, um seine Details und Notizen zu sehen.
