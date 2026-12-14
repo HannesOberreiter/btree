@@ -1,4 +1,4 @@
-b.tree is a digital hive record and beekeeping management app. Keep your apiaries, colonies, inspections, treatments, feedings, harvests, queens and tasks in one place, from a few hives to a professional operation with many apiaries. Beekeepers have used b.tree since 2014.
+b.tree is beekeeping management software with digital hive records. Keep your apiaries, colonies, inspections, treatments, feedings, harvests, queens and tasks in one place, from a few hives to a professional operation with many apiaries. Beekeepers have used b.tree since 2014.
 
 ONE PAGE PER HIVE
 Each hive has its own page with all tasks of the year, its apiary and its current queen. Open an entry to see its details and notes.
