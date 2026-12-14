@@ -66,7 +66,22 @@ const activeTab = ref('map');
           </div>
         </q-tab-panel>
         <q-tab-panel name="identification">
+          <!-- Chrome on Android cannot show a PDF in an iframe. Mobile
+          browsers open the PDF in a new tab with their own viewer. -->
+          <div v-if="$q.platform.is.mobile" class="row justify-center">
+            <q-btn
+              data-cy="pest-identification-open"
+              color="secondary"
+              icon="fas fa-file-pdf"
+              :label="$t('openPdf')"
+              :href="identifyDocument"
+              target="_blank"
+              rel="noopener"
+              no-caps
+            />
+          </div>
           <iframe
+            v-else
             data-cy="pest-identification-document"
             :src="identifyDocument"
             style="width: 100%; height: 800px"
