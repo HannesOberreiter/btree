@@ -1,4 +1,8 @@
+import { devices } from '@playwright/test';
 import { expect, test } from '../../support/user-helpers';
+
+// A describe group cannot change the browser type, so drop it.
+const { defaultBrowserType: _, ...pixel7 } = devices['Pixel 7'];
 
 test.describe('user - Pest map identification', () => {
   for (const [path, document] of [
@@ -32,4 +36,24 @@ test.describe('user - Pest map identification', () => {
       expect(cspViolations).toEqual([]);
     });
   }
+});
+
+test.describe('user - Pest map identification on mobile', () => {
+  // Chrome on Android cannot show a PDF in an iframe.
+  test.use(pixel7);
+
+  test('/map/vespa_velutina links to the identification PDF', async ({
+    page,
+    dataCy
+  }) => {
+    await page.route('**.tile.openstreetmap.org/**', route => route.abort());
+    await page.goto('/map/vespa_velutina');
+    await dataCy('tab-identification').click();
+
+    await expect(dataCy('pest-identification-open')).toHaveAttribute(
+      'href',
+      /\/documents\/vespa_velutina_[a-z]{2}\.pdf$/
+    );
+    await expect(dataCy('pest-identification-document')).toHaveCount(0);
+  });
 });
