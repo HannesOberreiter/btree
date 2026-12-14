@@ -1,0 +1,24 @@
+# Gradle and Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Signing: the upload key stays outside the repository.
+*.keystore
+*.jks
+*.aab
+*.apk
+
+# fastlane
+fastlane/.env
+fastlane/report.xml
+fastlane/README.md
+# take-appstore.mjs of btree_sites makes the screenshots and the feature graphic.
+fastlane/metadata/android/*/images/*
+!fastlane/metadata/android/*/images/icon.png

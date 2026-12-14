@@ -24,6 +24,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       deps: ${{ steps.filter.outputs.deps }}
       ios: ${{ steps.filter.outputs.ios }}
+      android: ${{ steps.filter.outputs.android }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -53,6 +54,10 @@ jobs:
             ios:
               - 'apps/ios/**'
               - '!apps/ios/CHANGELOG.md'
+              - '.github/workflows/ci.yml'
+            android:
+              - 'apps/android/**'
+              - '!apps/android/CHANGELOG.md'
               - '.github/workflows/ci.yml'
             deps:
               - 'apps/*/package.json'
@@ -169,6 +174,19 @@ jobs:
           -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO build
+
+  # The Ubuntu runner has JDK 17 and the Android SDK.
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the debug APK
+        run: ./gradlew --no-daemon assembleDebug
 
   # Rulesets cannot restrict the source branch of a PR. PRs to main must come
   # from beta or from the release-please branch of this repository.

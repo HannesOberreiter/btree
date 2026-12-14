@@ -1,0 +1,69 @@
+# Play Store lanes of the Android app. Run them from apps/android: fastlane <lane>.
+# The lanes read their settings from fastlane/.env (Git-ignored):
+#   PLAY_JSON_KEY_PATH        service account key of the Play Console (Appfile)
+#   UPLOAD_KEYSTORE_PATH      upload key, outside the repository
+#   UPLOAD_KEYCHAIN_SERVICE   optional, macOS keychain item with the password
+#                             of the upload key; without it the lane asks
+# Gradle needs JAVA_HOME, for example the JDK of Android Studio.
+default_platform(:android)
+
+# Password of the upload key from the keychain, else ask. A PKCS12 keystore
+# has one password for the store and the key.
+def upload_key_password
+  service = ENV["UPLOAD_KEYCHAIN_SERVICE"].to_s
+  unless service.empty?
+    password = IO.popen(["security", "find-generic-password", "-s", service, "-w"], err: File::NULL, &:read).strip
+    return password unless password.empty?
+  end
+  prompt(text: "Upload key password: ", secure_text: true)
+end
+
+platform :android do
+  desc "Upload the texts in fastlane/metadata to the store listing"
+  lane :metadata do
+    upload_to_play_store(
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Replace the screenshots and the feature graphic with fastlane/metadata/android/<locale>/images"
+  lane :screenshots do
+    if Dir.glob("metadata/android/*/images/phoneScreenshots/*.png").empty?
+      UI.user_error!("No screenshots in fastlane/metadata. Run take-appstore.mjs --android of btree_sites first.")
+    end
+    upload_to_play_store(
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true
+    )
+  end
+
+  desc "Build and sign the AAB, then upload it with the texts to the internal track"
+  lane :release do
+    # Play App Signing is on: this key is only the upload key.
+    password = upload_key_password
+    gradle(
+      task: "bundle",
+      build_type: "Release",
+      properties: {
+        "android.injected.signing.store.file" => File.expand_path(ENV.fetch("UPLOAD_KEYSTORE_PATH")),
+        "android.injected.signing.store.password" => password,
+        "android.injected.signing.key.alias" => "bnative",
+        "android.injected.signing.key.password" => password
+      },
+      print_command: false
+    )
+    upload_to_play_store(
+      track: "internal",
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      skip_upload_apk: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
