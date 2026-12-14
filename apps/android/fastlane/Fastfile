@@ -30,7 +30,7 @@ platform :android do
     )
   end
 
-  desc "Replace the screenshots and the feature graphic with fastlane/metadata/android/<locale>/images"
+  desc "Replace the screenshots, the feature graphic and the icon with fastlane/metadata/android/<locale>/images"
   lane :screenshots do
     if Dir.glob("metadata/android/*/images/phoneScreenshots/*.png").empty?
       UI.user_error!("No screenshots in fastlane/metadata. Run take-appstore.mjs --android of btree_sites first.")
