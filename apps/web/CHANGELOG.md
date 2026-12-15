@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.17.1](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.17.0...btree-client-v7.17.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update @fullcalendar/vue3 to 7.1.5 ([#442](https://github.com/HannesOberreiter/btree/issues/442)) ([42c1c83](https://github.com/HannesOberreiter/btree/commit/42c1c835c9d539ebfe9e6d904ff8c7602cb481a8))
+* **web:** open pest identification PDF in a new tab on mobile ([#441](https://github.com/HannesOberreiter/btree/issues/441)) ([862b566](https://github.com/HannesOberreiter/btree/commit/862b5669d6c2d8ae7c307b8361ca75082469810e))
+
 ## [7.17.0](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.16.0...btree-client-v7.17.0) (2026-12-13)
 
 
