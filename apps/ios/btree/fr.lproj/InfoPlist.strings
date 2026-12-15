@@ -1,0 +1,8 @@
+/* Camera permission prompt. */
+"NSCameraUsageDescription" = "b.tree utilise l'appareil photo pour scanner le code QR sur l'étiquette d'une ruche et ouvrir cette ruche. Si vous avez connecté Dropbox, vous pouvez aussi prendre une photo ou une vidéo, par exemple d'un cadre de couvain, et l'enregistrer dans votre Dropbox avec un contrôle.";
+
+/* Location permission prompt. */
+"NSLocationWhenInUseUsageDescription" = "b.tree utilise votre position quand vous touchez « Votre emplacement » sur une carte, par exemple la carte des ruchers, pour déplacer la carte vers votre position. La carte météo utilise aussi votre position et l'envoie à Meteoblue, par exemple pour afficher les prévisions de pluie près de votre rucher.";
+
+/* Microphone permission prompt. */
+"NSMicrophoneUsageDescription" = "b.tree utilise le microphone quand vous enregistrez un message vocal pour l'assistant WizBee, par exemple une question sur le traitement contre le varroa. b.tree envoie l'enregistrement à Mistral AI, qui le convertit en texte. Le microphone enregistre aussi le son quand vous filmez une vidéo à enregistrer dans votre Dropbox.";
