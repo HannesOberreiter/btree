@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.2](https://github.com/HannesOberreiter/btree/compare/btree-ios-v2.3.1...btree-ios-v2.3.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ios:** describe camera, location and microphone use in permission prompts ([#444](https://github.com/HannesOberreiter/btree/issues/444)) ([e5a741b](https://github.com/HannesOberreiter/btree/commit/e5a741b19e2ebbe676b331b3ddccad4b6a58a360))
+
 ## [2.3.1](https://github.com/HannesOberreiter/btree/compare/btree-ios-v2.3.0...btree-ios-v2.3.1) (2026-12-13)
 
 

@@ -1,7 +1,7 @@
 {
   "apps/server": "7.19.0",
-  "apps/web": "7.17.0",
+  "apps/web": "7.17.1",
   "integrations/agent-plugin": "1.0.1",
-  "apps/ios": "2.3.1",
+  "apps/ios": "2.3.2",
   "apps/android": "6.0.4"
 }
