@@ -45,11 +45,11 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Capture Video by user request</string>
+	<string>b.tree uses the camera to scan the QR code on a hive label and open that hive. If you connected Dropbox, you can also take a photo or video, for example of a brood frame, and save it to your Dropbox with a checkup.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Track current location by user request</string>
+	<string>b.tree uses your location when you tap &quot;Your location&quot; on a map, for example the apiary map, to move the map to your position. The weather map also uses your location and sends it to Meteoblue, for example to show the rain forecast near your apiary.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Capture Audio by user request</string>
+	<string>b.tree uses the microphone when you record a voice message for the WizBee assistant, for example a question about Varroa treatment. b.tree sends the recording to Mistral AI, which converts it to text. The microphone also records the sound when you take a video to save to your Dropbox.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
