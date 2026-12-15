@@ -54,6 +54,7 @@ for url in "$server_url/api/v1/openapi.json" "$web_url/"; do
   fi
 done
 
+mkdir -p "$log_dir"
 echo "Logs: $log_dir"
 
 echo "Start MariaDB and Redis"

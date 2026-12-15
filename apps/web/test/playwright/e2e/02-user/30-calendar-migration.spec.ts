@@ -197,7 +197,7 @@ async function expectGridFits(calendar: Locator) {
   await expect
     .poll(() =>
       calendar.evaluate(element => {
-        const grid = element.querySelector('[role="grid"]');
+        const grid = element.querySelector('[role="table"]');
         if (!grid) {
           return null;
         }
@@ -327,13 +327,13 @@ test('calendar navigates views, resizes, and follows dark mode', async ({
     await tab.click();
     await expect(tab).toHaveAttribute('aria-selected', 'true');
     if (name === monthsView) {
-      await expect(calendar.getByRole('grid')).toHaveCount(4);
+      await expect(calendar.getByRole('table')).toHaveCount(4);
       await expect(
         calendar.locator('.calendar-daygrid-header').first()
       ).toHaveCSS('background-color', 'rgb(218, 154, 37)');
     }
   }
-  const grid = calendar.getByRole('grid');
+  const grid = calendar.getByRole('table');
   const initialWidth = await grid.evaluate(
     element => element.getBoundingClientRect().width
   );
@@ -376,7 +376,7 @@ test('calendar source filters and date-click form still work', async ({
   await settings.locator('[data-cy="btn-close-dialog"]').click();
   await expect(settings).not.toBeAttached();
   await calendar
-    .locator('[role="gridcell"][data-date="2026-09-22"]')
+    .locator('[role="cell"][data-date="2026-09-22"]')
     .dblclick({ delay: 50 });
   await expect(page.locator('[data-cy="form-todo"]')).toBeVisible({
     timeout: 15000
@@ -426,7 +426,7 @@ test('calendar drag preserves grouped IDs and inclusive backend end dates', asyn
   await expect(event).toBeVisible();
   const eventBox = await event.boundingBox();
   const dayBox = await page
-    .locator('[role="gridcell"][data-date="2026-09-16"]')
+    .locator('[role="cell"][data-date="2026-09-16"]')
     .boundingBox();
   if (!eventBox || !dayBox) {
     throw new Error('Calendar event geometry is unavailable');
@@ -474,7 +474,7 @@ test('dragging a later rearing step moves its group without enabling resize', as
   expect(await hasResizeHandle(startEvent)).toBe(false);
   const eventBox = await event.boundingBox();
   const dayBox = await calendar
-    .locator('[role="gridcell"][data-date="2026-09-19"]')
+    .locator('[role="cell"][data-date="2026-09-19"]')
     .boundingBox();
   if (!eventBox || !dayBox) {
     throw new Error('Calendar event geometry is unavailable');
@@ -499,12 +499,12 @@ test('dragging a later rearing step moves its group without enabling resize', as
   await refetch;
   await expect(
     calendar
-      .locator('[role="gridcell"][data-date="2026-09-18"]')
+      .locator('[role="cell"][data-date="2026-09-18"]')
       .getByRole('button', { name: /Queen step/ })
   ).toBeVisible();
   await expect(
     calendar
-      .locator('[role="gridcell"][data-date="2026-09-20"]')
+      .locator('[role="cell"][data-date="2026-09-20"]')
       .getByRole('button', { name: /Queen follow-up/ })
   ).toBeVisible();
   expect(await hasResizeHandle(event)).toBe(false);
@@ -557,7 +557,7 @@ test('scale calendar keeps notifications and automatic resizing', async ({
   await page.getByText('Scale reading', { exact: false }).first().click();
   await expect(page.locator('[data-cy="notification"]')).toContainText('1.25');
   const calendar = page.locator('.calendar-container');
-  const grid = calendar.getByRole('grid');
+  const grid = calendar.getByRole('table');
   const initialWidth = await grid.evaluate(
     element => element.getBoundingClientRect().width
   );
