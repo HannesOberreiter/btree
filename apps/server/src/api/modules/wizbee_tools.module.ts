@@ -50,6 +50,7 @@ import {
   listHiveCountTotal,
   listTaskStatisticsSummary,
 } from '../modules/statistic.module.js';
+import { listTags } from '../modules/tag.module.js';
 import { deleteTasks, type TaskKeyset } from '../modules/task.module.js';
 import {
   summarizeTaskAmounts,
@@ -73,6 +74,7 @@ import {
   summarizeWaxLots,
   reverseWaxOperation,
 } from '../modules/wax.module.js';
+import { tagEntityTypeSchema } from '../schemas/tag.schema.js';
 import { getApiaryTemperatureSum, getApiaryWeather } from './weather.module.js';
 
 /** WizBee tool definitions shared by chat and HTTP adapters. */
@@ -105,6 +107,7 @@ const TOOL_MAX_RANK = {
   getHiveTasks: ROLES.read,
   listCompanyUsers: ROLES.read,
   fetchOptions: ROLES.read,
+  listTags: ROLES.read,
   fetchTasks: ROLES.read,
   createFeed: ROLES.user,
   patchFeed: ROLES.user,
@@ -1265,9 +1268,18 @@ function decodeApiaryCursor(cursor: string) {
   throw invalidCursor();
 }
 
-/** Task row with the nested objects replaced by flat id and name fields. */
+/**
+ * Task row with the nested objects replaced by flat id and name fields, and
+ * the tags as a comma-separated list of names.
+ */
 function compactTaskRow(row: Record<string, unknown>) {
-  return compactRow(row, COMPACT_TASK_FIELDS);
+  const compact = compactRow(row, COMPACT_TASK_FIELDS);
+  if (Array.isArray(row.tags)) {
+    compact.tags = (row.tags as { name: string }[])
+      .map((tag) => tag.name)
+      .join(', ');
+  }
+  return compact;
 }
 
 function csvCell(value: unknown) {
@@ -1471,6 +1483,29 @@ const fetchWaxLedgerToolSchema = z.object({
       'nextCursor of lots or operations from the previous page. Returns the next page of that list only. Send the same filters.',
     ),
 });
+const LIST_TAGS_DESCRIPTION =
+  'List the tags of the company. A tag applies to one or more record types (apiary, hive, queen, checkup, treatment, feed). Before you set tagIds on a record, call this with the record type and use only the IDs of matching tags. Never invent tag IDs; when no tag matches, write the fact in the note.';
+
+const listTagsInputSchema = z.object({
+  type: tagEntityTypeSchema
+    .optional()
+    .describe('Return only the tags that apply to this record type'),
+  activeOnly: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe('When true, only return active tags'),
+});
+
+/** `tagIds` input of the tools that write a tagged record. */
+const tagIdsToolSchema = z
+  .array(z.number())
+  .max(50)
+  .optional()
+  .describe(
+    'IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags.',
+  );
+
 const listQueensInputSchema = z.object({
   location: z
     .enum(['inHive', 'notInHive', 'noHive', 'all'])
@@ -1763,7 +1798,7 @@ export function createWizBeeTools(
      */
     findHives: tool({
       description:
-        'Find colonies / hives (Bienenvölker) by their user-visible name/number (e.g. "2402", "1608") or by the apiary name they are located in. Use this whenever the user refers to a specific colony / hive ("Volk X", "colony X", "hive X", "Stock X", "Bienenvolk X") so you can resolve the real hiveId and apiaryId. Returns matching colonies / hives with id, name, apiary_id and apiary name. Prefer this over listApiariesHives for colony / hive lookups.',
+        'Find colonies / hives (Bienenvölker) by their user-visible name/number (e.g. "2402", "1608") or by the apiary name they are located in. Use this whenever the user refers to a specific colony / hive ("Volk X", "colony X", "hive X", "Stock X", "Bienenvolk X") so you can resolve the real hiveId and apiaryId. Returns matching colonies / hives with id, name, apiary_id, apiary name and tags. Prefer this over listApiariesHives for colony / hive lookups.',
       inputSchema: findHivesInputSchema,
       execute: async (input) => {
         const raw = await listHives(
@@ -1790,6 +1825,7 @@ export function createWizBeeTools(
           deleted: h.deleted,
           apiary_id: h.hive_location?.apiary_id ?? null,
           apiary_name: h.hive_location?.apiary_name ?? null,
+          tags: (h.tags ?? []).map((tag) => ({ id: tag.id, name: tag.name })),
         }));
 
         return {
@@ -1810,16 +1846,16 @@ export function createWizBeeTools(
         longitude: z.number().min(-180).max(180).optional(),
         elevation: z.number().int().min(-500).max(9000).nullable().optional(),
         note: z.string().max(2000).optional(),
+        tagIds: tagIdsToolSchema,
         url: z.string().max(512).optional(),
         modus: z.boolean().optional(),
       }),
       execute: async (input) => {
-        const result = await createApiary(
-          db,
-          context.userId,
-          context.beeId,
-          input,
-        );
+        const { tagIds, ...fields } = input;
+        const result = await createApiary(db, context.userId, context.beeId, {
+          ...fields,
+          tag_ids: tagIds,
+        });
         return {
           success: true,
           message: `Created apiary ${result.name}`,
@@ -1839,17 +1875,18 @@ export function createWizBeeTools(
         longitude: z.number().min(-180).max(180).optional(),
         elevation: z.number().int().min(-500).max(9000).nullable().optional(),
         note: z.string().max(2000).optional(),
+        tagIds: tagIdsToolSchema,
         url: z.string().max(512).optional(),
         modus: z.boolean().optional(),
       }),
       execute: async (input) => {
-        const { id, ...data } = input;
+        const { id, tagIds, ...fields } = input;
         const updatedCount = await updateApiaries(
           db,
           context.userId,
           context.beeId,
           [id],
-          data,
+          { ...fields, tag_ids: tagIds },
         );
         return {
           success: true,
@@ -1871,6 +1908,7 @@ export function createWizBeeTools(
         groupHive: z.number().int().optional().default(0),
         position: z.number().int().optional().default(0),
         note: z.string().max(2000).optional(),
+        tagIds: tagIdsToolSchema,
         modus: z.boolean().optional(),
         modusDate: z.string().optional(),
         sourceId: z.number().int().optional(),
@@ -1884,11 +1922,13 @@ export function createWizBeeTools(
           modusDate,
           sourceId,
           typeId,
+          tagIds,
           ...fields
         } = input;
         const ids = await createHives(db, context.userId, context.beeId, {
           ...fields,
           apiary_id: apiaryId,
+          tag_ids: tagIds,
           date: initialMovementDate,
           grouphive: groupHive ?? 0,
           ...(modusDate !== undefined && { modus_date: modusDate }),
@@ -1913,16 +1953,25 @@ export function createWizBeeTools(
         groupHive: z.number().int().optional(),
         position: z.number().int().optional(),
         note: z.string().max(2000).optional(),
+        tagIds: tagIdsToolSchema,
         modus: z.boolean().optional(),
         modusDate: z.string().optional(),
         sourceId: z.number().int().optional(),
         typeId: z.number().int().optional(),
       }),
       execute: async (input) => {
-        const { hiveId, groupHive, modusDate, sourceId, typeId, ...fields } =
-          input;
+        const {
+          hiveId,
+          groupHive,
+          modusDate,
+          sourceId,
+          typeId,
+          tagIds,
+          ...fields
+        } = input;
         const data = {
           ...fields,
+          tag_ids: tagIds,
           ...(groupHive !== undefined && { grouphive: groupHive }),
           ...(modusDate !== undefined && { modus_date: modusDate }),
           ...(sourceId !== undefined && { source_id: sourceId }),
@@ -2166,7 +2215,7 @@ export function createWizBeeTools(
      */
     listQueens: tool({
       description:
-        'List queens with birth date (`date`), mark colour, race, mating, status, hive and apiary. Use this for questions about queen age or birth year instead of reading the year from queen names or calling getHiveDetail per hive. By default (`location: "inHive"`) it returns the current queen of each active colony / hive. Inactive queens are included: `active: false` means the queen is recorded as dead or lost since `inactiveDate`. If the current queen of a colony / hive is inactive, the colony has no living queen recorded (queenless); do not count it as having that queen. Filter by birth date range (`bornFrom`, `bornTo`), `apiaryId`, `hiveId`, `raceId`, `matingId` (IDs from fetchOptions) and `q`. Returns pages in birth date order; when hasMore is true, call again with cursor set to nextCursor and the same filters.',
+        'List queens with birth date (`date`), mark colour, race, mating, status, hive, apiary and tag names. Use this for questions about queen age or birth year instead of reading the year from queen names or calling getHiveDetail per hive. By default (`location: "inHive"`) it returns the current queen of each active colony / hive. Inactive queens are included: `active: false` means the queen is recorded as dead or lost since `inactiveDate`. If the current queen of a colony / hive is inactive, the colony has no living queen recorded (queenless); do not count it as having that queen. Filter by birth date range (`bornFrom`, `bornTo`), `apiaryId`, `hiveId`, `raceId`, `matingId` (IDs from fetchOptions) and `q`. Returns pages in birth date order; when hasMore is true, call again with cursor set to nextCursor and the same filters.',
       inputSchema: listQueensInputSchema,
       execute: async (input) => {
         const filters: Record<string, unknown>[] = [];
@@ -2238,6 +2287,8 @@ export function createWizBeeTools(
             hiveName: q.hive_location?.hive_name ?? null,
             apiaryId: q.hive_location?.apiary_id ?? null,
             apiaryName: q.hive_location?.apiary_name ?? null,
+            // Comma-separated tag names, as in fetchTasks.
+            tags: (q.tags ?? []).map((tag) => tag.name).join(', '),
           };
         });
         return {
@@ -2341,6 +2392,25 @@ export function createWizBeeTools(
         );
 
         return Object.fromEntries(results);
+      },
+    }),
+
+    listTags: tool({
+      description: LIST_TAGS_DESCRIPTION,
+      inputSchema: listTagsInputSchema,
+      execute: async (input) => {
+        const tags = await listTags(db, context.userId, {
+          type: input.type,
+          modus: input.activeOnly ? true : undefined,
+        });
+        return {
+          tags: tags.map((tag) => ({
+            id: tag.id,
+            name: tag.name,
+            types: tag.types,
+            active: tag.modus,
+          })),
+        };
       },
     }),
 
@@ -2463,16 +2533,18 @@ export function createWizBeeTools(
             'Feed quantity per hive. Each hive in hiveIds gets this amount.',
           ),
         note: z.string().max(2000).optional().describe('Optional notes'),
+        tagIds: tagIdsToolSchema,
         done: z.boolean().optional().describe('Whether the feed is completed'),
       }),
       execute: async (input) => {
-        const { hiveIds, typeId, ...rest } = input;
+        const { hiveIds, typeId, tagIds, ...rest } = input;
         const result = await createFeeds(
           db,
           { companyId: context.userId, beeId: context.beeId, isLlm: true },
           {
             ...rest,
             hive_ids: hiveIds,
+            tag_ids: tagIds,
             ...(typeId !== undefined && { type_id: typeId }),
             repeat: 0,
             interval: 0,
@@ -2514,10 +2586,11 @@ export function createWizBeeTools(
         typeId: z.number().optional().describe('New feed type ID'),
         amount: z.number().optional().describe('New feed quantity per hive'),
         note: z.string().max(2000).optional().describe('New notes'),
+        tagIds: tagIdsToolSchema,
         done: z.boolean().optional().describe('Mark as done or undone'),
       }),
       execute: async (input) => {
-        const { ids, typeId, ...fields } = input;
+        const { ids, typeId, tagIds, ...fields } = input;
         const updatedCount = await updateFeeds(
           db,
           { companyId: context.userId, beeId: context.beeId, isLlm: true },
@@ -2525,6 +2598,7 @@ export function createWizBeeTools(
             ids,
             data: {
               ...fields,
+              tag_ids: tagIds,
               ...(typeId !== undefined && { type_id: typeId }),
             },
           },
@@ -2746,19 +2820,21 @@ export function createWizBeeTools(
           .optional()
           .describe('Temperature during treatment'),
         note: z.string().max(2000).optional().describe('Optional notes'),
+        tagIds: tagIdsToolSchema,
         done: z
           .boolean()
           .optional()
           .describe('Whether the treatment is completed'),
       }),
       execute: async (input) => {
-        const { hiveIds, typeId, diseaseId, vetId, ...rest } = input;
+        const { hiveIds, typeId, diseaseId, vetId, tagIds, ...rest } = input;
         const result = await createTreatments(
           db,
           { companyId: context.userId, beeId: context.beeId, isLlm: true },
           {
             ...rest,
             hive_ids: hiveIds,
+            tag_ids: tagIds,
             ...(typeId !== undefined && { type_id: typeId }),
             ...(diseaseId !== undefined && { disease_id: diseaseId }),
             ...(vetId !== undefined && { vet_id: vetId }),
@@ -2807,10 +2883,11 @@ export function createWizBeeTools(
         wait: z.number().optional().describe('New waiting period in days'),
         temperature: z.number().optional().describe('New temperature'),
         note: z.string().max(2000).optional().describe('New notes'),
+        tagIds: tagIdsToolSchema,
         done: z.boolean().optional().describe('Mark as done or undone'),
       }),
       execute: async (input) => {
-        const { ids, typeId, diseaseId, vetId, ...fields } = input;
+        const { ids, typeId, diseaseId, vetId, tagIds, ...fields } = input;
         const updatedCount = await updateTreatments(
           db,
           { companyId: context.userId, beeId: context.beeId, isLlm: true },
@@ -2818,6 +2895,7 @@ export function createWizBeeTools(
             ids,
             data: {
               ...fields,
+              tag_ids: tagIds,
               ...(typeId !== undefined && { type_id: typeId }),
               ...(diseaseId !== undefined && { disease_id: diseaseId }),
               ...(vetId !== undefined && { vet_id: vetId }),
@@ -2886,6 +2964,7 @@ export function createWizBeeTools(
           .describe('End date in YYYY-MM-DD format'),
         typeId: z.number().optional().describe('Checkup type ID'),
         note: z.string().max(2000).optional().describe('Optional notes'),
+        tagIds: tagIdsToolSchema,
         done: z
           .boolean()
           .optional()
@@ -2928,6 +3007,7 @@ export function createWizBeeTools(
           calmComb,
           colonyStrength,
           springDevelopment,
+          tagIds,
           ...rest
         } = input;
         const result = await createCheckups(
@@ -2936,6 +3016,7 @@ export function createWizBeeTools(
           {
             ...rest,
             hive_ids: hiveIds,
+            tag_ids: tagIds,
             ...(typeId !== undefined && { type_id: typeId }),
             ...(cappedBrood !== undefined && { capped_brood: cappedBrood }),
             ...(calmComb !== undefined && { calm_comb: calmComb }),
@@ -2979,6 +3060,7 @@ export function createWizBeeTools(
           .describe('New end date in YYYY-MM-DD format'),
         typeId: z.number().optional().describe('New checkup type ID'),
         note: z.string().max(2000).optional().describe('New notes'),
+        tagIds: tagIdsToolSchema,
         done: z.boolean().optional().describe('Mark as done or undone'),
         queen: z.boolean().optional().describe('Queen present'),
         queencells: z.boolean().optional().describe('Queen cells present'),
@@ -3018,6 +3100,7 @@ export function createWizBeeTools(
           calmComb,
           colonyStrength,
           springDevelopment,
+          tagIds,
           ...fields
         } = input;
         const updatedCount = await updateCheckups(
@@ -3027,6 +3110,7 @@ export function createWizBeeTools(
             ids,
             data: {
               ...fields,
+              tag_ids: tagIds,
               ...(typeId !== undefined && { type_id: typeId }),
               ...(cappedBrood !== undefined && { capped_brood: cappedBrood }),
               ...(calmComb !== undefined && { calm_comb: calmComb }),
@@ -3904,6 +3988,7 @@ export const wizBeeToolDefinitions = [
       longitude: z.number().min(-180).max(180).optional(),
       elevation: z.number().int().min(-500).max(9000).nullable().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       url: z.string().max(512).optional(),
       modus: z.boolean().optional(),
     }),
@@ -3920,6 +4005,7 @@ export const wizBeeToolDefinitions = [
       longitude: z.number().min(-180).max(180).optional(),
       elevation: z.number().int().min(-500).max(9000).nullable().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       url: z.string().max(512).optional(),
       modus: z.boolean().optional(),
     }),
@@ -3936,6 +4022,7 @@ export const wizBeeToolDefinitions = [
       groupHive: z.number().int().optional().default(0),
       position: z.number().int().optional().default(0),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       modus: z.boolean().optional(),
       modusDate: z.string().optional(),
       sourceId: z.number().int().optional(),
@@ -3952,6 +4039,7 @@ export const wizBeeToolDefinitions = [
       groupHive: z.number().int().optional(),
       position: z.number().int().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       modus: z.boolean().optional(),
       modusDate: z.string().optional(),
       sourceId: z.number().int().optional(),
@@ -4047,6 +4135,12 @@ export const wizBeeToolDefinitions = [
     }),
   },
   {
+    name: 'listTags',
+    title: 'List tags',
+    description: LIST_TAGS_DESCRIPTION,
+    parameters: listTagsInputSchema,
+  },
+  {
     name: 'fetchTasks',
     title: 'Get task records',
     description:
@@ -4069,6 +4163,7 @@ export const wizBeeToolDefinitions = [
           'Feed quantity per hive. Each hive in hiveIds gets this amount.',
         ),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       done: z.boolean().optional(),
       repeat: z.number().min(0).max(10).optional(),
       interval: z.number().min(0).max(365).optional(),
@@ -4085,6 +4180,7 @@ export const wizBeeToolDefinitions = [
       typeId: z.number().optional(),
       amount: z.number().optional().describe('New feed quantity per hive'),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       done: z.boolean().optional(),
     }),
   },
@@ -4164,6 +4260,7 @@ export const wizBeeToolDefinitions = [
       wait: z.number().optional(),
       temperature: z.number().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       done: z.boolean().optional(),
       repeat: z.number().min(0).max(10).optional(),
       interval: z.number().min(0).max(365).optional(),
@@ -4184,6 +4281,7 @@ export const wizBeeToolDefinitions = [
       wait: z.number().optional(),
       temperature: z.number().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       done: z.boolean().optional(),
     }),
   },
@@ -4204,6 +4302,7 @@ export const wizBeeToolDefinitions = [
       enddate: z.string().optional(),
       typeId: z.number().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       done: z.boolean().optional(),
       repeat: z.number().min(0).max(10).optional(),
       interval: z.number().min(0).max(365).optional(),
@@ -4240,6 +4339,7 @@ export const wizBeeToolDefinitions = [
       enddate: z.string().optional(),
       typeId: z.number().optional(),
       note: z.string().max(2000).optional(),
+      tagIds: tagIdsToolSchema,
       done: z.boolean().optional(),
       queen: z.boolean().optional(),
       queencells: z.boolean().optional(),

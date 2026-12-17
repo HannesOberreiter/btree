@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { numberSchema } from '../utils/zod.util.js';
 import { actorResponseSchema, jsonDateSchema } from './common.schema.js';
+import { tagIdsInputSchema, tagSummarySchema } from './tag.schema.js';
 
 const nullableNumber = z.number().nullable().optional();
 const nullableString = z.string().nullable().optional();
@@ -33,6 +34,7 @@ export const queenResponseSchema = z.looseObject({
   race: z.looseObject({}).nullable().optional(),
   mating: z.looseObject({}).nullable().optional(),
   own_mother: z.looseObject({}).nullable().optional(),
+  tags: z.array(tagSummarySchema).optional(),
   creator: actorResponseSchema.optional(),
   editor: actorResponseSchema.optional(),
 });
@@ -66,6 +68,7 @@ const queenDataSchema = z.object({
   race_id: numberSchema.nullable().optional(),
   mating_id: numberSchema.nullable().optional(),
   mother_id: numberSchema.nullable().optional(),
+  tag_ids: tagIdsInputSchema,
 });
 
 export const postBodySchema = queenDataSchema.extend({

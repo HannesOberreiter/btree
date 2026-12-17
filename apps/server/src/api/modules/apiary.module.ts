@@ -12,6 +12,7 @@ import type {
 } from '../schemas/apiary.schema.js';
 import { actorProjection } from './actor_projection.module.js';
 import { limitApiary } from './premium.module.js';
+import { deleteTagLinks, setTagLinks, tagProjection } from './tag.module.js';
 
 interface HiveCountProjection {
   [key: string]: unknown;
@@ -58,6 +59,7 @@ function apiarySelections() {
     'apiaries.edit_id',
     'apiaries.created_at',
     'apiaries.updated_at',
+    tagProjection('apiary', 'apiaries.id'),
   ] as const;
 }
 
@@ -228,7 +230,7 @@ export async function getApiaryDetail(
   return { ...apiary, firstMovedate, sameLocation, hives };
 }
 
-/** Active hives with their current queen, ordered by position and name. */
+/** Active hives with their current queen and tags, ordered by position and name. */
 function selectApiaryHives(db: Database) {
   return db
     .selectFrom('hives_locations')
@@ -242,6 +244,7 @@ function selectApiaryHives(db: Database) {
       'queens_locations.queen_name',
       'queens_locations.queen_modus',
       'queens.mark_colour',
+      tagProjection('hive', 'hives.id'),
     ])
     .where('hives_locations.hive_deleted', '=', false)
     .where('hives_locations.hive_modus', '=', true)
@@ -326,10 +329,12 @@ export async function createApiary(
         user_id: companyId,
       })
       .executeTakeFirstOrThrow();
+    const id = Number(insert.insertId);
+    await setTagLinks(transaction, companyId, 'apiary', [id], body.tag_ids);
     return transaction
       .selectFrom('apiaries')
       .select(apiarySelections())
-      .where('id', '=', Number(insert.insertId))
+      .where('id', '=', id)
       .executeTakeFirstOrThrow();
   });
 }
@@ -354,6 +359,7 @@ export function updateApiaries(
       .where('id', 'in', ids)
       .where('user_id', '=', companyId)
       .executeTakeFirst();
+    await setTagLinks(transaction, companyId, 'apiary', ids, input.tag_ids);
     return Number(result.numUpdatedRows);
   });
 }
@@ -406,6 +412,7 @@ export function deleteApiaries(
         .where('user_id', '=', companyId)
         .where('id', 'in', hardIds)
         .execute();
+      await deleteTagLinks(transaction, 'apiary', hardIds);
     }
     if (softIds.length > 0) {
       await transaction

@@ -106,6 +106,7 @@ Before writes involving existing apiaries, hives, or movements: resolve real api
 Before creating records: call **fetchOptions** for account-specific typeId.
 - If type missing, ask user to clarify or suggest alternatives.
 - Example: "Feed with 3:2 sugar syrup." → fetchOptions, then exact typeId.
+- Tags: to tag an apiary, hive, feed, treatment or checkup, call **listTags** with the record type and use only returned IDs as tagIds.
 
 ### 3. Be Transparent Before Writes
 Before create/update/delete, state details and ask confirmation:

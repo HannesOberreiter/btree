@@ -6,6 +6,7 @@ import {
   compatibilityQuerySchema,
   jsonDateSchema,
 } from './common.schema.js';
+import { tagIdsInputSchema, tagSummarySchema } from './tag.schema.js';
 
 const nullableNumber = z.number().nullable().optional();
 const nullableString = z.string().nullable().optional();
@@ -115,6 +116,7 @@ export const hiveResponseSchema = z.looseObject({
   queen_location: queenLocationResponseSchema,
   hive_source: hiveOptionResponseSchema,
   hive_type: hiveOptionResponseSchema,
+  tags: z.array(tagSummarySchema).optional(),
   creator: actorResponseSchema.optional(),
   editor: actorResponseSchema.optional(),
 });
@@ -158,6 +160,7 @@ export const hiveSchema = z.object({
   deleted: z.boolean().optional(),
   source_id: numberSchema.optional(),
   type_id: numberSchema.optional(),
+  tag_ids: tagIdsInputSchema,
 });
 
 export const hivePatchBodySchema = z.object({

@@ -28,6 +28,8 @@ function findIdArrayRoutes(spec: any): IdArrayRoute[] {
         schema?.properties ?? {},
       )) {
         if (!/(^|_)ids$/.test(field) || property.type !== 'array') continue;
+        // An empty tag_ids removes all tags of the record.
+        if (field === 'tag_ids') continue;
         const route = `${method.toUpperCase()} ${path} ${field}`;
         if (OPTIONAL_ID_ARRAYS.has(route)) continue;
         routes.push({ method, path, field, minItems: property.minItems });

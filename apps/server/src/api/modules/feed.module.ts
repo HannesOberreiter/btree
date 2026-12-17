@@ -3,12 +3,13 @@ import { sql } from 'kysely';
 
 import type { DB } from '../../types/db.types.js';
 import type {
-  TaskCreateBody,
+  TaggedTaskCreateBody,
+  TaggedTaskPatchBody,
   TaskListQuery,
-  TaskPatchBody,
 } from '../schemas/task.schema.js';
 import { actorProjection } from './actor_projection.module.js';
 import { requireFeedTypeOwnership } from './ownership.module.js';
+import { hasTagCondition, setTagLinks, tagProjection } from './tag.module.js';
 import {
   hiveProjection,
   optionProjection,
@@ -47,7 +48,7 @@ function amountSelection() {
   return sql<number | null>`CAST(feeds.amount AS DOUBLE)`.as('amount');
 }
 
-function feedValues(data: TaskCreateBody | TaskPatchBody['data']) {
+function feedValues(data: TaggedTaskCreateBody | TaggedTaskPatchBody['data']) {
   return {
     ...(data.date && { date: new Date(data.date) }),
     ...(data.enddate && { enddate: new Date(data.enddate) }),
@@ -89,6 +90,8 @@ export async function listFeeds(
         .where('feeds.date', '<=', filter.to);
     } else if (filter.field === 'hive_id_array' && filter.values) {
       base = base.where('feeds.hive_id', 'in', filter.values);
+    } else if (filter.field === 'tag_id' && filter.value !== undefined) {
+      base = base.where(hasTagCondition('feed', 'feeds.id', filter.value));
     } else if (
       (filter.field === 'feeds.type_id' || filter.field === 'type_id') &&
       filter.value !== undefined
@@ -149,6 +152,7 @@ export async function listFeeds(
     ),
     actorProjection('creator'),
     actorProjection('editor'),
+    tagProjection('feed', 'feeds.id'),
   ]);
   if (keyset) {
     query = query.where(taskKeysetCondition('feeds.date', 'feeds.id', keyset));
@@ -173,7 +177,7 @@ export async function listFeeds(
 export function createFeeds(
   db: Kysely<DB>,
   actor: TaskActor,
-  body: TaskCreateBody,
+  body: TaggedTaskCreateBody,
 ) {
   return db.transaction().execute(async (transaction) => {
     await lockTaskStock(transaction, actor);
@@ -213,6 +217,7 @@ export function createFeeds(
         ids.push(Number(result.insertId));
       }
     }
+    await setTagLinks(transaction, actor.companyId, 'feed', ids, body.tag_ids);
     await syncTaskStock(transaction, 'feeds', actor, ids, body.charges);
     return ids;
   });
@@ -221,7 +226,7 @@ export function createFeeds(
 export function updateFeeds(
   db: Kysely<DB>,
   actor: TaskActor,
-  body: TaskPatchBody,
+  body: TaggedTaskPatchBody,
 ) {
   return updateWithTaskStock(
     db,
@@ -251,6 +256,13 @@ export function updateFeeds(
         .where('id', 'in', body.ids)
         .where('user_id', '=', actor.companyId)
         .executeTakeFirst();
+      await setTagLinks(
+        transaction,
+        actor.companyId,
+        'feed',
+        body.ids,
+        body.data.tag_ids,
+      );
       return Number(result.numUpdatedRows);
     },
   );
@@ -271,6 +283,7 @@ export async function getFeedsByIds(
       hiveProjection(),
       optionProjection('feed_types', 'type'),
     ])
+    .select(tagProjection('feed', 'feeds.id'))
     .where('feeds.id', 'in', ids)
     .where('feeds.user_id', '=', companyId)
     .execute();

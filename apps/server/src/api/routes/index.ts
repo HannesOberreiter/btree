@@ -35,6 +35,7 @@ import v1Scale from './v1/scale.route.js';
 import v1ScaleData from './v1/scale_data.route.js';
 import v1Service from './v1/service.route.js';
 import v1Statistic from './v1/statistic.route.js';
+import v1Tag from './v1/tag.route.js';
 import v1Todo from './v1/todo.route.js';
 import v1Treatment from './v1/treatment.route.js';
 import v1User from './v1/user.route.js';
@@ -85,6 +86,7 @@ async function coreRoutes(instance: FastifyInstance) {
   instance.register(v1Todo, { prefix: '/v1/todo' });
   instance.register(v1Treatment, { prefix: '/v1/treatment' });
   instance.register(v1Statistic, { prefix: '/v1/statistic' });
+  instance.register(v1Tag, { prefix: '/v1/tag' });
   instance.register(v1Public, { prefix: '/v1/public' });
   instance.register(v1Wax, { prefix: '/v1/wax' });
   instance.register(v1WizBee, { prefix: '/v1/wizbee' });

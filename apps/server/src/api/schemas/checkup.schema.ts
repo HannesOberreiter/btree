@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { numberSchema } from '../utils/zod.util.js';
 import { actorResponseSchema, jsonDateSchema } from './common.schema.js';
+import { tagIdsInputSchema, tagSummarySchema } from './tag.schema.js';
 import {
   taskChargeResponseSchema,
   taskStockLineSchema,
@@ -66,6 +67,7 @@ export const checkupResponseSchema = z.looseObject({
   creator: actorResponseSchema.optional(),
   editor: actorResponseSchema.optional(),
   charges: z.array(taskChargeResponseSchema).optional(),
+  tags: z.array(tagSummarySchema).optional(),
 });
 
 export const checkupPaginatedResponseSchema = z.object({
@@ -116,6 +118,7 @@ export const checkupDataSchema = z.object({
   deleted: z.boolean().optional(),
   type_id: numberSchema.nullable().optional(),
   charges: z.array(taskStockLineSchema).max(50).optional(),
+  tag_ids: tagIdsInputSchema,
 });
 
 export const checkupCreateSchema = checkupDataSchema.extend({
