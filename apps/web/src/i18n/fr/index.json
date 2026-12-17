@@ -854,7 +854,7 @@
   "symbol": "Symbole",
   "table": "Tableau | Tableaux",
   "tag": "Tag | Tags",
-  "tagNoOption": "Aucun tag pour le moment. Créez des tags sous Paramètres > Tags.",
+  "tagNoOption": "Aucun tag pour le moment. Les admins créent les tags sous Paramètres > Tags.",
   "tagTypesRemoved": "Les tags sont retirés de ces entrées : {types}",
   "task": "Tâche | Tâches",
   "temperature": "Température",

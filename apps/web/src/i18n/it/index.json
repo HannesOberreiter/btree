@@ -854,7 +854,7 @@
   "symbol": "Simbolo",
   "table": "Tabella | Tabelle",
   "tag": "Tag | Tag",
-  "tagNoOption": "Ancora nessun tag. Crea i tag in Impostazioni > Tag.",
+  "tagNoOption": "Ancora nessun tag. Gli admin creano i tag in Impostazioni > Tag.",
   "tagTypesRemoved": "I tag vengono rimossi da queste voci: {types}",
   "task": "Compito | Compiti",
   "temperature": "Temperatura",

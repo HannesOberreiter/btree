@@ -854,7 +854,7 @@
   "symbol": "Symbol",
   "table": "Tabelle | Tabellen",
   "tag": "Tag | Tags",
-  "tagNoOption": "Noch keine Tags. Lege Tags unter Einstellungen > Tags an.",
+  "tagNoOption": "Noch keine Tags. Admins legen Tags unter Einstellungen > Tags an.",
   "tagTypesRemoved": "Die Tags werden von diesen Einträgen entfernt: {types}",
   "task": "Aufgabe | Aufgaben",
   "temperature": "Temperatur",

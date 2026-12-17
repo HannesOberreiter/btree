@@ -854,7 +854,7 @@
   "symbol": "Symbol",
   "table": "Table | Tables",
   "tag": "Tag | Tags",
-  "tagNoOption": "No tags yet. Create tags under Settings > Tags.",
+  "tagNoOption": "No tags yet. Admins create tags under Settings > Tags.",
   "tagTypesRemoved": "The tags are removed from these records: {types}",
   "task": "Task | Tasks",
   "temperature": "Temperature",

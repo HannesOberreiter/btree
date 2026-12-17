@@ -78,6 +78,27 @@ describe('tags', () => {
     expect(res.statusCode).toEqual(409);
   });
 
+  it('409 - rejects a rename to an existing name and a rename of several tags', async () => {
+    const renamed = await agent.request('PATCH', '/api/v1/tag', {
+      ids: [apiaryTag.id],
+      data: { name: hiveTag.name },
+    });
+    expect(renamed.statusCode).toEqual(409);
+    const several = await agent.request('PATCH', '/api/v1/tag', {
+      ids: [hiveTag.id, apiaryTag.id],
+      data: { name: `Both ${suffix}` },
+    });
+    expect(several.statusCode).toEqual(409);
+  });
+
+  it('400 - rejects an update without data', async () => {
+    const res = await agent.request('PATCH', '/api/v1/tag', {
+      ids: [apiaryTag.id],
+      data: {},
+    });
+    expect(res.statusCode).toEqual(400);
+  });
+
   it('400 - rejects an unknown type and an empty type list', async () => {
     for (const types of [['harvest'], []]) {
       const res = await agent.request('POST', '/api/v1/tag', {
@@ -147,11 +168,34 @@ describe('tags', () => {
   });
 
   it('400 - rejects a tag of another company', async () => {
-    const res = await agent.request('PATCH', '/api/v1/hive', {
-      ids: [hiveIds[0]],
-      data: { tag_ids: [999_999_999] },
-    });
-    expect(res.statusCode).toEqual(400);
+    const otherCompany = await db
+      .insertInto('companies')
+      .values({ name: `Tags other ${suffix}` })
+      .executeTakeFirstOrThrow();
+    const otherCompanyId = Number(otherCompany.insertId);
+    const otherTag = await db
+      .insertInto('tags')
+      .values({
+        name: `Other company ${suffix}`,
+        types: JSON.stringify(['hive']),
+        user_id: otherCompanyId,
+      })
+      .executeTakeFirstOrThrow();
+    const otherTagId = Number(otherTag.insertId);
+    try {
+      const res = await agent.request('PATCH', '/api/v1/hive', {
+        ids: [hiveIds[0]],
+        data: { tag_ids: [otherTagId] },
+      });
+      expect(res.statusCode).toEqual(400);
+      expect(await hiveTagIds(hiveIds[0])).toEqual([hiveTag.id]);
+    } finally {
+      await db.deleteFrom('tags').where('id', '=', otherTagId).execute();
+      await db
+        .deleteFrom('companies')
+        .where('id', '=', otherCompanyId)
+        .execute();
+    }
   });
 
   it('creates an apiary with tags', async () => {
@@ -220,13 +264,21 @@ describe('tags', () => {
     expect(res.statusCode).toEqual(200);
     expect(res.body[0].tags.map((tag: Tag) => tag.id)).toEqual([hiveTag.id]);
 
+    const filtered = await agent.request('GET', '/api/v1/feed', undefined, {
+      filters: JSON.stringify([{ tag_id: hiveTag.id }]),
+    });
+    expect(filtered.statusCode).toEqual(200);
+    expect(
+      filtered.body.results.map((feed: { id: number }) => feed.id),
+    ).toEqual(created.ids);
+
     const rejected = (await executeWizBeeTool(
       db,
       'patchFeed',
       { ids: created.ids, tagIds: [apiaryTag.id] },
       context,
     )) as { error?: unknown };
-    expect(rejected.error).toBeDefined();
+    expect(rejected).toMatchObject({ error: { status: 400 } });
   });
 
   it('shows the tags of hives in the apiary detail and the WizBee hive tools', async () => {
@@ -343,6 +395,14 @@ describe('tags', () => {
     expect(listed.items.find((item) => item.queenId === queenId)?.tags).toEqual(
       queenTag.name,
     );
+
+    const filtered = await agent.request('GET', '/api/v1/queen', undefined, {
+      filters: JSON.stringify([{ tag_id: queenTag.id }]),
+    });
+    expect(filtered.statusCode).toEqual(200);
+    expect(
+      filtered.body.results.map((queen: { id: number }) => queen.id),
+    ).toEqual([queenId]);
 
     await agent.request('PATCH', '/api/v1/queen/batchDelete?hard=true', {
       ids: [queenId],

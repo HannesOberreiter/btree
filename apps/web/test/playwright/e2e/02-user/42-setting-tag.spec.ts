@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
+import { t } from '../../support/i18n';
 import { expect, test } from '../../support/user-helpers';
 
 const backendURL =
@@ -64,8 +65,8 @@ test.describe('user - Tags', () => {
     const row = page.locator('tbody > tr').filter({ hasText: name });
     await expect(row).toHaveCount(1);
     // A new tag applies to all record types.
-    await expect(row).toContainText('Hives');
-    await expect(row).toContainText('Checkups');
+    await expect(row).toContainText(t('hive', 2));
+    await expect(row).toContainText(t('checkup', 2));
 
     await tableEditRow('form-tag', name);
     await tableDeleteRow(name);
@@ -201,7 +202,7 @@ test.describe('user - Tags', () => {
   }) => {
     const tagsToggle = page
       .locator('.q-toggle')
-      .filter({ hasText: 'Tags field in the forms' });
+      .filter({ hasText: t('setting.hintGeneralTags') });
     const setTagsField = async (on: boolean) => {
       await page.goto('/setting/field');
       await expect(tagsToggle).toBeVisible();

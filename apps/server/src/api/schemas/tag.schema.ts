@@ -33,7 +33,9 @@ export const tagCreateBodySchema = tagValuesSchema.extend({
 
 export const tagPatchBodySchema = z.object({
   ids: z.array(numberSchema).min(1),
-  data: tagValuesSchema,
+  data: tagValuesSchema.refine((data) => Object.keys(data).length > 0, {
+    message: 'data needs at least one field',
+  }),
 });
 
 export const tagIdsBodySchema = z.object({
