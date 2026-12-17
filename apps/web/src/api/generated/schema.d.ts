@@ -15264,7 +15264,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Create one queen with name, birth date, mark colour, race, mating, mother, note, URL, status and tags. With hiveId, the queen moves into that colony / hive on moveDate. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first and tell the user which queen this replaces. */
+    /** @description Create one queen with name, birth date, mark colour, race, mating, mother, note, URL, status and tags. With hiveId, the queen moves into that colony / hive on moveDate. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first, tell the user which queen this replaces, and ask for confirmation first. */
     post: {
       parameters: {
         query?: never;
@@ -16825,7 +16825,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; active=true makes her alive again. hiveId moves the queen to another colony / hive on moveDate; send only one queenId with hiveId. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first and tell the user which queen this replaces. */
+    /** @description Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; ask the user for confirmation first. active=true makes her alive again. hiveId moves an active queen to another colony / hive on moveDate; send only one queenId with hiveId. For an inactive queen, hiveId corrects the colony / hive of her last placement instead. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first, tell the user which queen this replaces, and ask for confirmation first. */
     post: {
       parameters: {
         query?: never;

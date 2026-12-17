@@ -222,16 +222,46 @@ describe('WizBee createQueen and patchQueen', () => {
   });
 
   it('rejects a move into a colony / hive of another company', async () => {
-    const result = await executeWizBeeTool(
+    const company = await db
+      .insertInto('companies')
+      .values({ name: `Queen hive other ${suffix}` })
+      .executeTakeFirstOrThrow();
+    const otherCompanyId = Number(company.insertId);
+    const hive = await db
+      .insertInto('hives')
+      .values({ name: 'Foreign hive', user_id: otherCompanyId, modus: true })
+      .executeTakeFirstOrThrow();
+    const otherHiveId = Number(hive.insertId);
+    try {
+      const result = await executeWizBeeTool(
+        db,
+        'patchQueen',
+        { ids: [newQueenId], hiveId: otherHiveId },
+        context,
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: 'not_found', suggested_next_tool: 'findHives' },
+      });
+      expect((await getQueen(newQueenId)).hive_id).toBeNull();
+    } finally {
+      await db.deleteFrom('hives').where('id', '=', otherHiveId).execute();
+      await db
+        .deleteFrom('companies')
+        .where('id', '=', otherCompanyId)
+        .execute();
+    }
+  });
+
+  it('points to fetchOptions for an unknown race', async () => {
+    const result = (await executeWizBeeTool(
       db,
       'patchQueen',
-      { ids: [newQueenId], hiveId: 999_999_999 },
+      { ids: [newQueenId], raceId: 999_999_999 },
       context,
-    );
-    expect(result).toMatchObject({
-      ok: false,
-      error: { code: 'not_found', suggested_next_tool: 'findHives' },
-    });
+    )) as { error: { code: string; message: string } };
+    expect(result.error.code).toEqual('not_found');
+    expect(result.error.message).toContain('fetchOptions');
   });
 
   it('rejects queens of another company', async () => {

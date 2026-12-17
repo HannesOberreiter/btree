@@ -448,6 +448,14 @@ function buildHint(
   const meta = TOOL_META[toolName];
   if (!meta) return {};
 
+  if (code === 'not_found' && meta.recordLabel === 'queen') {
+    // The pre-check reports a wrong hiveId with its own message, so here a
+    // race, mating or mother ID was not found.
+    return {
+      hint: 'An ID was not found for the current user. Take raceId and matingId from fetchOptions, motherId (a queenId) from listQueens, and hiveId from findHives.',
+    };
+  }
+
   if (code === 'not_found') {
     // Most common cause: caller passed a user-visible hive NUMBER instead of hiveId,
     // or used a stale/guessed ID.
@@ -1562,11 +1570,11 @@ const listQueensInputSchema = z.object({
 });
 
 const QUEEN_MOVE_NOTE =
-  'A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first and tell the user which queen this replaces.';
+  'A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first, tell the user which queen this replaces, and ask for confirmation first.';
 
 const CREATE_QUEEN_DESCRIPTION = `Create one queen with name, birth date, mark colour, race, mating, mother, note, URL, status and tags. With hiveId, the queen moves into that colony / hive on moveDate. ${QUEEN_MOVE_NOTE}`;
 
-const PATCH_QUEEN_DESCRIPTION = `Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; active=true makes her alive again. hiveId moves the queen to another colony / hive on moveDate; send only one queenId with hiveId. ${QUEEN_MOVE_NOTE}`;
+const PATCH_QUEEN_DESCRIPTION = `Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; ask the user for confirmation first. active=true makes her alive again. hiveId moves an active queen to another colony / hive on moveDate; send only one queenId with hiveId. For an inactive queen, hiveId corrects the colony / hive of her last placement instead. ${QUEEN_MOVE_NOTE}`;
 
 /** Fields of a queen that createQueen and patchQueen share. */
 const queenToolFields = {
