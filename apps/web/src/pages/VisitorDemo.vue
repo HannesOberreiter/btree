@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import BtnBase from '@/components/BtnBase.vue';
 import { useBackend } from '@/composables/useBackend';
 import { useNotification } from '@/composables/useNotification';
+import { useTrackEvent } from '@/composables/useTrackEvent';
 import { useAuthUserStore } from '@/stores/auth';
 // The external build of the widget has no blob workers, which the CSP
 // blocks. The worker comes from the app bundle instead.
@@ -23,6 +24,7 @@ const notification = useNotification();
 const store = useAuthUserStore();
 const backend = useBackend();
 const { locale } = useI18n();
+const { track } = useTrackEvent();
 
 const widget = useTemplateRef('widget');
 const payload = ref('');
@@ -44,8 +46,11 @@ async function onStart() {
   try {
     await store.demo(payload.value);
     await router.push({ name: 'calendar' });
+    // After the navigation, so that the router hook has removed the user ID.
+    track('Demo', 'start');
   } catch (error) {
     console.error(error);
+    track('Demo', 'error');
     notification.open('negative', 'demo.error');
     // A challenge is valid only once.
     payload.value = '';
