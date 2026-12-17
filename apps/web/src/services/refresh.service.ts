@@ -22,7 +22,9 @@ class RefreshService {
   user(api: any) {
     console.log('Refreshing User from DB...');
     return api.get('/v1/user/', '').then((response: any) => {
-      useAuthUserStore().refresh(response);
+      const storeUser = useAuthUserStore();
+      storeUser.refresh(response);
+      storeUser.markSessionRenewed();
     });
   }
 

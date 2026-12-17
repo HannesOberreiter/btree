@@ -17,7 +17,10 @@ export const useAuthUserStore = defineStore('auth/user', {
   state: () => ({
     user: useStorage<User | Record<string, never>>('user', {}),
     company: useStorage<Company | Record<string, never>>('company', {}),
-    activate: ''
+    activate: '',
+    // Time of the last response that sent the session cookie again (login or
+    // GET /v1/user/). The logout event reports the hours since then.
+    sessionRenewedAt: useStorage<number>('session-renewed', 0)
   }),
   getters: {
     isLoggedIn: state => {
@@ -83,6 +86,7 @@ export const useAuthUserStore = defineStore('auth/user', {
       const data = await AuthService.checkLogin();
       if (data) {
         this.refresh(data);
+        this.markSessionRenewed();
         return true;
       }
       return false;
@@ -94,6 +98,7 @@ export const useAuthUserStore = defineStore('auth/user', {
       return AuthService.login(user).then(
         async (res: any) => {
           this.refresh(res.data);
+          this.markSessionRenewed();
           return Promise.resolve(user);
         },
         (error: any) => {
@@ -117,12 +122,18 @@ export const useAuthUserStore = defineStore('auth/user', {
         return Promise.reject(error);
       });
       this.refresh(res.data);
+      this.markSessionRenewed();
     },
     async logout(
       reason: 'manual' | 'session-expired' | 'account-deleted' | 'demo-register'
     ) {
-      // Send the event before the router hook resets the user ID.
-      useTrackEvent().track('Auth', 'logout', reason);
+      // Send the event before the router hook resets the user ID. The value
+      // is the hours since the session cookie was last sent, to check whether
+      // a 'session-expired' logout follows a recent renewal.
+      const renewedHours = this.sessionRenewedAt
+        ? Math.round((Date.now() - this.sessionRenewedAt) / 360_000) / 10
+        : undefined;
+      useTrackEvent().track('Auth', 'logout', reason, renewedHours);
       await AuthService.logout();
       this.user = {};
       this.company = {};
@@ -136,6 +147,9 @@ export const useAuthUserStore = defineStore('auth/user', {
         name: 'login',
         query: { next: Router.currentRoute.value.path }
       }).then(v => v);
+    },
+    markSessionRenewed() {
+      this.sessionRenewedAt = Date.now();
     },
     refresh(data: any) {
       const curCompany = AuthService.getCurrentCompany(data);
