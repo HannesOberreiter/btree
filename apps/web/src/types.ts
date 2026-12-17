@@ -1,4 +1,4 @@
-import type { TaskStockLine } from '@/api/types';
+import type { TagEntityType, TaskStockLine } from '@/api/types';
 import type { KINDS, KINDS_APIARY, STATUS } from '@/constants';
 import type { BreedingSystem } from '@/helpers/breeding';
 
@@ -134,6 +134,7 @@ export declare interface FormHive {
   apiary: any;
   type: any;
   source: any;
+  tag_ids: number[] | null;
 }
 
 export declare interface FormTodo {
@@ -153,6 +154,14 @@ export declare interface FormOption {
   favorite: boolean;
   note: string;
   unit: string;
+}
+
+export declare interface FormTag {
+  name: string | null;
+  // null keeps the values of the edited tags, '' removes the colour.
+  color: string | null;
+  types: TagEntityType[] | null;
+  modus: boolean | null;
 }
 
 export declare interface FormRearingDetail {
@@ -211,6 +220,7 @@ export declare interface FormQueen {
   mating: any;
   race: any;
   mother_id: any;
+  tag_ids: number[] | null;
 }
 
 export declare interface FormScale {
@@ -232,6 +242,7 @@ export declare interface FormScaleData {
 }
 
 export declare interface FormQuicktool {
+  tag_ids?: number[] | null;
   date: string;
   enddate: string;
   interval: number;

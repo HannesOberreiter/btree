@@ -4,9 +4,19 @@ import { sql } from 'kysely';
 
 import type { Database } from '../../types/database.types.js';
 import type { DB } from '../../types/db.types.js';
+import type { TagEntityType } from '../schemas/tag.schema.js';
+import { deleteTagLinks } from './tag.module.js';
 import { updateWithTaskStock } from './task_stock.module.js';
 
 export type TaskTable = 'feeds' | 'harvests' | 'treatments' | 'checkups';
+
+/** Tag entity type of a task table; harvests have no tags. */
+const taskTagTypes = {
+  feeds: 'feed',
+  harvests: null,
+  treatments: 'treatment',
+  checkups: 'checkup',
+} as const satisfies Record<TaskTable, TagEntityType | null>;
 
 interface NamedRelationResponse {
   [key: string]: unknown;
@@ -328,6 +338,8 @@ export function deleteTasks(
           .deleteFrom(table)
           .where('id', 'in', hardIds)
           .execute();
+        const tagType = taskTagTypes[table];
+        if (tagType) await deleteTagLinks(transaction, tagType, hardIds);
       }
       if (softIds.length > 0) {
         await transaction

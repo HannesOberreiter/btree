@@ -523,6 +523,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/SettingOption.vue')
       },
       {
+        path: 'tag',
+        name: 'setting-tag',
+        component: () => import('@/pages/SettingTag.vue')
+      },
+      {
         path: 'dropbox/:token?',
         name: 'setting-dropbox',
         props: true,

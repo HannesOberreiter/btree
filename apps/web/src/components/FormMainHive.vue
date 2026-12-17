@@ -15,6 +15,7 @@ import FormDropdownOption from '@/components/FormDropdownOption.vue';
 import FormInputCheckbox from '@/components/FormInputCheckbox.vue';
 import FormInputDate from '@/components/FormInputDate.vue';
 import FormInputNote from '@/components/FormInputNote.vue';
+import FormInputTags from '@/components/FormInputTags.vue';
 import FormInputNumeric from '@/components/FormInputNumeric.vue';
 import FormInputText from '@/components/FormInputText.vue';
 import TooltipBase from '@/components/TooltipBase.vue';
@@ -39,6 +40,7 @@ const stateDefault = {
   position: 0,
   grouphive: 0,
   note: '',
+  tag_ids: [] as number[] | null,
   modus: true,
   modusDate: dayjs().format('YYYY-MM-DD')
 };
@@ -277,6 +279,12 @@ async function onChange() {
     <FormInputNote
       v-model="state.note"
       class="q-pt-sm"
+      :values="values"
+      :reset="reset"
+    />
+    <FormInputTags
+      v-model="state.tag_ids"
+      type="hive"
       :values="values"
       :reset="reset"
     />

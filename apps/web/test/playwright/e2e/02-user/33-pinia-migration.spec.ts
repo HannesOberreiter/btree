@@ -133,6 +133,9 @@ const test = base.extend<{ authenticated: boolean; requests: Requests }>({
         } else if (path.endsWith('/hive')) {
           requests.hives.push(url.search);
           await route.fulfill({ json: { results: [], total: 0 } });
+        } else if (path.endsWith('/tag')) {
+          // The tag filter of the hive filter dialog loads the tag list.
+          await route.fulfill({ json: [] });
         } else if (path.includes('/option/')) {
           await route.fulfill({
             json: path.endsWith('/hive_types')
@@ -293,7 +296,7 @@ test('persists nested table length, sort direction and visible columns after rel
         length: '50',
         sort: 'id',
         direction: 'true',
-        visible: ['name', 'id']
+        visible: ['name', 'tags', 'id']
       });
     await expect(table.locator('.q-table__bottom .q-select')).toHaveText('50');
     await expect(

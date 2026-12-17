@@ -11,6 +11,7 @@ import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
+import TagChips from '@/components/TagChips.vue';
 
 const props = defineProps({
   data: {
@@ -150,7 +151,14 @@ function onSave(force = false) {
               <span v-if="hive.queen_modus === false">RIP</span>
             </span>
           </q-item-label>
-          {{ $t('position') }}: {{ hive.position }}
+          <div class="row items-center q-gutter-x-sm">
+            <span>{{ $t('position') }}: {{ hive.position }}</span>
+            <TagChips
+              v-if="hive.tags?.length"
+              :tags="hive.tags"
+              data-cy="apiary-hive-tags"
+            />
+          </div>
         </div>
 
         <div class="col-12 col-md-2 text-right">

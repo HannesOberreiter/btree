@@ -4,9 +4,9 @@ import { sql } from 'kysely';
 import type { DB } from '../../types/db.types.js';
 import { getWeatherDataForApiary } from '../adapters/weather.adapter.js';
 import type {
-  TaskCreateBody,
+  TaggedTaskCreateBody,
+  TaggedTaskPatchBody,
   TaskListQuery,
-  TaskPatchBody,
 } from '../schemas/task.schema.js';
 import { actorProjection } from './actor_projection.module.js';
 import {
@@ -15,6 +15,7 @@ import {
   requireTreatmentVetOwnership,
 } from './ownership.module.js';
 import { isPremium } from './premium.module.js';
+import { hasTagCondition, setTagLinks, tagProjection } from './tag.module.js';
 import {
   hiveProjection,
   optionProjection,
@@ -60,7 +61,9 @@ function decimalSelection(
   return sql<number | null>`CAST(${sql.ref(column)} AS DOUBLE)`.as(output);
 }
 
-function treatmentValues(data: TaskCreateBody | TaskPatchBody['data']) {
+function treatmentValues(
+  data: TaggedTaskCreateBody | TaggedTaskPatchBody['data'],
+) {
   return {
     ...(data.date && { date: new Date(data.date) }),
     ...(data.enddate && { enddate: new Date(data.enddate) }),
@@ -116,6 +119,10 @@ export async function listTreatments(
         .where('treatments.date', '<=', filter.to);
     } else if (filter.field === 'hive_id_array' && filter.values) {
       base = base.where('treatments.hive_id', 'in', filter.values);
+    } else if (filter.field === 'tag_id' && filter.value !== undefined) {
+      base = base.where(
+        hasTagCondition('treatment', 'treatments.id', filter.value),
+      );
     } else if (
       (filter.field === 'treatments.type_id' || filter.field === 'type_id') &&
       filter.value !== undefined
@@ -194,6 +201,7 @@ export async function listTreatments(
     ),
     actorProjection('creator'),
     actorProjection('editor'),
+    tagProjection('treatment', 'treatments.id'),
   ]);
   if (keyset) {
     query = query.where(
@@ -220,7 +228,7 @@ export async function listTreatments(
 export async function createTreatments(
   db: Kysely<DB>,
   actor: TaskActor,
-  body: TaskCreateBody,
+  body: TaggedTaskCreateBody,
 ) {
   let input = body;
   if (
@@ -300,6 +308,13 @@ export async function createTreatments(
         ids.push(Number(result.insertId));
       }
     }
+    await setTagLinks(
+      transaction,
+      actor.companyId,
+      'treatment',
+      ids,
+      input.tag_ids,
+    );
     await syncTaskStock(transaction, 'treatments', actor, ids, input.charges);
     return ids;
   });
@@ -308,7 +323,7 @@ export async function createTreatments(
 export function updateTreatments(
   db: Kysely<DB>,
   actor: TaskActor,
-  body: TaskPatchBody,
+  body: TaggedTaskPatchBody,
 ) {
   return updateWithTaskStock(
     db,
@@ -352,6 +367,13 @@ export function updateTreatments(
         .where('id', 'in', body.ids)
         .where('user_id', '=', actor.companyId)
         .executeTakeFirst();
+      await setTagLinks(
+        transaction,
+        actor.companyId,
+        'treatment',
+        body.ids,
+        body.data.tag_ids,
+      );
       return Number(result.numUpdatedRows);
     },
   );
@@ -381,6 +403,7 @@ export async function getTreatmentsByIds(
       optionProjection('treatment_diseases', 'disease'),
       optionProjection('treatment_vets', 'vet'),
     ])
+    .select(tagProjection('treatment', 'treatments.id'))
     .where('treatments.id', 'in', ids)
     .where('treatments.user_id', '=', companyId)
     .execute();

@@ -10,6 +10,7 @@ import type {
   FormRearingType,
   FormScale,
   FormScaleData,
+  FormTag,
   FormTodo
 } from '@/types';
 import dayjs from 'dayjs';
@@ -46,6 +47,8 @@ export function useFormCleanup(
       return cleanupScale(state.value);
     } else if (unref(table) === 'option') {
       return cleanupOption(state.value);
+    } else if (unref(table) === 'tag') {
+      return cleanupTag(state.value);
     } else if (unref(table) === 'rearing_detail') {
       return cleanupRearingDetail(state.value);
     } else if (unref(table) === 'rearing_type') {
@@ -69,7 +72,8 @@ function cleanupHive(state: FormHive, isEdit: boolean) {
     modus: state.modus,
     modus_date: state.modusDate,
     type_id: state.type ? state.type.id : null,
-    source_id: state.source ? state.source.id : null
+    source_id: state.source ? state.source.id : null,
+    tag_ids: state.tag_ids
   } as any;
   if (!isEdit) {
     result.start = state.start;
@@ -88,7 +92,9 @@ function cleanupQuicktool(state: FormQuicktool, isEdit: boolean, task: string) {
     url: state.url,
     note: state.note,
     done: state.done,
-    charges: state.charges
+    charges: state.charges,
+    // Harvests have no tags.
+    tag_ids: task === 'harvest' ? null : state.tag_ids
   } as any;
 
   if (!isEdit) {
@@ -199,6 +205,7 @@ function cleanupQueen(state: FormQueen, isEdit: boolean) {
     mating_id: state.mating ? state.mating.id : null,
     url: state.url,
     note: state.note,
+    tag_ids: state.tag_ids,
     modus: state.modus,
     modus_date: state.modusDate
   } as any;
@@ -297,6 +304,22 @@ function cleanupOption(state: FormOption) {
     modus: state.modus
   } as any;
   return omitBy(result, isNil);
+}
+
+function cleanupTag(state: FormTag) {
+  const result = omitBy(
+    {
+      name: state.name || null,
+      types: state.types,
+      modus: state.modus
+    },
+    isNil
+  ) as Record<string, unknown>;
+  // null keeps the colour; an empty colour removes it.
+  if (state.color !== null) {
+    result.color = state.color || null;
+  }
+  return result;
 }
 
 function cleanupRearingDetail(state: FormRearingDetail) {

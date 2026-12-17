@@ -14,6 +14,8 @@ import type {
   StatisticListResponse,
   StatisticPaginatedResponse,
   StatisticTaskKind,
+  TagEntityType,
+  TagResponse,
   TodoPaginatedResponse
 } from '@/api/types';
 import type { Option, Task } from '@/types';
@@ -1026,6 +1028,40 @@ export function useCountsQuery({ enabled = true as MaybeRef<boolean> }) {
   });
 }
 
+/**
+ * Tags of the company. With `type`, only the tags that apply to this record
+ * type. `modus` null returns active and inactive tags.
+ */
+export function useTagsQuery({
+  type = undefined as MaybeRef<TagEntityType | undefined>,
+  modus = true as MaybeRef<boolean | null>,
+  enabled = true as MaybeRef<boolean>
+}) {
+  const api = useApiFetch();
+  return useQuery({
+    queryKey: ['tag', type, modus],
+    queryFn: () => {
+      const payload = {
+        ...(unref(type) && { type: unref(type) }),
+        ...(unref(modus) !== null && { modus: unref(modus) })
+      };
+      return api.get('/v1/tag', payload) as Promise<TagResponse[]>;
+    },
+    enabled
+  });
+}
+
+// The rows of tagged records show the name and colour of their tags.
+const TAG_QUERY_KEYS = [
+  ['tag'],
+  ['apiary'],
+  ['hive'],
+  ['queen'],
+  ['feed'],
+  ['treatment'],
+  ['checkup']
+];
+
 // Tasks book stock, so a task change also changes the stock queries.
 const STOCK_TASKS = ['feed', 'treatment', 'harvest', 'checkup'];
 const STOCK_QUERY_KEYS = [
@@ -1044,6 +1080,9 @@ function relatedQueryKeys(q: string) {
   }
   if (['queen', 'queen_placement'].includes(q)) {
     return QUEEN_QUERY_KEYS;
+  }
+  if (q === 'tag') {
+    return TAG_QUERY_KEYS;
   }
   return [[q]];
 }

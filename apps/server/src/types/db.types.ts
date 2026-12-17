@@ -1203,6 +1203,33 @@ export interface StatsHivesHarvests {
   year: Generated<number | null>;
 }
 
+export interface TagLinks {
+  entity_id: number;
+  entity_type: 'apiary' | 'checkup' | 'feed' | 'hive' | 'queen' | 'treatment';
+  id: Generated<number>;
+  tag_id: number;
+}
+
+export interface Tags {
+  /**
+   * Hex color
+   */
+  color: Generated<string | null>;
+  created_at: Generated<Date>;
+  id: Generated<number>;
+  modus: Generated<ColumnType<boolean, boolean | number, boolean | number>>;
+  name: string;
+  /**
+   * JSON array of entity types
+   */
+  types: string;
+  updated_at: Generated<Date>;
+  /**
+   * Company
+   */
+  user_id: number;
+}
+
 export interface TaskTypeStockLines {
   charge_type_id: number;
   checkup_type_id: Generated<number | null>;
@@ -1546,6 +1573,8 @@ export interface DB {
   scales: Scales;
   stats_hives_feeds: StatsHivesFeeds;
   stats_hives_harvests: StatsHivesHarvests;
+  tag_links: TagLinks;
+  tags: Tags;
   task_type_stock_lines: TaskTypeStockLines;
   todos: Todos;
   treatment_diseases: TreatmentDiseases;

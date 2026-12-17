@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { numberSchema } from '../utils/zod.util.js';
 import { actorResponseSchema, jsonDateSchema } from './common.schema.js';
+import { tagIdsInputSchema, tagSummarySchema } from './tag.schema.js';
 
 const nullableString = z.string().nullable().optional();
 const nullableNumber = z.number().nullable().optional();
@@ -33,6 +34,7 @@ export const apiaryResponseSchema = z.looseObject({
     })
     .nullable()
     .optional(),
+  tags: z.array(tagSummarySchema).optional(),
   creator: actorResponseSchema.optional(),
   editor: actorResponseSchema.optional(),
 });
@@ -66,6 +68,7 @@ export const apiaryDetailResponseSchema = apiaryResponseSchema.extend({
       queen_name: nullableString,
       queen_modus: z.boolean().nullable().optional(),
       mark_colour: nullableString,
+      tags: z.array(tagSummarySchema).optional(),
     }),
   ),
 });
@@ -118,6 +121,7 @@ export const apiaryValuesSchema = z.object({
   modus: z.boolean().optional(),
   deleted: z.boolean().optional(),
   deleted_at: z.iso.datetime().nullable().optional(),
+  tag_ids: tagIdsInputSchema,
 });
 
 export const apiaryCreateSchema = apiaryValuesSchema.extend({

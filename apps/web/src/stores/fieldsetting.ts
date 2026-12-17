@@ -64,6 +64,7 @@ interface Charge {
 
 interface General {
   url: boolean;
+  tags: boolean;
 }
 
 interface Fieldsetting {
@@ -118,7 +119,9 @@ const resetSettings = {
     bestbefore: false
   },
   general: {
-    url: false
+    url: false,
+    // Tags are new, so they are on until the user switches them off.
+    tags: true
   }
 };
 
