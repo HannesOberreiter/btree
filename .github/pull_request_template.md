@@ -14,6 +14,7 @@ Fixes #
 
 ## Checklist
 
+- [ ] I reviewed every changed line and can explain it ([AI tools](https://github.com/HannesOberreiter/btree/blob/beta/CONTRIBUTING.md#ai-tools)).
 - [ ] The title is a Conventional Commit, for example `fix(web): ...`.
 - [ ] The API stays backwards compatible for older clients, or there is no API change.
 - [ ] Database migrations are additive, or there is no migration.

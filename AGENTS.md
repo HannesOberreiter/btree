@@ -18,6 +18,10 @@ Monorepo of the b.tree beekeeping app. `apps/server` and `apps/web` are separate
 - release-please commits only to `main`, and squash merges do not bring these commits to `beta`. A PR that changes `.release-please-manifest.json` on `beta`, for example to add a component, therefore causes a merge conflict in the next PR from `beta` to `main`. Before such a PR, or when the conflict occurs, merge `main` into `beta`: branch from `beta`, run `git merge origin/main`, keep the manifest of `beta` (versions of `main` plus the new entries), and open a PR `build: sync beta with main`. Merge it with "Create a merge commit" (admin bypass); a squash merge does not fix the conflict.
 - A merge to `beta` deploys beta.btree.at and the `beta` server image. A release on `main` deploys production.
 
+## AI tools
+
+The section "AI tools" in `CONTRIBUTING.md` applies to every change that you help to write. Do not add a `Co-authored-by` trailer for an AI tool. An `Assisted-by: <tool>:<model>` trailer is optional. Keep PR descriptions short, and start them with the `## User impact` summary. Tell the contributor to review every changed line before they open the PR.
+
 ## CI
 
 - `infra/test/compose.yml` has the MariaDB and Redis for the tests, locally and in CI. `scripts/e2e.sh` runs the Playwright tests of `apps/web` the same way as the `e2e` CI job; it needs Docker. `scripts/server-test.sh` runs the Vitest tests of `apps/server` the same way as the `server` CI job, on an empty database; it needs Docker.
