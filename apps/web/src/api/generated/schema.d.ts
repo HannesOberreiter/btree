@@ -15255,6 +15255,82 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/wizbee/tools/createQueen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Create one queen with name, birth date, mark colour, race, mating, mother, note, URL, status and tags. With hiveId, the queen moves into that colony / hive on moveDate. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first and tell the user which queen this replaces. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description false: the queen is dead or lost. true: the queen is alive. */
+            active?: boolean;
+            /**
+             * Format: date
+             * @description Birth date (YYYY-MM-DD)
+             */
+            date?: string;
+            /** @description Colony / hive ID from findHives that the queen moves into */
+            hiveId?: number;
+            /**
+             * Format: date
+             * @description Day the queen died or was lost (YYYY-MM-DD). Use with active=false, or alone to correct the day of an inactive queen. Without it, active=false uses today.
+             */
+            inactiveDate?: string;
+            /** @description Mark colour; null removes it */
+            markColour?: string | null;
+            /** @description Queen mating ID from fetchOptions; null removes it */
+            matingId?: number | null;
+            /** @description queenId of the mother queen from listQueens; null removes it */
+            motherId?: number | null;
+            /**
+             * Format: date
+             * @description Day the queen moved into the colony / hive (YYYY-MM-DD). Without it, today. Without hiveId, it changes the day of the current move.
+             */
+            moveDate?: string;
+            /** @description Queen name */
+            name: string;
+            /** @description Note */
+            note?: string | null;
+            /** @description Queen race ID from fetchOptions; null removes it */
+            raceId?: number | null;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
+            /** @description URL */
+            url?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': unknown;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/wizbee/tools/createTodo': {
     parameters: {
       query?: never;
@@ -16719,6 +16795,84 @@ export interface paths {
             apiaryId?: number;
             date?: string;
             id: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': unknown;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/wizbee/tools/patchQueen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; active=true makes her alive again. hiveId moves the queen to another colony / hive on moveDate; send only one queenId with hiveId. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first and tell the user which queen this replaces. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description false: the queen is dead or lost. true: the queen is alive. */
+            active?: boolean;
+            /**
+             * Format: date
+             * @description Birth date (YYYY-MM-DD)
+             */
+            date?: string;
+            /** @description Colony / hive ID from findHives that the queen moves into; null takes the queen out of her colony / hive */
+            hiveId?: number | null;
+            /** @description queenId values from listQueens of the queens to update */
+            ids: number[];
+            /**
+             * Format: date
+             * @description Day the queen died or was lost (YYYY-MM-DD). Use with active=false, or alone to correct the day of an inactive queen. Without it, active=false uses today.
+             */
+            inactiveDate?: string;
+            /** @description Mark colour; null removes it */
+            markColour?: string | null;
+            /** @description Queen mating ID from fetchOptions; null removes it */
+            matingId?: number | null;
+            /** @description queenId of the mother queen from listQueens; null removes it */
+            motherId?: number | null;
+            /**
+             * Format: date
+             * @description Day the queen moved into the colony / hive (YYYY-MM-DD). Without it, today. Without hiveId, it changes the day of the current move.
+             */
+            moveDate?: string;
+            /** @description New queen name */
+            name?: string;
+            /** @description Note */
+            note?: string | null;
+            /** @description Queen race ID from fetchOptions; null removes it */
+            raceId?: number | null;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
+            /** @description URL */
+            url?: string | null;
           };
         };
       };

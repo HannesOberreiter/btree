@@ -44,7 +44,11 @@ import {
   updateMovedates,
 } from '../modules/movedate.module.js';
 import { listOptions, optionTables } from '../modules/option.module.js';
-import { listQueens } from '../modules/queen.module.js';
+import {
+  createQueens,
+  listQueens,
+  updateQueens,
+} from '../modules/queen.module.js';
 import {
   listHiveCountByApiary,
   listHiveCountTotal,
@@ -104,6 +108,8 @@ const TOOL_MAX_RANK = {
   apiaryWeather: ROLES.read,
   getHiveDetail: ROLES.read,
   listQueens: ROLES.read,
+  createQueen: ROLES.user,
+  patchQueen: ROLES.user,
   getHiveTasks: ROLES.read,
   listCompanyUsers: ROLES.read,
   fetchOptions: ROLES.read,
@@ -293,6 +299,18 @@ const TOOL_META: Record<string, ToolHintMeta> = {
     mutates: 'delete',
     recordLabel: 'movement',
   },
+  // Queens
+  createQueen: {
+    usesHiveIds: true,
+    mutates: 'create',
+    recordLabel: 'queen',
+  },
+  patchQueen: {
+    usesHiveIds: true,
+    usesRecordIds: true,
+    mutates: 'update',
+    recordLabel: 'queen',
+  },
   // Mutations — feeds/harvests/treatments/checkups
   createFeed: {
     usesHiveIds: true,
@@ -406,6 +424,20 @@ export function getWizBeeToolMutation(toolName: string) {
   return TOOL_META[toolName]?.mutates;
 }
 
+/** The tool that lists the records of a kind, with their IDs. */
+const RECORD_LIST_TOOLS: Record<string, string> = {
+  todo: 'fetchTasks',
+  movement: 'listMovements',
+  apiary: 'listApiariesHives',
+  hive: 'findHives',
+  queen: 'listQueens',
+  'wax operation': 'fetchWaxLedger',
+};
+
+function recordListTool(recordLabel: string | undefined) {
+  return RECORD_LIST_TOOLS[recordLabel ?? ''] ?? 'getHiveTasks';
+}
+
 /**
  * Build a hint + suggested_next_tool tailored to the tool and error class.
  */
@@ -434,18 +466,7 @@ function buildHint(
     if (meta.usesRecordIds) {
       return {
         hint: `One or more ${meta.recordLabel ?? 'record'} IDs do not exist (or belong to another user). List current records first to get valid IDs.`,
-        suggested_next_tool:
-          meta.recordLabel === 'todo'
-            ? 'fetchTasks'
-            : meta.recordLabel === 'movement'
-              ? 'listMovements'
-              : meta.recordLabel === 'apiary'
-                ? 'listApiariesHives'
-                : meta.recordLabel === 'hive'
-                  ? 'findHives'
-                  : meta.recordLabel === 'wax operation'
-                    ? 'fetchWaxLedger'
-                    : 'getHiveTasks',
+        suggested_next_tool: recordListTool(meta.recordLabel),
       };
     }
   }
@@ -477,18 +498,7 @@ function buildHint(
     ) {
       return {
         hint: `0 ${meta.recordLabel} records matched the provided IDs. IDs may be wrong, already deleted, or belong to another user. List current records first.`,
-        suggested_next_tool:
-          meta.recordLabel === 'todo'
-            ? 'fetchTasks'
-            : meta.recordLabel === 'movement'
-              ? 'listMovements'
-              : meta.recordLabel === 'apiary'
-                ? 'listApiariesHives'
-                : meta.recordLabel === 'hive'
-                  ? 'findHives'
-                  : meta.recordLabel === 'wax operation'
-                    ? 'fetchWaxLedger'
-                    : 'getHiveTasks',
+        suggested_next_tool: recordListTool(meta.recordLabel),
       };
     }
   }
@@ -1551,6 +1561,104 @@ const listQueensInputSchema = z.object({
     .describe('nextCursor of the previous page. Send the same filters.'),
 });
 
+const QUEEN_MOVE_NOTE =
+  'A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first and tell the user which queen this replaces.';
+
+const CREATE_QUEEN_DESCRIPTION = `Create one queen with name, birth date, mark colour, race, mating, mother, note, URL, status and tags. With hiveId, the queen moves into that colony / hive on moveDate. ${QUEEN_MOVE_NOTE}`;
+
+const PATCH_QUEEN_DESCRIPTION = `Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; active=true makes her alive again. hiveId moves the queen to another colony / hive on moveDate; send only one queenId with hiveId. ${QUEEN_MOVE_NOTE}`;
+
+/** Fields of a queen that createQueen and patchQueen share. */
+const queenToolFields = {
+  markColour: z
+    .string()
+    .max(24)
+    .nullable()
+    .optional()
+    .describe('Mark colour; null removes it'),
+  date: z.iso.date().optional().describe('Birth date (YYYY-MM-DD)'),
+  raceId: z
+    .number()
+    .nullable()
+    .optional()
+    .describe('Queen race ID from fetchOptions; null removes it'),
+  matingId: z
+    .number()
+    .nullable()
+    .optional()
+    .describe('Queen mating ID from fetchOptions; null removes it'),
+  motherId: z
+    .number()
+    .nullable()
+    .optional()
+    .describe('queenId of the mother queen from listQueens; null removes it'),
+  note: z.string().max(2000).nullable().optional().describe('Note'),
+  url: z.string().max(512).nullable().optional().describe('URL'),
+  moveDate: z.iso
+    .date()
+    .optional()
+    .describe(
+      'Day the queen moved into the colony / hive (YYYY-MM-DD). Without it, today. Without hiveId, it changes the day of the current move.',
+    ),
+  active: z
+    .boolean()
+    .optional()
+    .describe('false: the queen is dead or lost. true: the queen is alive.'),
+  inactiveDate: z.iso
+    .date()
+    .optional()
+    .describe(
+      'Day the queen died or was lost (YYYY-MM-DD). Use with active=false, or alone to correct the day of an inactive queen. Without it, active=false uses today.',
+    ),
+  tagIds: tagIdsToolSchema,
+};
+
+const createQueenInputSchema = z.object({
+  name: z.string().min(1).max(36).describe('Queen name'),
+  hiveId: z
+    .number()
+    .optional()
+    .describe('Colony / hive ID from findHives that the queen moves into'),
+  ...queenToolFields,
+});
+
+const patchQueenInputSchema = z.object({
+  ids: z
+    .array(z.number())
+    .min(1)
+    .describe('queenId values from listQueens of the queens to update'),
+  name: z.string().min(1).max(36).optional().describe('New queen name'),
+  hiveId: z
+    .number()
+    .nullable()
+    .optional()
+    .describe(
+      'Colony / hive ID from findHives that the queen moves into; null takes the queen out of her colony / hive',
+    ),
+  ...queenToolFields,
+});
+
+/** Queen fields of the tool input as fields of the queen module. */
+function queenToolData(
+  input: Omit<z.infer<typeof patchQueenInputSchema>, 'ids'>,
+) {
+  return {
+    name: input.name,
+    mark_colour: input.markColour,
+    date: input.date,
+    race_id: input.raceId,
+    mating_id: input.matingId,
+    mother_id: input.motherId,
+    note: input.note,
+    url: input.url,
+    hive_id: input.hiveId,
+    move_date: input.moveDate,
+    modus: input.active,
+    modus_date: input.inactiveDate,
+    tag_ids: input.tagIds,
+  };
+}
+
 const listMovementsInputSchema = z.object({
   hiveId: z
     .number()
@@ -2302,6 +2410,40 @@ export function createWizBeeTools(
                 queen.queenId,
               ]),
           }),
+        };
+      },
+    }),
+
+    createQueen: tool({
+      description: CREATE_QUEEN_DESCRIPTION,
+      inputSchema: createQueenInputSchema,
+      execute: async (input) => {
+        const ids = await createQueens(db, context.userId, context.beeId, {
+          ...queenToolData(input),
+          name: input.name,
+        });
+        return {
+          success: true,
+          message: `Created queen ${input.name}`,
+          ids,
+        };
+      },
+    }),
+
+    patchQueen: tool({
+      description: PATCH_QUEEN_DESCRIPTION,
+      inputSchema: patchQueenInputSchema,
+      execute: async (input) => {
+        const updatedCount = await updateQueens(
+          db,
+          context.userId,
+          context.beeId,
+          { ids: input.ids, data: queenToolData(input) },
+        );
+        return {
+          success: true,
+          message: `Updated ${updatedCount} queen record${updatedCount !== 1 ? 's' : ''}`,
+          updatedCount,
         };
       },
     }),
@@ -4106,6 +4248,18 @@ export const wizBeeToolDefinitions = [
     description:
       'List queens with birth date, mark colour, race, mating, status, hive and apiary. Defaults to the current queen of each active hive; inactive (dead or lost) queens are included with active=false. Use this for questions about queen age or birth year. Returns pages in birth date order; when hasMore is true, call again with cursor set to nextCursor and the same filters.',
     parameters: listQueensInputSchema,
+  },
+  {
+    name: 'createQueen',
+    title: 'Create queen',
+    description: CREATE_QUEEN_DESCRIPTION,
+    parameters: createQueenInputSchema,
+  },
+  {
+    name: 'patchQueen',
+    title: 'Edit queens',
+    description: PATCH_QUEEN_DESCRIPTION,
+    parameters: patchQueenInputSchema,
   },
   {
     name: 'getHiveTasks',
