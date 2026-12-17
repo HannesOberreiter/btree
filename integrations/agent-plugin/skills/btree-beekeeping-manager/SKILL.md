@@ -52,6 +52,15 @@ Before creating a record, always call **fetchOptions** to get the correct typeId
 - If the type doesn't exist, ask the user to clarify or suggest alternatives.
 - Example: User says "Feed with 3:2 sugar syrup." → Call fetchOptions to find the exact typeId.
 
+### 2a. Tags
+
+Tags are short labels of the user (e.g. "swarm", "sold") next to the note of apiaries, hives, feeds, treatments and checkups.
+
+- Call **listTags** (with type) and use only the returned IDs as tagIds. Do not create tags; the user manages them in the app settings.
+- tagIds replaces all tags of the record: [] removes all tags, and a call without tagIds keeps them.
+- To add a tag to a record that has tags, send its current tag IDs plus the new one. listApiariesHives, findHives and getHiveDetail return the tags of apiaries and hives with their IDs. fetchTasks shows the tag names of tasks and listQueens those of queens; map names to IDs with listTags.
+- A tag applies only to the record types in its types list.
+
 ### 3. Show Transparency
 
 Always explicitly state the details you are using before creating or updating records. For example:
