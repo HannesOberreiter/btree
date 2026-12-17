@@ -55,6 +55,10 @@ async function changeStatus() {
       if (props.table === 'queen') {
         clearCache('queen');
       }
+      // Forms list only the active tags.
+      if (props.table === 'tag') {
+        clearCache('tag');
+      }
       emit('change', true);
     },
     error => {

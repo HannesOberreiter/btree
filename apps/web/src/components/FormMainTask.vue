@@ -24,6 +24,7 @@ import FormInputAmount from '@/components/FormInputAmount.vue';
 import FormInputCheckbox from '@/components/FormInputCheckbox.vue';
 import FormInputDates from '@/components/FormInputDates.vue';
 import FormInputNote from '@/components/FormInputNote.vue';
+import FormInputTags from '@/components/FormInputTags.vue';
 
 import FormInputNumeric from '@/components/FormInputNumeric.vue';
 import FormInputText from '@/components/FormInputText.vue';
@@ -53,6 +54,7 @@ const stateDefault = {
   amount_calc: 0,
   url: '',
   note: '',
+  tag_ids: [] as number[] | null,
   done: true,
 
   checkup_queen: [] as any,
@@ -440,6 +442,13 @@ function onChange(type: 'update' | 'insert' = 'update') {
     </div>
     <FormInputUrl v-model="state.url" :values="values" :reset="reset" />
     <FormInputNote v-model="state.note" :values="values" :reset="reset" />
+    <FormInputTags
+      v-if="task !== 'harvest'"
+      v-model="state.tag_ids"
+      :type="task"
+      :values="values"
+      :reset="reset"
+    />
     <FormInputCheckbox v-model="state.done" :values="values" :reset="reset" />
   </q-form>
 

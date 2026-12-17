@@ -15,6 +15,7 @@ import TableColPedigree from '@/components/TableColPedigree.vue';
 import TableColStatus from '@/components/TableColStatus.vue';
 import TableColUrl from '@/components/TableColUrl.vue';
 import TableFilter from '@/components/TableFilter.vue';
+import TagChips from '@/components/TagChips.vue';
 import { useDateFormat } from '@/composables/useDate';
 import { useQueensQuery } from '@/composables/useQuery';
 import { useTableFilterStore } from '@/stores/tableFilter';
@@ -155,6 +156,14 @@ const columns = [
     label: t('note'),
     align: 'left',
     field: (row: any) => row.note,
+    sortable: false
+  },
+  {
+    name: 'tags',
+    label: t('tag', 2),
+    align: 'left',
+    field: (row: any) =>
+      (row.tags ?? []).map((tag: { name: string }) => tag.name).join(', '),
     sortable: false
   },
   {
@@ -325,6 +334,11 @@ function onRequest(props: any) {
             :value="props.value"
             :trunc="visibleColumns.length > 4"
           />
+        </template>
+        <template #body-cell-tags="props">
+          <q-td :props="props">
+            <TagChips :tags="props.row.tags" />
+          </q-td>
         </template>
 
         <template #body-cell-name="props">

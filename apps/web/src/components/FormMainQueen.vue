@@ -21,6 +21,7 @@ import FormDropdownOption from '@/components/FormDropdownOption.vue';
 import FormInputCheckbox from '@/components/FormInputCheckbox.vue';
 import FormInputDate from '@/components/FormInputDate.vue';
 import FormInputNote from '@/components/FormInputNote.vue';
+import FormInputTags from '@/components/FormInputTags.vue';
 import FormInputNumeric from '@/components/FormInputNumeric.vue';
 import FormInputText from '@/components/FormInputText.vue';
 import FormInputUrl from '@/components/FormInputUrl.vue';
@@ -51,6 +52,7 @@ const stateDefault = {
   move_date: dayjs().format('YYYY-MM-DD'),
   mother: '',
   note: '',
+  tag_ids: [] as number[] | null,
   url: '',
   modus: true,
   modusDate: dayjs().format('YYYY-MM-DD')
@@ -464,6 +466,12 @@ async function onChange() {
     <FormInputNote
       v-model="state.note"
       class="q-pt-sm"
+      :values="values"
+      :reset="reset"
+    />
+    <FormInputTags
+      v-model="state.tag_ids"
+      type="queen"
       :values="values"
       :reset="reset"
     />

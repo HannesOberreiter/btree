@@ -10,6 +10,7 @@ import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnBaseGroup from '@/components/BtnBaseGroup.vue';
 import DialogForm from '@/components/DialogForm.vue';
+import TagChips from '@/components/TagChips.vue';
 import TooltipBase from '@/components/TooltipBase.vue';
 
 defineProps({
@@ -160,6 +161,12 @@ async function setModus(id: number, modus: boolean) {
             )})`"
           />
         </div>
+        <TagChips
+          v-if="data.tags?.length"
+          :tags="data.tags"
+          class="q-pt-xs"
+          data-cy="hive-detail-tags"
+        />
       </q-card-section>
       <q-card-section v-if="data.note">
         <pre>{{ data.note }}</pre>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useDialogPluginComponent } from 'quasar';
 import { computed, reactive, watch } from 'vue';
+import { useFieldsettingStore } from '@/stores/fieldsetting';
 import { useTableFilterStore } from '@/stores/tableFilter';
 import BtnBase from '@/components/BtnBase.vue';
 import BtnCloseDialog from '@/components/BtnCloseDialog.vue';
 import FormDropdownType from '@/components/FormDropdownOption.vue';
 import FormDropdownOptionMultiple from '@/components/FormDropdownOptionMultiple.vue';
 import FormDropdownYear from '@/components/FormDropdownYear.vue';
+import FormFilterTag from '@/components/FormFilterTag.vue';
 import FormInputDateRange from '@/components/FormInputDateRange.vue';
 
 const props = defineProps({
@@ -59,8 +61,13 @@ const state = reactive({
   hive_id_array_exclude: storeFilter.field(props.form, 'hive_id_array_exclude'),
 
   date: storeFilter.field(props.form, 'date'),
-  year: storeFilter.field(props.form, 'year')
+  year: storeFilter.field(props.form, 'year'),
+  tag_id: storeFilter.field(props.form, 'tag_id')
 }) as any;
+
+function tagFilter(type: string) {
+  return { comp: FormFilterTag, model: 'tag_id', props: { type } };
+}
 
 const layouts = {
   hive: [
@@ -90,7 +97,8 @@ const layouts = {
         label: 'apiary',
         'allow-empty': 'filterEmpty'
       }
-    }
+    },
+    tagFilter('hive')
   ],
   queen: [
     {
@@ -131,6 +139,7 @@ const layouts = {
         'allow-empty': 'filterEmpty'
       }
     },
+    tagFilter('queen'),
     {
       comp: FormInputDateRange,
       model: 'queens.date',
@@ -222,6 +231,7 @@ const layouts = {
         'allow-empty': 'filterEmpty'
       }
     },
+    tagFilter('feed'),
     {
       comp: FormInputDateRange,
       model: 'date',
@@ -282,6 +292,7 @@ const layouts = {
         'allow-empty': 'filterEmpty'
       }
     },
+    tagFilter('treatment'),
     {
       comp: FormInputDateRange,
       model: 'date',
@@ -308,6 +319,7 @@ const layouts = {
         'allow-empty': 'filterEmpty'
       }
     },
+    tagFilter('checkup'),
     {
       comp: FormInputDateRange,
       model: 'date',
@@ -590,7 +602,13 @@ const layouts = {
   ]
 } as any;
 
-const layout = computed(() => layouts[props.form]);
+const fields = useFieldsettingStore();
+// The field setting general.tags also hides the tag filter.
+const layout = computed(() =>
+  (layouts[props.form] ?? []).filter(
+    (o: any) => o.comp !== FormFilterTag || fields.settings.general.tags
+  )
+);
 
 watch(state, cur => {
   storeFilter.update(props.form, cur);

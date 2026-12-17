@@ -7,6 +7,7 @@ import { useAuthUserStore } from '@/stores/auth';
 import BtnBase from '@/components/BtnBase.vue';
 import DialogFileShow from '@/components/DialogFileShow.vue';
 import DialogForm from '@/components/DialogForm.vue';
+import TagChips from '@/components/TagChips.vue';
 import TooltipBase from '@/components/TooltipBase.vue';
 
 const props = defineProps({
@@ -129,6 +130,12 @@ function showFile(value: string) {
             )})`"
           />
         </div>
+        <TagChips
+          v-if="data.tags?.length"
+          :tags="data.tags"
+          class="q-pt-xs"
+          data-cy="apiary-detail-tags"
+        />
       </q-card-section>
       <q-card-section v-if="data.note">
         <pre>{{ data.note }}</pre>

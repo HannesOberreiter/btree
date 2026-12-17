@@ -11,6 +11,7 @@ import TableColStatus from '@/components/TableColStatus.vue';
 import TableColUrl from '@/components/TableColUrl.vue';
 import TableFilter from '@/components/TableFilter.vue';
 import TableHeaderIcon from '@/components/TableHeaderIcon.vue';
+import TagChips from '@/components/TagChips.vue';
 import { useDateFormat } from '@/composables/useDate';
 import { useKeyTable } from '@/composables/useKey';
 import { useTasksQuery } from '@/composables/useQuery';
@@ -285,6 +286,14 @@ const columns = [
     sortable: false
   },
   {
+    name: 'tags',
+    label: t('tag', 2),
+    align: 'left',
+    field: (row: any) =>
+      (row.tags ?? []).map((tag: { name: string }) => tag.name).join(', '),
+    sortable: false
+  },
+  {
     name: 'created_at',
     label: t('created'),
     align: 'center',
@@ -434,6 +443,11 @@ function onRequest(props: any) {
             :value="props.value"
             :trunc="visibleColumns.length > 4"
           />
+        </template>
+        <template #body-cell-tags="props">
+          <q-td :props="props">
+            <TagChips :tags="props.row.tags" />
+          </q-td>
         </template>
 
         <template #body-cell-queen="props">

@@ -471,6 +471,12 @@ const links = computed(
             menu: [] as any
           },
           {
+            label: t('tag', 2),
+            route: 'setting-tag',
+            icon: 'fas fa-tags',
+            menu: [] as any
+          },
+          {
             label: t('company.name'),
             route: 'setting-company',
             icon: 'fas fa-warehouse',
