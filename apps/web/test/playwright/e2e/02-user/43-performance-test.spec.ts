@@ -76,9 +76,9 @@ test.describe('user - Performance test', () => {
       data: { breeding_system: 'beebreed' }
     });
     expect(response.ok()).toBe(true);
-    let query = '';
+    let query: Record<string, string> = {};
     await page.route('**/v1/breeding/export?**', route => {
-      query = new URL(route.request().url()).search;
+      query = Object.fromEntries(new URL(route.request().url()).searchParams);
       return route.fulfill({
         json: {
           breeding_system: 'beebreed',
@@ -111,7 +111,8 @@ test.describe('user - Performance test', () => {
     await page.goto('performance-test');
     const table = dataCy('performance-test-table');
     await expect(table.locator('tbody tr')).toHaveCount(5);
-    expect(query).toBe(`?year=${year}`);
+    // The server filters by birth year, first test year by default.
+    expect(query).toEqual({ year: `${year}`, birth_year: `${born}` });
     // Queen 3: no valid code and not in a hive for the full year. Queen 4:
     // no ratings. Queen 5: second test year.
     await expect(dataCy('performance-test-warning')).toHaveCount(4);
@@ -169,5 +170,10 @@ test.describe('user - Performance test', () => {
     await expect(table.locator('tbody tr')).toContainText(
       `DE-44-101-2-${born}`
     );
+
+    // All birth years: the request has no birth year.
+    await dataCy('performance-test-birth-year').locator('.q-field').click();
+    await page.locator('.q-menu .q-item').last().click();
+    await expect.poll(() => query).toEqual({ year: `${year}` });
   });
 });

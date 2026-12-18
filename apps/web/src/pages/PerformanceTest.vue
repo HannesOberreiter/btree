@@ -30,6 +30,22 @@ const { company } = storeToRefs(storeUser);
 const currentYear = new Date().getFullYear();
 const year = ref(currentYear);
 const years = Array.from({ length: 11 }, (_, index) => currentYear - index);
+// Birth year filter, relative to the test year: 1 is the first test year
+// (born in the year before), 2 the second, 0 all queens born before the
+// test year. The server filters, so a large company does not load all its
+// queens.
+const testYearNumber = ref(1);
+const birthYearOptions = computed(() => [
+  ...[1, 2].map(number => ({
+    value: number,
+    label: t('breeding.export.birthYearOption', {
+      year: year.value - number,
+      number
+    })
+  })),
+  { value: 0, label: t('breeding.export.birthYearAll') }
+]);
+const pagination = ref({ rowsPerPage: 50 });
 
 const rows = ref<BreedingExportRow[]>([]);
 const selected = ref<BreedingExportRow[]>([]);
@@ -97,7 +113,10 @@ async function load() {
   isLoading.value = true;
   try {
     const response = (await api.get('/v1/breeding/export', {
-      year: year.value
+      year: year.value,
+      ...(testYearNumber.value > 0
+        ? { birth_year: year.value - testYearNumber.value }
+        : {})
     })) as BreedingExportResponse;
     if (current !== request) {
       return;
@@ -124,7 +143,7 @@ async function load() {
 
 // The breeding mode can change in another session. Load the current value.
 onMounted(() => storeRefresh.refresh().finally(load));
-watch(year, load);
+watch([year, testYearNumber], load);
 
 const columnLabels = computed<Record<string, string>>(() => ({
   GESAMT: `${t('total')} (GESAMT)`,
@@ -234,6 +253,18 @@ function onDownload() {
                   style="min-width: 140px"
                 />
               </div>
+              <div data-cy="performance-test-birth-year">
+                <q-select
+                  v-model="testYearNumber"
+                  :options="birthYearOptions"
+                  :label="$t('breeding.export.birthYear')"
+                  emit-value
+                  map-options
+                  outlined
+                  dense
+                  style="min-width: 200px"
+                />
+              </div>
               <q-input
                 v-model="filter"
                 outlined
@@ -265,7 +296,8 @@ function onDownload() {
               :filter="filter"
               :loading="isLoading"
               :no-data-label="$t('breeding.export.empty', { year })"
-              :rows-per-page-options="[0]"
+              v-model:pagination="pagination"
+              :rows-per-page-options="[50, 100, 0]"
               row-key="queen_id"
               selection="multiple"
               flat

@@ -168,7 +168,7 @@ function onRequest(props: any) {
       <q-banner
         dense
         rounded
-        class="bg-info text-white q-mb-sm"
+        class="bg-info text-dark q-mb-sm"
         data-cy="banner-queen-placement"
       >
         <template #avatar>

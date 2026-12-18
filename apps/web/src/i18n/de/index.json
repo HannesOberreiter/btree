@@ -128,7 +128,10 @@
     },
     "description": "Der Zuchtmodus bereitet die Daten der Imkerei für die Leistungsprüfung eines Zuchtsystems vor. Nur ein Admin kann ihn ändern.",
     "export": {
-      "description": "Exportiere die Werte der Leistungsprüfung eines Prüfjahres als Datei für den BeeBreed-Datenimport. Die Liste zeigt die Königinnen, die vor dem Prüfjahr geboren wurden und im Prüfjahr in einem Volk waren. Nur erledigte Kontrollen und Ernten zählen.",
+      "birthYear": "Jahrgang",
+      "birthYearAll": "Alle Jahrgänge",
+      "birthYearOption": "{year} (Prüfjahr {number})",
+      "description": "Exportiere die Werte der Leistungsprüfung eines Prüfjahres als Datei für den BeeBreed-Datenimport. Die Liste zeigt die Königinnen des gewählten Jahrgangs, die im Prüfjahr in einem Volk waren. Nur erledigte Kontrollen und Ernten zählen.",
       "modeOff": "Die Leistungsprüfung braucht einen Zuchtmodus. Wähle ein Zuchtsystem in den Einstellungen des Zuchtmodus.",
       "testYear": "Prüfjahr",
       "queenMustExist": "Jede Königin muss vor dem Hochladen in BeeBreed angelegt sein. Die Datei ändert nur bestehende Königinnen.",

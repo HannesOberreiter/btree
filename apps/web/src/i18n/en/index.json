@@ -128,7 +128,10 @@
     },
     "description": "The breeding mode prepares the data of the company for the performance test of a breeding system. Only an admin can change it.",
     "export": {
-      "description": "Export the performance test values of one test year as a file for the BeeBreed data import. The list shows the queens that were born before the test year and that were in a hive in the test year. Only done checkups and harvests count.",
+      "birthYear": "Birth year",
+      "birthYearAll": "All birth years",
+      "birthYearOption": "{year} (test year {number})",
+      "description": "Export the performance test values of one test year as a file for the BeeBreed data import. The list shows the queens of the selected birth year that were in a hive in the test year. Only done checkups and harvests count.",
       "modeOff": "The performance test needs a breeding mode. Select a breeding system in the breeding mode settings.",
       "testYear": "Test year",
       "queenMustExist": "Each queen must exist in BeeBreed before the upload. The file only changes existing queens.",
