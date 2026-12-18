@@ -161,6 +161,13 @@ async function onSectionChange(section: BreedingSection, value: number[]) {
             <li>{{ $t('breeding.beebreed.queenCode') }}</li>
             <li>{{ $t('breeding.beebreed.harvest') }}</li>
           </ul>
+          <router-link
+            class="link"
+            :to="{ name: 'performance-test' }"
+            data-cy="setting-breeding-performance-test-link"
+          >
+            {{ $t('breeding.performanceTest') }}
+          </router-link>
         </q-card-section>
         <q-card-section
           v-if="company.breeding_system === 'beebreed'"

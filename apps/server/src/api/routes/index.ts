@@ -9,6 +9,7 @@ import v1Agent from './v1/agent.route.js';
 import v1AgentKey from './v1/agent_key.route.js';
 import v1Apiary from './v1/apiary.route.js';
 import v1Auth from './v1/auth.route.js';
+import v1Breeding from './v1/breeding.route.js';
 import v1Calendar from './v1/calendar.route.js';
 import v1Charge from './v1/charge.route.js';
 import v1ChatGpt from './v1/chatgpt.route.js';
@@ -59,6 +60,7 @@ async function coreRoutes(instance: FastifyInstance) {
   instance.register(v1Root, { prefix: '/v1/' });
   instance.register(v1Auth, { prefix: '/v1/auth' });
   instance.register(v1Apiary, { prefix: '/v1/apiary' });
+  instance.register(v1Breeding, { prefix: '/v1/breeding' });
   instance.register(v1Calendar, { prefix: '/v1/calendar' });
   instance.register(v1Charge, { prefix: '/v1/charge' });
   instance.register(v1Checkup, { prefix: '/v1/checkup' });

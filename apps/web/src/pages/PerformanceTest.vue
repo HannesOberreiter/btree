@@ -1,0 +1,291 @@
+<script setup lang="ts">
+import type { QTableProps } from 'quasar';
+import type { BreedingExportResponse, BreedingExportRow } from '@/api/types';
+import { storeToRefs } from 'pinia';
+import { exportFile } from 'quasar';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useApiFetch } from '@/composables/useApi';
+import { useNotification } from '@/composables/useNotification';
+import {
+  BEEBREED_COLUMNS,
+  BEEBREED_URL,
+  BREEDING_RATING_MAX,
+  beebreedCsv,
+  beebreedPartialColumns,
+  checkBreedingCode
+} from '@/helpers/breeding';
+import { useAuthUserStore } from '@/stores/auth';
+import { useRefreshStore } from '@/stores/refresh';
+
+const api = useApiFetch();
+const notification = useNotification();
+const { t } = useI18n();
+const storeUser = useAuthUserStore();
+const storeRefresh = useRefreshStore();
+const { company } = storeToRefs(storeUser);
+
+const currentYear = new Date().getFullYear();
+const year = ref(currentYear);
+const years = Array.from({ length: 11 }, (_, index) => currentYear - index);
+
+const rows = ref<BreedingExportRow[]>([]);
+const selected = ref<BreedingExportRow[]>([]);
+const isLoading = ref(false);
+
+const isActive = computed(() => company.value.breeding_system === 'beebreed');
+
+function hasData(row: BreedingExportRow) {
+  return (
+    Object.values(row.ratings).some(value => value !== null) ||
+    row.harvest.total !== null
+  );
+}
+
+function codeProblem(row: BreedingExportRow) {
+  const system = company.value.breeding_system;
+  return system ? checkBreedingCode(system, row.name ?? '', row.date) : null;
+}
+
+function warnings(row: BreedingExportRow) {
+  const list: string[] = [];
+  const code = codeProblem(row);
+  if (code === 'format') {
+    list.push(t('breeding.export.warning.format'));
+  } else if (code === 'year') {
+    list.push(t('breeding.export.warning.year'));
+  }
+  if (Object.values(row.ratings).every(value => value === null)) {
+    list.push(t('breeding.export.warning.noRatings'));
+  }
+  if (row.above_max) {
+    list.push(
+      t('breeding.export.warning.aboveMax', { max: BREEDING_RATING_MAX })
+    );
+  }
+  if (!row.full_year) {
+    list.push(t('breeding.export.warning.notFullYear', { days: row.days }));
+  }
+  if (row.harvest.unmapped !== null) {
+    list.push(
+      t('breeding.export.warning.unmapped', { amount: row.harvest.unmapped })
+    );
+  }
+  return list;
+}
+
+async function load() {
+  if (!isActive.value) {
+    return;
+  }
+  isLoading.value = true;
+  try {
+    const response = (await api.get('/v1/breeding/export', {
+      year: year.value
+    })) as BreedingExportResponse;
+    rows.value = response.results;
+    // Rows with a valid code and with data are selected. The user can add
+    // the others.
+    selected.value = response.results.filter(
+      row => codeProblem(row) === null && hasData(row)
+    );
+  } catch (error) {
+    notification.open('negative', error);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+// The breeding mode can change in another session. Load the current value.
+onMounted(() => storeRefresh.refresh().finally(load));
+watch(year, load);
+
+const columnLabels = computed<Record<string, string>>(() => ({
+  GESAMT: `${t('total')} (GESAMT)`,
+  TEIL1: t('breeding.section.early'),
+  TEIL2: t('breeding.section.summer'),
+  TEIL3: t('breeding.section.late'),
+  VORRAT: t('breeding.section.stock'),
+  SANFT: `${t('rating.temper')} (SANFT)`,
+  WABEN: `${t('rating.calm_comb')} (WABEN)`,
+  SCHWARM: `${t('rating.swarm')} (SCHWARM)`,
+  ENTWICK: `${t('rating.spring_development')} (ENTWICK)`,
+  VOLKSS: `${t('rating.colony_strength')} (VOLKSS)`
+}));
+
+const columns = computed<QTableProps['columns']>(() => [
+  {
+    name: 'name',
+    label: t('queen'),
+    align: 'left',
+    field: (row: BreedingExportRow) => row.name,
+    sortable: true
+  },
+  {
+    name: 'hives',
+    label: t('hive', 2),
+    align: 'left',
+    field: (row: BreedingExportRow) =>
+      row.placements
+        .map(placement =>
+          placement.apiary_name
+            ? `${placement.hive_name} (${placement.apiary_name})`
+            : placement.hive_name
+        )
+        .join(', ')
+  },
+  {
+    name: 'checkups',
+    label: t('checkup', 2),
+    align: 'right',
+    field: (row: BreedingExportRow) => row.checkups,
+    sortable: true
+  },
+  ...BEEBREED_COLUMNS.map(({ column, value }) => ({
+    name: column,
+    label: columnLabels.value[column] ?? column,
+    align: 'right' as const,
+    field: (row: BreedingExportRow) => value(row),
+    sortable: true
+  }))
+]);
+
+const partial = computed(() =>
+  beebreedPartialColumns(selected.value).map(({ column, queens }) => ({
+    column: columnLabels.value[column] ?? column,
+    queens: queens.join(', ')
+  }))
+);
+
+function onDownload() {
+  const exported = exportFile(
+    `beebreed_${year.value}.csv`,
+    beebreedCsv(selected.value),
+    'text/csv;charset=utf-8'
+  );
+  if (!exported) {
+    notification.open('warning', t('breeding.export.failed'), true);
+  }
+}
+</script>
+
+<template>
+  <q-card data-cy="page-performance-test" flat>
+    <div class="row justify-center q-pa-sm">
+      <div class="col-12">
+        <div class="text-body2 q-pb-sm text-center">
+          {{ $t('breeding.performanceTest') }}
+        </div>
+        <q-card-section
+          v-if="!isActive"
+          class="q-pa-xs"
+          data-cy="performance-test-mode-off"
+        >
+          <p>{{ $t('breeding.export.modeOff') }}</p>
+          <router-link
+            class="link"
+            :to="{ name: 'setting-breeding' }"
+            data-cy="performance-test-setting-link"
+          >
+            {{ $t('breeding.name') }}
+          </router-link>
+        </q-card-section>
+        <template v-else>
+          <q-card-section class="q-pa-xs">
+            <p>{{ $t('breeding.export.description') }}</p>
+            <q-banner dense class="bg-info text-white rounded-borders q-mb-sm">
+              <div>{{ $t('breeding.export.queenMustExist') }}</div>
+              <div>{{ $t('breeding.export.stockNote') }}</div>
+            </q-banner>
+            <div class="row items-center q-gutter-sm">
+              <div data-cy="performance-test-year">
+                <q-select
+                  v-model="year"
+                  :options="years"
+                  :label="$t('breeding.export.testYear')"
+                  outlined
+                  dense
+                  style="min-width: 140px"
+                />
+              </div>
+              <router-link
+                class="link"
+                :to="{ name: 'setting-breeding' }"
+                data-cy="performance-test-setting-link"
+              >
+                {{ $t('breeding.name') }}
+              </router-link>
+            </div>
+          </q-card-section>
+          <q-card-section class="q-pa-xs">
+            <q-table
+              v-model:selected="selected"
+              :rows="rows"
+              :columns="columns"
+              :loading="isLoading"
+              :no-data-label="
+                $t('breeding.export.empty', { year: year - 1, test: year })
+              "
+              :rows-per-page-options="[0]"
+              row-key="queen_id"
+              selection="multiple"
+              flat
+              dense
+              data-cy="performance-test-table"
+            >
+              <template #body-cell-name="props">
+                <q-td :props="props">
+                  <div>{{ props.row.name }}</div>
+                  <div
+                    v-for="warning in warnings(props.row)"
+                    :key="warning"
+                    class="text-caption text-warning"
+                    data-cy="performance-test-warning"
+                  >
+                    {{ warning }}
+                  </div>
+                </q-td>
+              </template>
+            </q-table>
+          </q-card-section>
+          <q-card-section class="q-pa-xs">
+            <q-banner
+              v-for="item in partial"
+              :key="item.column"
+              dense
+              class="bg-warning text-dark rounded-borders q-mb-sm"
+              data-cy="performance-test-partial"
+            >
+              {{
+                $t('breeding.export.partial', {
+                  column: item.column,
+                  queens: item.queens
+                })
+              }}
+            </q-banner>
+            <div class="row items-center q-gutter-sm">
+              <q-btn
+                color="primary"
+                icon="fas fa-download"
+                :label="$t('breeding.export.download')"
+                :disable="selected.length === 0"
+                data-cy="performance-test-download"
+                @click="onDownload"
+              />
+              <a
+                class="link"
+                :href="BEEBREED_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-cy="performance-test-beebreed-link"
+              >
+                {{ $t('breeding.export.upload') }}
+                <q-icon name="fas fa-arrow-up-right-from-square" size="xs" />
+              </a>
+            </div>
+          </q-card-section>
+        </template>
+      </div>
+    </div>
+  </q-card>
+</template>
