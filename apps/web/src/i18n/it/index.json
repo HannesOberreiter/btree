@@ -146,6 +146,15 @@
         "notFullYear": "In un alveare solo {days} giorni dell'anno di prova.",
         "unmapped": "{amount} di raccolto di tipi senza sezione di raccolto.",
         "laterYear": "Anno di prova {number}: il file crea o modifica un ulteriore anno di prova in BeeBreed (ZWEITLP). BeeBreed lo accetta solo al livello di esperienza più alto. Seleziona la regina solo se è in un'ulteriore prova di performance."
+      },
+      "warningShort": {
+        "format": "Nessun codice",
+        "year": "Anno nel codice",
+        "laterYear": "Anno di prova {number}",
+        "noRatings": "Nessuna valutazione",
+        "aboveMax": "Valutazione sopra {max}",
+        "notFullYear": "{days} giorni",
+        "unmapped": "{amount} senza sezione"
       }
     },
     "lockedFields": "La modalità allevamento dell'azienda imposta alcune di queste voci:",

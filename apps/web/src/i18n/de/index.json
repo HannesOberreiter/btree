@@ -146,6 +146,15 @@
         "notFullYear": "Nur {days} Tage des Prüfjahres in einem Volk.",
         "unmapped": "{amount} Ernte von Erntearten ohne Ernteabschnitt.",
         "laterYear": "Prüfjahr {number}: Die Datei legt in BeeBreed ein weiteres Prüfjahr an oder ändert es (ZWEITLP). BeeBreed nimmt es nur mit der höchsten Expertenstufe an. Wähle die Königin nur aus, wenn sie in einer weiteren Leistungsprüfung ist."
+      },
+      "warningShort": {
+        "format": "Kein Code",
+        "year": "Jahr im Code",
+        "laterYear": "Prüfjahr {number}",
+        "noRatings": "Keine Bewertungen",
+        "aboveMax": "Bewertung über {max}",
+        "notFullYear": "{days} Tage",
+        "unmapped": "{amount} ohne Abschnitt"
       }
     },
     "lockedFields": "Der Zuchtmodus der Imkerei legt einige dieser Einträge fest:",

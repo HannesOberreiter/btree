@@ -148,5 +148,26 @@ test.describe('user - Performance test', () => {
         `DE-44-101-2-${born};${year};;;;2;\r\n` +
         `DE-44-101-5-${born - 1};${year};j;;;1;\r\n`
     );
+
+    // Short warning label, full text in the tooltip.
+    const warning = dataCy('performance-test-warning').filter({
+      hasText: 'Test year 2'
+    });
+    await expect(warning).toHaveCount(1);
+    await warning.hover();
+    await expect(page.locator('.q-tooltip')).toContainText(
+      'BeeBreed accepts it only at the highest expertise level'
+    );
+
+    // The search filters by queen and by hive.
+    const search = dataCy('performance-test-search');
+    await search.fill('Queen 3');
+    await expect(table.locator('tbody tr')).toHaveCount(1);
+    await expect(table.locator('tbody tr')).toContainText('No queen code');
+    await search.fill('Hive 2');
+    await expect(table.locator('tbody tr')).toHaveCount(1);
+    await expect(table.locator('tbody tr')).toContainText(
+      `DE-44-101-2-${born}`
+    );
   });
 });

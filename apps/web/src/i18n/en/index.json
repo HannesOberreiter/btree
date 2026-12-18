@@ -146,6 +146,15 @@
         "notFullYear": "In a hive for {days} days of the test year only.",
         "unmapped": "{amount} harvest of types without a harvest section.",
         "laterYear": "Test year {number}: the file creates or changes a further test year in BeeBreed (ZWEITLP). BeeBreed accepts it only at the highest expertise level. Select the queen only if she is in a further performance test."
+      },
+      "warningShort": {
+        "format": "No queen code",
+        "year": "Code year",
+        "laterYear": "Test year {number}",
+        "noRatings": "No ratings",
+        "aboveMax": "Rating above {max}",
+        "notFullYear": "{days} days",
+        "unmapped": "{amount} without section"
       }
     },
     "lockedFields": "The breeding mode of the company sets some of these entries:",

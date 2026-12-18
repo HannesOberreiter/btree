@@ -146,6 +146,15 @@
         "notFullYear": "Dans une ruche seulement {days} jours de l'année de test.",
         "unmapped": "{amount} de récolte de types sans section de récolte.",
         "laterYear": "Année de test {number} : le fichier crée ou modifie une année de test supplémentaire dans BeeBreed (ZWEITLP). BeeBreed l'accepte seulement au niveau d'expertise le plus élevé. Sélectionnez la reine seulement si elle est dans un testage supplémentaire."
+      },
+      "warningShort": {
+        "format": "Pas de code",
+        "year": "Année du code",
+        "laterYear": "Année de test {number}",
+        "noRatings": "Aucune évaluation",
+        "aboveMax": "Évaluation au-dessus de {max}",
+        "notFullYear": "{days} jours",
+        "unmapped": "{amount} sans section"
       }
     },
     "lockedFields": "Le mode élevage de l'entreprise définit certaines de ces entrées :",
