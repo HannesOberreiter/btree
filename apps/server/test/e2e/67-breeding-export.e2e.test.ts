@@ -139,6 +139,7 @@ describe('/api/v1/breeding/export', () => {
 
   let first = 0;
   let second = 0;
+  let older = 0;
   let firstApiary = 0;
   let secondApiary = 0;
 
@@ -185,8 +186,12 @@ describe('/api/v1/breeding/export', () => {
     await place(first, b, '2031-07-01');
     second = await addQueen('Not a code', '2030-05-01');
     await place(second, c, '2031-03-01');
-    const older = await addQueen('DE-44-101-2-2029', '2029-05-01');
+    // Second test year.
+    older = await addQueen('DE-44-101-2-2029', '2029-05-01');
     await place(older, d, '2031-01-01');
+    // Born in the test year: not in the export.
+    const young = await addQueen('DE-44-101-5-2031', '2031-05-01');
+    await place(young, a, '2031-07-01', '2031-12-01');
     const removed = await addQueen('DE-44-101-3-2030', '2030-05-01', true);
     await place(removed, e, '2031-01-01');
     // The placement ends at the start of the test year (exclusive end).
@@ -259,12 +264,12 @@ describe('/api/v1/breeding/export', () => {
     const rows = res.body.results.filter((row: any) =>
       queens.includes(row.queen_id),
     );
-    // Only queens born in 2030, not deleted, and in a hive in 2031.
+    // Only queens born before 2031, not deleted, and in a hive in 2031.
     expect(
       rows
         .map((row: any) => row.queen_id)
         .sort((x: number, y: number) => x - y),
-    ).toEqual([first, second].sort((x, y) => x - y));
+    ).toEqual([first, second, older].sort((x, y) => x - y));
 
     const row = rows.find((item: any) => item.queen_id === first);
     expect(row).toMatchObject({
@@ -317,6 +322,14 @@ describe('/api/v1/breeding/export', () => {
       above_max: false,
       ratings: { temper: null, swarm: null },
       harvest: { total: null, unmapped: null },
+    });
+
+    // The queen of the second test year has her own values.
+    expect(rows.find((item: any) => item.queen_id === older)).toMatchObject({
+      date: '2029-05-01',
+      full_year: true,
+      checkups: 1,
+      ratings: { temper: 2 },
     });
   });
 });

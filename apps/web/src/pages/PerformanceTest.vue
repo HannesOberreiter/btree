@@ -13,7 +13,9 @@ import {
   BREEDING_RATING_MAX,
   beebreedCsv,
   beebreedPartialColumns,
-  checkBreedingCode
+  beebreedTestYearNumber,
+  checkBreedingCode,
+  isBeebreedLaterTestYear
 } from '@/helpers/breeding';
 import { useAuthUserStore } from '@/stores/auth';
 import { useRefreshStore } from '@/stores/refresh';
@@ -55,6 +57,13 @@ function warnings(row: BreedingExportRow) {
   } else if (code === 'year') {
     list.push(t('breeding.export.warning.year'));
   }
+  if (isBeebreedLaterTestYear(row, year.value)) {
+    list.push(
+      t('breeding.export.warning.laterYear', {
+        number: beebreedTestYearNumber(row.date, year.value)
+      })
+    );
+  }
   if (Object.values(row.ratings).every(value => value === null)) {
     list.push(t('breeding.export.warning.noRatings'));
   }
@@ -92,10 +101,13 @@ async function load() {
       return;
     }
     rows.value = response.results;
-    // Rows with a valid code and with data are selected. The user can add
-    // the others.
+    // Rows of the first test year with a valid code and with data are
+    // selected. The user can add the others.
     selected.value = response.results.filter(
-      row => codeProblem(row) === null && hasData(row)
+      row =>
+        codeProblem(row) === null &&
+        hasData(row) &&
+        !isBeebreedLaterTestYear(row, year.value)
     );
   } catch (error) {
     if (current === request) {
@@ -172,7 +184,7 @@ const partial = computed(() =>
 function onDownload() {
   const exported = exportFile(
     `beebreed_${year.value}.csv`,
-    beebreedCsv(selected.value),
+    beebreedCsv(selected.value, year.value),
     'text/csv;charset=utf-8'
   );
   if (!exported) {
@@ -236,7 +248,7 @@ function onDownload() {
               :columns="columns"
               :loading="isLoading"
               :no-data-label="
-                $t('breeding.export.empty', { year: year - 1, test: year })
+                $t('breeding.export.empty', { year })
               "
               :rows-per-page-options="[0]"
               row-key="queen_id"

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { breedingSystemSchema } from './company.schema.js';
 
 export const breedingExportQuerySchema = z.object({
-  /** Test year. The export lists the queens born in the year before. */
+  /** Test year. The export lists the queens born before the test year. */
   year: z.coerce.number().int().min(1990).max(2100),
 });
 export type BreedingExportQuery = z.infer<typeof breedingExportQuerySchema>;

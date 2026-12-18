@@ -57,6 +57,8 @@ export const BEEBREED_URL = 'https://beebreed.eu';
 
 export interface BreedingExportValues {
   name: string | null;
+  /** Birth day of the queen, `YYYY-MM-DD`. */
+  date: string | null;
   ratings: Record<(typeof BREEDING_RATINGS)[number], number | null>;
   harvest: Record<BreedingSection | 'total', number | null>;
 }
@@ -97,20 +99,47 @@ export function beebreedPartialColumns(rows: BreedingExportValues[]) {
     .filter(({ queens }) => queens.length > 0);
 }
 
+/**
+ * Number of the test year of a queen: 1 for a queen born in the year before
+ * the test year, 2 or more for an older queen. Null without a birth day.
+ */
+export function beebreedTestYearNumber(date: string | null, year: number) {
+  return date ? year - Number(date.slice(0, 4)) : null;
+}
+
+/** True for a later test year, which BeeBreed stores with `ZWEITLP`. */
+export function isBeebreedLaterTestYear(
+  row: BreedingExportValues,
+  year: number
+) {
+  return (beebreedTestYearNumber(row.date, year) ?? 0) > 1;
+}
+
 function formatNumber(value: number | null) {
   return value === null ? '' : String(Math.round(value * 100) / 100);
 }
 
 /**
  * CSV for the BeeBreed data import: separator `;`, decimal point `.`, no
- * quotes. Columns without data are left out.
+ * quotes. Columns without data are left out. When a queen is in a later test
+ * year, the file has the test year in `JST` for all queens and `j` in
+ * `ZWEITLP` for the queens in a later test year. Without such a queen, the
+ * file has neither column, and BeeBreed uses birth year + 1.
  */
-export function beebreedCsv(rows: BreedingExportValues[]) {
+export function beebreedCsv(rows: BreedingExportValues[], year: number) {
   const columns = beebreedColumns(rows);
+  const later = rows.some(row => isBeebreedLaterTestYear(row, year));
   const lines = [
-    ['1A', ...columns.map(({ column }) => column)],
+    [
+      '1A',
+      ...(later ? ['JST', 'ZWEITLP'] : []),
+      ...columns.map(({ column }) => column)
+    ],
     ...rows.map(row => [
       (row.name ?? '').trim(),
+      ...(later
+        ? [String(year), isBeebreedLaterTestYear(row, year) ? 'j' : '']
+        : []),
       ...columns.map(({ value }) => formatNumber(value(row)))
     ])
   ];

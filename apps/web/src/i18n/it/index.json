@@ -128,7 +128,7 @@
     },
     "description": "La modalità allevamento prepara i dati dell'azienda per la prova di performance di un sistema di allevamento. Solo un amministratore può modificarla.",
     "export": {
-      "description": "Esporta i valori della prova di performance di un anno di prova come file per l'importazione dati di BeeBreed. L'elenco mostra le regine nate nell'anno prima dell'anno di prova che erano in un alveare nell'anno di prova. Contano solo i controlli e i raccolti completati.",
+      "description": "Esporta i valori della prova di performance di un anno di prova come file per l'importazione dati di BeeBreed. L'elenco mostra le regine nate prima dell'anno di prova che erano in un alveare nell'anno di prova. Contano solo i controlli e i raccolti completati.",
       "modeOff": "La prova di performance richiede una modalità di allevamento. Scegli un sistema di allevamento nelle impostazioni della modalità di allevamento.",
       "testYear": "Anno di prova",
       "queenMustExist": "Ogni regina deve esistere in BeeBreed prima del caricamento. Il file modifica solo le regine esistenti.",
@@ -136,7 +136,7 @@
       "partial": "Il caricamento cancella in BeeBreed il valore {column} salvato di queste regine: {queens}",
       "download": "Scarica CSV",
       "upload": "Carica il file in BeeBreed",
-      "empty": "Nessuna regina nata nel {year} era in un alveare nel {test}.",
+      "empty": "Nessuna regina era in un alveare nel {year}.",
       "failed": "Il browser non ha salvato il file.",
       "warning": {
         "format": "Il nome non è un codice regina.",
@@ -144,7 +144,8 @@
         "noRatings": "Nessuna valutazione.",
         "aboveMax": "Un controllo ha una valutazione superiore a {max}.",
         "notFullYear": "In un alveare solo {days} giorni dell'anno di prova.",
-        "unmapped": "{amount} di raccolto di tipi senza sezione di raccolto."
+        "unmapped": "{amount} di raccolto di tipi senza sezione di raccolto.",
+        "laterYear": "Anno di prova {number}: il file crea o modifica un ulteriore anno di prova in BeeBreed (ZWEITLP). BeeBreed lo accetta solo al livello di esperienza più alto. Seleziona la regina solo se è in un'ulteriore prova di performance."
       }
     },
     "lockedFields": "La modalità allevamento dell'azienda imposta alcune di queste voci:",

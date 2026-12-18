@@ -46,8 +46,9 @@ function inPeriod(day: Day | null, from: Day, to: Day) {
 
 /**
  * Performance test values of the queens for one test year, one row per
- * queen. The export lists the queens born in the year before the test year
- * that were in a hive in the test year.
+ * queen. The export lists the queens born before the test year that were in
+ * a hive in the test year. A queen born in the year before the test year is
+ * in her first test year, an older queen in a later test year.
  *
  * The values do not depend on the breeding system. The client maps them to
  * the file format of the system and checks the queen codes.
@@ -89,7 +90,6 @@ export async function listBreedingExport(
     ])
     .where('queen_placements.user_id', '=', companyId)
     .where('queens.deleted', '=', false)
-    .where('queens.date', '>=', new Date(`${input.year - 1}-01-01`))
     .where('queens.date', '<', new Date(yearStart))
     .where('queen_placements.from_date', '<', new Date(yearEnd))
     .where('queen_placements.to_date', '>', new Date(yearStart))

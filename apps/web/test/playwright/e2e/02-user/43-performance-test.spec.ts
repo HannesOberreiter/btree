@@ -6,6 +6,10 @@ const backendURL =
   process.env.PLAYWRIGHT_BACKEND_URL ?? 'http://localhost:8101';
 const apiOrigin = process.env.PLAYWRIGHT_API_ORIGIN ?? 'http://localhost:8001';
 
+// Queens born in the year before the test year are in the first test year.
+const year = new Date().getFullYear();
+const born = year - 1;
+
 const ratings = {
   temper: null,
   calm_comb: null,
@@ -25,15 +29,15 @@ function row(id: number, name: string, values: Record<string, unknown>) {
   return {
     queen_id: id,
     name,
-    date: '2025-05-01',
+    date: `${born}-05-01`,
     placements: [
       {
         hive_id: id,
         hive_name: `Hive ${id}`,
         apiary_id: 1,
         apiary_name: 'Apiary',
-        from_date: '2026-01-01',
-        to_date: '2027-01-01'
+        from_date: `${year}-01-01`,
+        to_date: `${year + 1}-01-01`
       }
     ],
     days: 365,
@@ -72,7 +76,6 @@ test.describe('user - Performance test', () => {
       data: { breeding_system: 'beebreed' }
     });
     expect(response.ok()).toBe(true);
-    const year = new Date().getFullYear();
     let query = '';
     await page.route('**/v1/breeding/export?**', route => {
       query = new URL(route.request().url()).search;
@@ -81,11 +84,11 @@ test.describe('user - Performance test', () => {
           breeding_system: 'beebreed',
           year,
           results: [
-            row(1, 'DE-44-101-1-2025', {
+            row(1, `DE-44-101-1-${born}`, {
               ratings: { ...ratings, temper: 3.256, swarm: 2 },
               harvest: { ...harvest, early: 10.5, total: 10.5 }
             }),
-            row(2, 'DE-44-101-2-2025', {
+            row(2, `DE-44-101-2-${born}`, {
               ratings: { ...ratings, temper: 2 }
             }),
             row(3, 'Queen 3', {
@@ -94,7 +97,12 @@ test.describe('user - Performance test', () => {
               ratings: { ...ratings, temper: 4 }
             }),
             // No data: not selected and not in the file.
-            row(4, 'DE-44-101-4-2025', {})
+            row(4, `DE-44-101-4-${born}`, {}),
+            // Second test year: not selected by default.
+            row(5, `DE-44-101-5-${born - 1}`, {
+              date: `${born - 1}-05-01`,
+              ratings: { ...ratings, temper: 1 }
+            })
           ]
         }
       });
@@ -102,11 +110,11 @@ test.describe('user - Performance test', () => {
 
     await page.goto('performance-test');
     const table = dataCy('performance-test-table');
-    await expect(table.locator('tbody tr')).toHaveCount(4);
+    await expect(table.locator('tbody tr')).toHaveCount(5);
     expect(query).toBe(`?year=${year}`);
     // Queen 3: no valid code and not in a hive for the full year. Queen 4:
-    // no ratings.
-    await expect(dataCy('performance-test-warning')).toHaveCount(3);
+    // no ratings. Queen 5: second test year.
+    await expect(dataCy('performance-test-warning')).toHaveCount(4);
     await expect(dataCy('performance-test-beebreed-link')).toHaveAttribute(
       'href',
       'https://beebreed.eu'
@@ -115,7 +123,7 @@ test.describe('user - Performance test', () => {
     // stored GESAMT, TEIL1 and SCHWARM.
     const partial = dataCy('performance-test-partial');
     await expect(partial).toHaveCount(3);
-    await expect(partial.first()).toContainText('DE-44-101-2-2025');
+    await expect(partial.first()).toContainText(`DE-44-101-2-${born}`);
 
     const downloadPromise = page.waitForEvent('download');
     await dataCy('performance-test-download').click();
@@ -124,8 +132,21 @@ test.describe('user - Performance test', () => {
     const path = await download.path();
     expect(await readFile(path!, 'utf8')).toBe(
       '1A;GESAMT;TEIL1;SANFT;SCHWARM\r\n' +
-        'DE-44-101-1-2025;10.5;10.5;3.26;2\r\n' +
-        'DE-44-101-2-2025;;;2;\r\n'
+        `DE-44-101-1-${born};10.5;10.5;3.26;2\r\n` +
+        `DE-44-101-2-${born};;;2;\r\n`
+    );
+
+    // With a queen of a later test year, the file has JST for all queens
+    // and ZWEITLP for that queen.
+    await table.locator('tbody tr').nth(4).locator('.q-checkbox').click();
+    const laterPromise = page.waitForEvent('download');
+    await dataCy('performance-test-download').click();
+    const later = await laterPromise;
+    expect(await readFile((await later.path())!, 'utf8')).toBe(
+      '1A;JST;ZWEITLP;GESAMT;TEIL1;SANFT;SCHWARM\r\n' +
+        `DE-44-101-1-${born};${year};;10.5;10.5;3.26;2\r\n` +
+        `DE-44-101-2-${born};${year};;;;2;\r\n` +
+        `DE-44-101-5-${born - 1};${year};j;;;1;\r\n`
     );
   });
 });
