@@ -128,7 +128,10 @@
     },
     "description": "Le mode élevage prépare les données de l'entreprise pour le testage d'un système d'élevage. Seul un administrateur peut le modifier.",
     "export": {
-      "description": "Exportez les valeurs du testage d'une année de test dans un fichier pour l'import de données BeeBreed. La liste montre les reines nées avant l'année de test et qui étaient dans une ruche pendant l'année de test. Seuls les contrôles et récoltes terminés comptent.",
+      "birthYear": "Année de naissance",
+      "birthYearAll": "Toutes les années de naissance",
+      "birthYearOption": "{year} (année de test {number})",
+      "description": "Exportez les valeurs du testage d'une année de test dans un fichier pour l'import de données BeeBreed. La liste montre les reines de l'année de naissance choisie qui étaient dans une ruche pendant l'année de test. Seuls les contrôles et récoltes terminés comptent.",
       "modeOff": "Le testage des performances nécessite un mode d'élevage. Choisissez un système d'élevage dans les réglages du mode d'élevage.",
       "testYear": "Année de test",
       "queenMustExist": "Chaque reine doit exister dans BeeBreed avant l'envoi. Le fichier modifie seulement les reines existantes.",
@@ -146,6 +149,15 @@
         "notFullYear": "Dans une ruche seulement {days} jours de l'année de test.",
         "unmapped": "{amount} de récolte de types sans section de récolte.",
         "laterYear": "Année de test {number} : le fichier crée ou modifie une année de test supplémentaire dans BeeBreed (ZWEITLP). BeeBreed l'accepte seulement au niveau d'expertise le plus élevé. Sélectionnez la reine seulement si elle est dans un testage supplémentaire."
+      },
+      "warningShort": {
+        "format": "Pas de code",
+        "year": "Année du code",
+        "laterYear": "Année de test {number}",
+        "noRatings": "Aucune évaluation",
+        "aboveMax": "Évaluation au-dessus de {max}",
+        "notFullYear": "{days} jours",
+        "unmapped": "{amount} sans section"
       }
     },
     "lockedFields": "Le mode élevage de l'entreprise définit certaines de ces entrées :",

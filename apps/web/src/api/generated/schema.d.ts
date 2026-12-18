@@ -1410,6 +1410,7 @@ export interface paths {
     get: {
       parameters: {
         query: {
+          birth_year?: number;
           year: number;
         };
         header?: never;

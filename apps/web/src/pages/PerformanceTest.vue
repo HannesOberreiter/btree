@@ -30,10 +30,27 @@ const { company } = storeToRefs(storeUser);
 const currentYear = new Date().getFullYear();
 const year = ref(currentYear);
 const years = Array.from({ length: 11 }, (_, index) => currentYear - index);
+// Birth year filter, relative to the test year: 1 is the first test year
+// (born in the year before), 2 the second, 0 all queens born before the
+// test year. The server filters, so a large company does not load all its
+// queens.
+const testYearNumber = ref(1);
+const birthYearOptions = computed(() => [
+  ...[1, 2].map(number => ({
+    value: number,
+    label: t('breeding.export.birthYearOption', {
+      year: year.value - number,
+      number
+    })
+  })),
+  { value: 0, label: t('breeding.export.birthYearAll') }
+]);
+const pagination = ref({ rowsPerPage: 50 });
 
 const rows = ref<BreedingExportRow[]>([]);
 const selected = ref<BreedingExportRow[]>([]);
 const isLoading = ref(false);
+const filter = ref('');
 
 const isActive = computed(() => company.value.breeding_system === 'beebreed');
 
@@ -49,38 +66,39 @@ function codeProblem(row: BreedingExportRow) {
   return system ? checkBreedingCode(system, row.name ?? '', row.date) : null;
 }
 
+// Warnings of a row: a short label for the table and the full text for the
+// tooltip.
 function warnings(row: BreedingExportRow) {
-  const list: string[] = [];
+  const list: { key: string; values?: Record<string, unknown> }[] = [];
   const code = codeProblem(row);
   if (code === 'format') {
-    list.push(t('breeding.export.warning.format'));
+    list.push({ key: 'format' });
   } else if (code === 'year') {
-    list.push(t('breeding.export.warning.year'));
+    list.push({ key: 'year' });
   }
   if (isBeebreedLaterTestYear(row, year.value)) {
-    list.push(
-      t('breeding.export.warning.laterYear', {
-        number: beebreedTestYearNumber(row.date, year.value)
-      })
-    );
+    list.push({
+      key: 'laterYear',
+      values: { number: beebreedTestYearNumber(row.date, year.value) }
+    });
   }
   if (Object.values(row.ratings).every(value => value === null)) {
-    list.push(t('breeding.export.warning.noRatings'));
+    list.push({ key: 'noRatings' });
   }
   if (row.above_max) {
-    list.push(
-      t('breeding.export.warning.aboveMax', { max: BREEDING_RATING_MAX })
-    );
+    list.push({ key: 'aboveMax', values: { max: BREEDING_RATING_MAX } });
   }
   if (!row.full_year) {
-    list.push(t('breeding.export.warning.notFullYear', { days: row.days }));
+    list.push({ key: 'notFullYear', values: { days: row.days } });
   }
   if (row.harvest.unmapped !== null) {
-    list.push(
-      t('breeding.export.warning.unmapped', { amount: row.harvest.unmapped })
-    );
+    list.push({ key: 'unmapped', values: { amount: row.harvest.unmapped } });
   }
-  return list;
+  return list.map(({ key, values = {} }) => ({
+    key,
+    label: t(`breeding.export.warningShort.${key}`, values),
+    text: t(`breeding.export.warning.${key}`, values)
+  }));
 }
 
 // A year change starts a new request. A response of an older request is
@@ -95,7 +113,10 @@ async function load() {
   isLoading.value = true;
   try {
     const response = (await api.get('/v1/breeding/export', {
-      year: year.value
+      year: year.value,
+      ...(testYearNumber.value > 0
+        ? { birth_year: year.value - testYearNumber.value }
+        : {})
     })) as BreedingExportResponse;
     if (current !== request) {
       return;
@@ -122,7 +143,7 @@ async function load() {
 
 // The breeding mode can change in another session. Load the current value.
 onMounted(() => storeRefresh.refresh().finally(load));
-watch(year, load);
+watch([year, testYearNumber], load);
 
 const columnLabels = computed<Record<string, string>>(() => ({
   GESAMT: `${t('total')} (GESAMT)`,
@@ -217,7 +238,7 @@ function onDownload() {
         <template v-else>
           <q-card-section class="q-pa-xs">
             <p>{{ $t('breeding.export.description') }}</p>
-            <q-banner dense class="bg-info text-white rounded-borders q-mb-sm">
+            <q-banner dense class="bg-info text-dark rounded-borders q-mb-sm">
               <div>{{ $t('breeding.export.queenMustExist') }}</div>
               <div>{{ $t('breeding.export.stockNote') }}</div>
             </q-banner>
@@ -232,6 +253,32 @@ function onDownload() {
                   style="min-width: 140px"
                 />
               </div>
+              <div data-cy="performance-test-birth-year">
+                <q-select
+                  v-model="testYearNumber"
+                  :options="birthYearOptions"
+                  :label="$t('breeding.export.birthYear')"
+                  emit-value
+                  map-options
+                  outlined
+                  dense
+                  style="min-width: 200px"
+                />
+              </div>
+              <q-input
+                v-model="filter"
+                outlined
+                dense
+                clearable
+                debounce="300"
+                :label="$t('search')"
+                style="min-width: 200px"
+                data-cy="performance-test-search"
+              >
+                <template #prepend>
+                  <q-icon name="fas fa-search" size="xs" />
+                </template>
+              </q-input>
               <router-link
                 class="link"
                 :to="{ name: 'setting-breeding' }"
@@ -246,9 +293,11 @@ function onDownload() {
               v-model:selected="selected"
               :rows="rows"
               :columns="columns"
+              :filter="filter"
               :loading="isLoading"
               :no-data-label="$t('breeding.export.empty', { year })"
-              :rows-per-page-options="[0]"
+              v-model:pagination="pagination"
+              :rows-per-page-options="[50, 100, 0]"
               row-key="queen_id"
               selection="multiple"
               flat
@@ -258,13 +307,23 @@ function onDownload() {
               <template #body-cell-name="props">
                 <q-td :props="props">
                   <div>{{ props.row.name }}</div>
-                  <div
-                    v-for="warning in warnings(props.row)"
-                    :key="warning"
-                    class="text-caption text-warning"
-                    data-cy="performance-test-warning"
-                  >
-                    {{ warning }}
+                  <div class="row q-gutter-xs">
+                    <q-chip
+                      v-for="warning in warnings(props.row)"
+                      :key="warning.key"
+                      dense
+                      square
+                      size="sm"
+                      color="warning"
+                      text-color="dark"
+                      class="q-ml-none"
+                      data-cy="performance-test-warning"
+                    >
+                      {{ warning.label }}
+                      <q-tooltip max-width="320px">
+                        {{ warning.text }}
+                      </q-tooltip>
+                    </q-chip>
                   </div>
                 </q-td>
               </template>
