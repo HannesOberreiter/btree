@@ -6,3 +6,6 @@
 
 /* Microphone permission prompt. */
 "NSMicrophoneUsageDescription" = "b.tree verwendet das Mikrofon, wenn du eine Sprachnachricht für den Assistenten WizBee aufnimmst, zum Beispiel eine Frage zur Varroabehandlung. b.tree sendet die Aufnahme an Mistral AI, das sie in Text umwandelt. Das Mikrofon nimmt auch den Ton auf, wenn du ein Video für deine Dropbox aufnimmst.";
+
+/* NFC permission prompt. */
+"NFCReaderUsageDescription" = "b.tree verwendet NFC, um den Tag an einem Stock zu lesen und zu beschreiben. Wenn du einen Tag scannst, öffnet b.tree diesen Stock oder wählt ihn in einem QuickTool aus.";
