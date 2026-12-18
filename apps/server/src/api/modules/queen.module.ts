@@ -335,6 +335,7 @@ function statsPlacements(db: Database, companyId: number) {
 /**
  * One row per placement of a queen, with the mean checkup ratings and the
  * harvest sums of the hive in the placement period `[move_date, to_date)`.
+ * Only done, not deleted checkups and harvests count.
  * `id` is the queen id, `placement_id` is unique per row.
  */
 export async function listQueenStats(
@@ -470,6 +471,8 @@ export async function listQueenStats(
             sql<string | null>`AVG(NULLIF(strong,0))`.as('strong'),
           ])
           .where('hive_id', '=', row.hive_id)
+          .where('deleted', '=', false)
+          .where('done', '=', true)
           .where('date', '>=', row.move_date)
           .where('date', '<', end)
           .executeTakeFirst(),
@@ -480,6 +483,8 @@ export async function listQueenStats(
             db.fn.sum('amount').as('amount'),
           ])
           .where('hive_id', '=', row.hive_id)
+          .where('deleted', '=', false)
+          .where('done', '=', true)
           .where('date', '>=', row.move_date)
           .where('date', '<', end)
           .executeTakeFirst(),
