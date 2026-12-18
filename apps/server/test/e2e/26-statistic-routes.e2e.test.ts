@@ -441,14 +441,14 @@ describe('statistic routes', () => {
       { deleted: true, done: true },
       { deleted: false, done: false },
     ];
-    const task = {
+    const baseRow = {
       date: new Date('2002-07-01'),
       enddate: new Date('2002-07-01'),
       hive_id: hiveId,
       user_id: 1,
     };
     const taskRows = states.map((state, index) => ({
-      ...task,
+      ...baseRow,
       ...state,
       amount: index === 0 ? '10' : '100',
     }));
@@ -459,7 +459,7 @@ describe('statistic routes', () => {
       .insertInto('checkups')
       .values(
         states.map((state, index) => ({
-          ...task,
+          ...baseRow,
           ...state,
           brood: index === 0 ? 4 : 1,
           varroa: index === 0 ? 2 : 50,
