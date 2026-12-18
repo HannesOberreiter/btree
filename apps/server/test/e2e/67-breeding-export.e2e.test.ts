@@ -93,7 +93,7 @@ describe('/api/v1/breeding/export', () => {
     hiveId: number,
     date: string,
     values: Record<string, number>,
-    state: { done?: boolean; deleted?: boolean } = {},
+    state: { done?: boolean; deleted?: boolean; enddate?: string } = {},
   ) {
     await db
       .insertInto('checkups')
@@ -101,7 +101,7 @@ describe('/api/v1/breeding/export', () => {
         hive_id: hiveId,
         user_id: companyId,
         date: new Date(date),
-        enddate: new Date(date),
+        enddate: new Date(state.enddate ?? date),
         done: state.done ?? true,
         deleted: state.deleted ?? false,
         ...values,
@@ -113,7 +113,7 @@ describe('/api/v1/breeding/export', () => {
     date: string,
     typeId: number,
     amount: number,
-    done = true,
+    state: { done?: boolean; deleted?: boolean } = {},
   ) {
     await db
       .insertInto('harvests')
@@ -124,7 +124,8 @@ describe('/api/v1/breeding/export', () => {
         date: new Date(date),
         enddate: new Date(date),
         amount,
-        done,
+        done: state.done ?? true,
+        deleted: state.deleted ?? false,
       })
       .execute();
   }
@@ -188,6 +189,9 @@ describe('/api/v1/breeding/export', () => {
     await place(older, d, '2031-01-01');
     const removed = await addQueen('DE-44-101-3-2030', '2030-05-01', true);
     await place(removed, e, '2031-01-01');
+    // The placement ends at the start of the test year (exclusive end).
+    const ended = await addQueen('DE-44-101-4-2030', '2030-05-01');
+    await place(ended, c, '2030-06-01', '2031-01-01');
 
     await checkup(a, '2030-12-01', { temper: 1 });
     await checkup(a, '2031-04-01', {
@@ -197,7 +201,9 @@ describe('/api/v1/breeding/export', () => {
       spring_development: 3,
     });
     await checkup(a, '2031-05-01', { temper: 4, swarm: 3, calm_comb: 0 });
-    await checkup(a, '2031-06-30', { temper: 5 });
+    // A task belongs to the queen of its date, not of its enddate.
+    await checkup(a, '2031-06-30', { temper: 5 }, { enddate: '2031-07-05' });
+    await checkup(b, '2031-06-25', { temper: 1 }, { enddate: '2031-07-02' });
     // The queen left hive a on 2031-07-01.
     await checkup(a, '2031-07-01', { temper: 1 });
     await checkup(b, '2031-08-01', { temper: 1 }, { done: false });
@@ -211,7 +217,8 @@ describe('/api/v1/breeding/export', () => {
     await harvest(a, '2031-05-15', early, 10.5);
     await harvest(b, '2031-08-15', stock, 3);
     await harvest(b, '2031-08-16', plain, 7);
-    await harvest(b, '2031-08-17', early, 100, false);
+    await harvest(b, '2031-08-17', early, 100, { done: false });
+    await harvest(b, '2031-08-18', early, 100, { deleted: true });
   });
 
   afterAll(async () => {
@@ -252,7 +259,7 @@ describe('/api/v1/breeding/export', () => {
     const rows = res.body.results.filter((row: any) =>
       queens.includes(row.queen_id),
     );
-    // Only queens born in 2030 and not deleted.
+    // Only queens born in 2030, not deleted, and in a hive in 2031.
     expect(
       rows
         .map((row: any) => row.queen_id)

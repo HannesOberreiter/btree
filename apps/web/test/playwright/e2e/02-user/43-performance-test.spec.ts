@@ -92,7 +92,9 @@ test.describe('user - Performance test', () => {
               full_year: false,
               days: 100,
               ratings: { ...ratings, temper: 4 }
-            })
+            }),
+            // No data: not selected and not in the file.
+            row(4, 'DE-44-101-4-2025', {})
           ]
         }
       });
@@ -100,10 +102,11 @@ test.describe('user - Performance test', () => {
 
     await page.goto('performance-test');
     const table = dataCy('performance-test-table');
-    await expect(table.locator('tbody tr')).toHaveCount(3);
+    await expect(table.locator('tbody tr')).toHaveCount(4);
     expect(query).toBe(`?year=${year}`);
-    // Queen 3: no valid code and not in a hive for the full year.
-    await expect(dataCy('performance-test-warning')).toHaveCount(2);
+    // Queen 3: no valid code and not in a hive for the full year. Queen 4:
+    // no ratings.
+    await expect(dataCy('performance-test-warning')).toHaveCount(3);
     await expect(dataCy('performance-test-beebreed-link')).toHaveAttribute(
       'href',
       'https://beebreed.eu'

@@ -74,15 +74,23 @@ function warnings(row: BreedingExportRow) {
   return list;
 }
 
+// A year change starts a new request. A response of an older request is
+// ignored, so the table always shows the selected year.
+let request = 0;
+
 async function load() {
   if (!isActive.value) {
     return;
   }
+  const current = ++request;
   isLoading.value = true;
   try {
     const response = (await api.get('/v1/breeding/export', {
       year: year.value
     })) as BreedingExportResponse;
+    if (current !== request) {
+      return;
+    }
     rows.value = response.results;
     // Rows with a valid code and with data are selected. The user can add
     // the others.
@@ -90,9 +98,13 @@ async function load() {
       row => codeProblem(row) === null && hasData(row)
     );
   } catch (error) {
-    notification.open('negative', error);
+    if (current === request) {
+      notification.open('negative', error);
+    }
   } finally {
-    isLoading.value = false;
+    if (current === request) {
+      isLoading.value = false;
+    }
   }
 }
 
@@ -268,7 +280,7 @@ function onDownload() {
                 color="primary"
                 icon="fas fa-download"
                 :label="$t('breeding.export.download')"
-                :disable="selected.length === 0"
+                :disable="selected.length === 0 || isLoading"
                 data-cy="performance-test-download"
                 @click="onDownload"
               />
