@@ -1400,6 +1400,79 @@ export interface paths {
     };
     trace?: never;
   };
+  '/v1/breeding/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query: {
+          year: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {string} */
+              breeding_system: 'beebreed';
+              results: {
+                above_max: boolean;
+                checkups: number;
+                date: string | null;
+                days: number;
+                full_year: boolean;
+                harvest: {
+                  early: number | null;
+                  late: number | null;
+                  stock: number | null;
+                  summer: number | null;
+                  total: number | null;
+                  unmapped: number | null;
+                };
+                name: string | null;
+                placements: {
+                  apiary_id: number | null;
+                  apiary_name: string | null;
+                  from_date: string;
+                  hive_id: number;
+                  hive_name: string | null;
+                  to_date: string;
+                }[];
+                queen_id: number;
+                ratings: {
+                  calm_comb: number | null;
+                  colony_strength: number | null;
+                  spring_development: number | null;
+                  swarm: number | null;
+                  temper: number | null;
+                };
+              }[];
+              year: number;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/calendar/checkup': {
     parameters: {
       query?: never;

@@ -79,6 +79,14 @@ const routes: RouteRecordRaw[] = [
           hideReadOnly: true
         },
         component: () => import('@/pages/WizBee.vue')
+      },
+      {
+        path: '/performance-test',
+        name: 'performance-test',
+        meta: {
+          title: 'breeding.performanceTest'
+        },
+        component: () => import('@/pages/PerformanceTest.vue')
       }
     ]
   },

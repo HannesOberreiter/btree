@@ -120,3 +120,7 @@ export type AuthEmailResponse =
 export type TodoPaginatedResponse =
   paths['/v1/todo/']['get']['responses'][200]['content']['application/json'];
 export type TodoResponse = TodoPaginatedResponse['results'][number];
+
+export type BreedingExportResponse =
+  paths['/v1/breeding/export']['get']['responses'][200]['content']['application/json'];
+export type BreedingExportRow = BreedingExportResponse['results'][number];

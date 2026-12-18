@@ -127,9 +127,31 @@
       "harvest": "Jede Ernteart kommt in höchstens einen Ernteabschnitt. Ernten von Erntearten ohne Abschnitt zählen nicht. Die Menge zählt als kg."
     },
     "description": "Der Zuchtmodus bereitet die Daten der Imkerei für die Leistungsprüfung eines Zuchtsystems vor. Nur ein Admin kann ihn ändern.",
+    "export": {
+      "description": "Exportiere die Werte der Leistungsprüfung eines Prüfjahres als Datei für den BeeBreed-Datenimport. Die Liste zeigt die Königinnen, die vor dem Prüfjahr geboren wurden und im Prüfjahr in einem Volk waren. Nur erledigte Kontrollen und Ernten zählen.",
+      "modeOff": "Die Leistungsprüfung braucht einen Zuchtmodus. Wähle ein Zuchtsystem in den Einstellungen des Zuchtmodus.",
+      "testYear": "Prüfjahr",
+      "queenMustExist": "Jede Königin muss vor dem Hochladen in BeeBreed angelegt sein. Die Datei ändert nur bestehende Königinnen.",
+      "stockNote": "VORRAT ist die Summe der Vorratsernten, ohne Abzug des Futters.",
+      "partial": "Das Hochladen löscht in BeeBreed den gespeicherten Wert {column} dieser Königinnen: {queens}",
+      "download": "CSV herunterladen",
+      "upload": "Lade die Datei in BeeBreed hoch",
+      "empty": "Keine Königin war {year} in einem Volk.",
+      "failed": "Der Browser hat die Datei nicht gespeichert.",
+      "warning": {
+        "format": "Der Name ist kein Königinnen-Code.",
+        "year": "Das Jahr im Code ist nicht das Geburtsjahr.",
+        "noRatings": "Keine Bewertungen.",
+        "aboveMax": "Eine Kontrolle hat eine Bewertung über {max}.",
+        "notFullYear": "Nur {days} Tage des Prüfjahres in einem Volk.",
+        "unmapped": "{amount} Ernte von Erntearten ohne Ernteabschnitt.",
+        "laterYear": "Prüfjahr {number}: Die Datei legt in BeeBreed ein weiteres Prüfjahr an oder ändert es (ZWEITLP). BeeBreed nimmt es nur mit der höchsten Expertenstufe an. Wähle die Königin nur aus, wenn sie in einer weiteren Leistungsprüfung ist."
+      }
+    },
     "lockedFields": "Der Zuchtmodus der Imkerei legt einige dieser Einträge fest:",
     "name": "Zuchtmodus",
     "off": "Aus",
+    "performanceTest": "Leistungsprüfung",
     "section": {
       "early": "Frühtracht (TEIL1)",
       "summer": "Sommertracht (TEIL2)",
