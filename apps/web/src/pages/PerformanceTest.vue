@@ -247,9 +247,7 @@ function onDownload() {
               :rows="rows"
               :columns="columns"
               :loading="isLoading"
-              :no-data-label="
-                $t('breeding.export.empty', { year })
-              "
+              :no-data-label="$t('breeding.export.empty', { year })"
               :rows-per-page-options="[0]"
               row-key="queen_id"
               selection="multiple"
