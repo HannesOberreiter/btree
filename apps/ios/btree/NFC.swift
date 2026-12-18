@@ -75,12 +75,14 @@ final class NFCBridge: NSObject {
         newSession.begin()
     }
 
-    func sessionEnded(_ endedSession: NFCNDEFReaderSession, error: Error, written: Bool) {
+    // `reason` replaces the reason of the error. Core NFC can report an invalidate() of the app
+    // as a cancel of the user, so the write delegate gives "done" or "error" itself.
+    func sessionEnded(_ endedSession: NFCNDEFReaderSession, error: Error, reason: String? = nil) {
         DispatchQueue.main.async { [weak self] in
             guard let self, endedSession === self.session else { return }
             self.session = nil
             self.delegate = nil
-            self.send(["type": "end", "reason": written ? "done" : Self.reason(error)])
+            self.send(["type": "end", "reason": reason ?? Self.reason(error)])
         }
     }
 
@@ -184,7 +186,7 @@ final class NFCReadDelegate: NSObject, NFCNDEFReaderSessionDelegate {
     }
 
     func readerSession(_ session: NFCNDEFReaderSession, didInvalidateWithError error: Error) {
-        bridge?.sessionEnded(session, error: error, written: false)
+        bridge?.sessionEnded(session, error: error)
     }
 }
 
@@ -195,6 +197,7 @@ final class NFCWriteDelegate: NSObject, NFCNDEFReaderSessionDelegate {
     private let doneText: String
     private let errorText: String
     private var written = false
+    private var failed = false
 
     init(bridge: NFCBridge, message: NFCNDEFMessage, doneText: String, errorText: String) {
         self.bridge = bridge
@@ -240,10 +243,11 @@ final class NFCWriteDelegate: NSObject, NFCNDEFReaderSessionDelegate {
     }
 
     func readerSession(_ session: NFCNDEFReaderSession, didInvalidateWithError error: Error) {
-        bridge?.sessionEnded(session, error: error, written: written)
+        bridge?.sessionEnded(session, error: error, reason: written ? "done" : failed ? "error" : nil)
     }
 
     private func fail(_ session: NFCNDEFReaderSession) {
+        failed = true
         if errorText.isEmpty {
             session.invalidate()
         } else {
