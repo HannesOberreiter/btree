@@ -255,6 +255,25 @@ describe('/api/v1/breeding/export', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it('filters by birth year', async () => {
+    await setSystem('beebreed');
+    const ids = async (birthYear: number) => {
+      const res = await agent.request('GET', route, undefined, {
+        year: 2031,
+        birth_year: birthYear,
+      });
+      expect(res.statusCode).toBe(200);
+      return res.body.results
+        .map((row: any) => row.queen_id)
+        .filter((id: number) => [first, second, older].includes(id))
+        .sort((x: number, y: number) => x - y);
+    };
+    expect(await ids(2030)).toEqual([first, second].sort((x, y) => x - y));
+    expect(await ids(2029)).toEqual([older]);
+    // Born in the test year: never in the export.
+    expect(await ids(2031)).toEqual([]);
+  });
+
   it('aggregates the test year per queen', async () => {
     await setSystem('beebreed');
     const res = await agent.request('GET', route, undefined, { year: 2031 });

@@ -5,6 +5,11 @@ import { breedingSystemSchema } from './company.schema.js';
 export const breedingExportQuerySchema = z.object({
   /** Test year. The export lists the queens born before the test year. */
   year: z.coerce.number().int().min(1990).max(2100),
+  /**
+   * Only queens born in this year. Without it, all queens born before the
+   * test year. A birth year from the test year on gives an empty list.
+   */
+  birth_year: z.coerce.number().int().min(1950).max(2100).optional(),
 });
 export type BreedingExportQuery = z.infer<typeof breedingExportQuerySchema>;
 
