@@ -124,7 +124,8 @@
       "ratings": "Alle Mitglieder sehen die Bewertungen {ratings} im Kontrollformular. Sie können diese Bewertungen in ihren Feldeinstellungen nicht ausschalten. Ihre eigenen Einstellungen gelten wieder, wenn der Modus aus ist.",
       "scale": "Die Bewertungsskala geht von 1 (schlechteste) bis {max} (beste).",
       "queenCode": "Der Name der Königin ist der BeeBreed-Königinnen-Code: Land-Landesverband-Züchter-Nummer-Geburtsjahr, zum Beispiel DE-44-101-1-2025. Das Königinnen-Formular zeigt eine Warnung bei einem Namen in einem anderen Format.",
-      "harvest": "Jede Ernteart kommt in höchstens einen Ernteabschnitt. Ernten von Erntearten ohne Abschnitt zählen nicht. Die Menge zählt als kg."
+      "harvest": "Jede Ernteart kommt in höchstens einen Ernteabschnitt. Ernten von Erntearten ohne Abschnitt zählen nicht. Die Menge zählt als kg.",
+      "stock": "Vorrat: Trage den Honigvorrat, der nach der letzten Ernte im Volk bleibt, als Ernte mit einer Ernteart im Abschnitt Vorrat ein, als geschätzte Menge in kg. GESAMT enthält den Vorrat, damit ein Volk, dem du mehr Honig lässt, nicht schlechter abschneidet als ein Volk, das du ganz aberntest. b.tree zieht kein Futter ab. Ziehe Futter, das du in der Prüfzeit gefüttert hast, selbst ab."
     },
     "description": "Der Zuchtmodus bereitet die Daten der Imkerei für die Leistungsprüfung eines Zuchtsystems vor. Nur ein Admin kann ihn ändern.",
     "export": {
@@ -135,7 +136,7 @@
       "modeOff": "Die Leistungsprüfung braucht einen Zuchtmodus. Wähle ein Zuchtsystem in den Einstellungen des Zuchtmodus.",
       "testYear": "Prüfjahr",
       "queenMustExist": "Jede Königin muss vor dem Hochladen in BeeBreed angelegt sein. Die Datei ändert nur bestehende Königinnen.",
-      "stockNote": "VORRAT ist die Summe der Vorratsernten, ohne Abzug des Futters.",
+      "stockNote": "VORRAT ist der geschätzte Honigvorrat im Volk aus den Ernten im Abschnitt Vorrat. GESAMT enthält den Vorrat. b.tree zieht kein Futter ab.",
       "partial": "Das Hochladen löscht in BeeBreed den gespeicherten Wert {column} dieser Königinnen: {queens}",
       "download": "CSV herunterladen",
       "upload": "Lade die Datei in BeeBreed hoch",

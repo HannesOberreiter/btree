@@ -124,7 +124,8 @@
       "ratings": "Tutti i membri vedono le valutazioni {ratings} nel modulo di controllo. Non possono disattivare queste valutazioni nelle loro impostazioni dei campi. Le loro impostazioni tornano quando la modalità è disattivata.",
       "scale": "La scala di valutazione va da 1 (la peggiore) a {max} (la migliore).",
       "queenCode": "Il nome della regina è il codice della regina BeeBreed: paese-associazione-allevatore-numero-anno di nascita, per esempio DE-44-101-1-2025. Il modulo della regina mostra un avviso per un nome in un altro formato.",
-      "harvest": "Ogni tipo di raccolto va al massimo in una sezione di raccolto. I raccolti dei tipi senza sezione non contano. La quantità conta in kg."
+      "harvest": "Ogni tipo di raccolto va al massimo in una sezione di raccolto. I raccolti dei tipi senza sezione non contano. La quantità conta in kg.",
+      "stock": "Scorte: inserisci le scorte di miele che restano nella colonia dopo l'ultimo raccolto come raccolto con un tipo di raccolto nella sezione Scorte, come quantità stimata in kg. GESAMT contiene le scorte, così una colonia a cui lasci più miele non ottiene un risultato peggiore di una colonia che raccogli completamente. b.tree non sottrae la nutrizione. Sottrai tu la nutrizione data nel periodo di prova."
     },
     "description": "La modalità allevamento prepara i dati dell'azienda per la prova di performance di un sistema di allevamento. Solo un amministratore può modificarla.",
     "export": {
@@ -135,7 +136,7 @@
       "modeOff": "La prova di performance richiede una modalità di allevamento. Scegli un sistema di allevamento nelle impostazioni della modalità di allevamento.",
       "testYear": "Anno di prova",
       "queenMustExist": "Ogni regina deve esistere in BeeBreed prima del caricamento. Il file modifica solo le regine esistenti.",
-      "stockNote": "VORRAT è la somma dei raccolti di scorte, senza detrazione della nutrizione.",
+      "stockNote": "VORRAT è la scorta di miele stimata nella colonia, dai raccolti della sezione Scorte. GESAMT contiene le scorte. b.tree non sottrae la nutrizione.",
       "partial": "Il caricamento cancella in BeeBreed il valore {column} salvato di queste regine: {queens}",
       "download": "Scarica CSV",
       "upload": "Carica il file in BeeBreed",

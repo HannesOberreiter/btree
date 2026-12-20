@@ -160,6 +160,7 @@ async function onSectionChange(section: BreedingSection, value: number[]) {
             </li>
             <li>{{ $t('breeding.beebreed.queenCode') }}</li>
             <li>{{ $t('breeding.beebreed.harvest') }}</li>
+            <li>{{ $t('breeding.beebreed.stock') }}</li>
           </ul>
           <router-link
             class="link"
