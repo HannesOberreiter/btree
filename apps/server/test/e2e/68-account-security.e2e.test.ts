@@ -145,6 +145,18 @@ describe('account security', () => {
     });
   });
 
+  it('200 - new password is trimmed, the same as the login', async () => {
+    const user = newUser('trim');
+    await register(user);
+    const agent = await login(user.email, PASSWORD);
+    const res = await doRequest(agent, 'patch', '/api/v1/user', null, null, {
+      password: PASSWORD,
+      newPassword: '  second_password  ',
+    });
+    expect(res.statusCode).toEqual(200);
+    await login(user.email, 'second_password');
+  });
+
   describe('PATCH /api/v1/user', () => {
     const user = newUser('patch');
     let agent: TestAgent;
