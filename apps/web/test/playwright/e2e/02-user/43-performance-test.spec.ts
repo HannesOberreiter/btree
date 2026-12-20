@@ -111,6 +111,8 @@ test.describe('user - Performance test', () => {
     await page.goto('performance-test');
     const table = dataCy('performance-test-table');
     await expect(table.locator('tbody tr')).toHaveCount(5);
+    // With the mode on, the page has no link to the breeding mode.
+    await expect(dataCy('performance-test-setting-link')).not.toBeAttached();
     // The server filters by birth year, first test year by default.
     expect(query).toEqual({ year: `${year}`, birth_year: `${born}` });
     // Queen 3: no valid code and not in a hive for the full year. Queen 4:

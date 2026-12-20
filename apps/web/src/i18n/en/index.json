@@ -124,7 +124,8 @@
       "ratings": "All members see the ratings {ratings} in the checkup form. They cannot switch these ratings off in their field settings. Their own settings return when the mode is off.",
       "scale": "The rating scale is 1 (worst) to {max} (best).",
       "queenCode": "The queen name is the BeeBreed queen code: country-association-breeder-number-birth year, for example DE-44-101-1-2025. The queen form shows a warning for a name in a different format.",
-      "harvest": "Each harvest type goes into one harvest section at most. Harvests of types without a section do not count. The amount counts as kg."
+      "harvest": "Each harvest type goes into one harvest section at most. Harvests of types without a section do not count. The amount counts as kg.",
+      "stock": "Stores: enter the honey stores that stay in the colony after the last harvest as a harvest with a harvest type in the section Stores, as an estimated amount in kg. GESAMT includes the stores, so a colony that keeps more honey does not score lower than a colony that you harvest completely. b.tree does not deduct feed. Deduct the feed that you gave in the test period yourself."
     },
     "description": "The breeding mode prepares the data of the company for the performance test of a breeding system. Only an admin can change it.",
     "export": {
@@ -135,7 +136,7 @@
       "modeOff": "The performance test needs a breeding mode. Select a breeding system in the breeding mode settings.",
       "testYear": "Test year",
       "queenMustExist": "Each queen must exist in BeeBreed before the upload. The file only changes existing queens.",
-      "stockNote": "VORRAT is the sum of the stores harvests, without a deduction of the feed.",
+      "stockNote": "VORRAT is the estimated honey stores in the colony from the harvests in the section Stores. GESAMT includes the stores. b.tree does not deduct feed.",
       "partial": "The upload deletes the stored {column} of these queens in BeeBreed: {queens}",
       "download": "Download CSV",
       "upload": "Upload the file in BeeBreed",

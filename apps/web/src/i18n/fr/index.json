@@ -124,7 +124,8 @@
       "ratings": "Tous les membres voient les évaluations {ratings} dans le formulaire de contrôle. Ils ne peuvent pas désactiver ces évaluations dans leurs réglages des champs. Leurs propres réglages reviennent quand le mode est désactivé.",
       "scale": "L'échelle d'évaluation va de 1 (la pire) à {max} (la meilleure).",
       "queenCode": "Le nom de la reine est le code de reine BeeBreed : pays-association-éleveur-numéro-année de naissance, par exemple DE-44-101-1-2025. Le formulaire de la reine affiche un avertissement pour un nom dans un autre format.",
-      "harvest": "Chaque type de récolte va dans une section de récolte au maximum. Les récoltes des types sans section ne comptent pas. La quantité compte en kg."
+      "harvest": "Chaque type de récolte va dans une section de récolte au maximum. Les récoltes des types sans section ne comptent pas. La quantité compte en kg.",
+      "stock": "Réserves : saisissez les réserves de miel qui restent dans la colonie après la dernière récolte comme une récolte avec un type de récolte dans la section Réserves, en quantité estimée en kg. GESAMT contient les réserves, pour qu'une colonie à qui vous laissez plus de miel n'obtienne pas un moins bon résultat qu'une colonie que vous récoltez entièrement. b.tree ne déduit pas le nourrissement. Déduisez vous-même le nourrissement donné pendant la période de test."
     },
     "description": "Le mode élevage prépare les données de l'entreprise pour le testage d'un système d'élevage. Seul un administrateur peut le modifier.",
     "export": {
@@ -135,7 +136,7 @@
       "modeOff": "Le testage des performances nécessite un mode d'élevage. Choisissez un système d'élevage dans les réglages du mode d'élevage.",
       "testYear": "Année de test",
       "queenMustExist": "Chaque reine doit exister dans BeeBreed avant l'envoi. Le fichier modifie seulement les reines existantes.",
-      "stockNote": "VORRAT est la somme des récoltes de réserves, sans déduction du nourrissement.",
+      "stockNote": "VORRAT est la réserve de miel estimée dans la colonie, à partir des récoltes de la section Réserves. GESAMT contient les réserves. b.tree ne déduit pas le nourrissement.",
       "partial": "L'envoi supprime dans BeeBreed la valeur {column} enregistrée de ces reines : {queens}",
       "download": "Télécharger le CSV",
       "upload": "Envoyez le fichier dans BeeBreed",

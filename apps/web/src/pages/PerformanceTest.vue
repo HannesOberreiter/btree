@@ -279,13 +279,6 @@ function onDownload() {
                   <q-icon name="fas fa-search" size="xs" />
                 </template>
               </q-input>
-              <router-link
-                class="link"
-                :to="{ name: 'setting-breeding' }"
-                data-cy="performance-test-setting-link"
-              >
-                {{ $t('breeding.name') }}
-              </router-link>
             </div>
           </q-card-section>
           <q-card-section class="q-pa-xs">
