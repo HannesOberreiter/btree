@@ -787,6 +787,8 @@
     "refresh": "Aktualisiere b.tree"
   },
   "session": "Sitzung | Sitzungen",
+  "sessionOthersRemoved": "Andere Sitzungen abgemeldet",
+  "sessionRemoveOthers": "Alle anderen Sitzungen abmelden",
   "sessionRemoved": "Sitzung entfernt",
   "sessionTimeOut": "Sitzung abgelaufen",
   "setting": {

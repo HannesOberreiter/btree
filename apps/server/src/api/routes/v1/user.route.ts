@@ -16,6 +16,7 @@ import {
   deleteFederatedCredentialsParamsSchema,
   addFederatedCredentialsBodySchema,
   deleteRedisSessionParamsSchema,
+  deleteOtherSessionsResponseSchema,
 } from '../../schemas/user.schema.js';
 
 export default function routes(
@@ -141,6 +142,17 @@ export default function routes(
       },
     },
     UserController.deleteRedisSession,
+  );
+  server.delete(
+    '/session',
+    {
+      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      schema: {
+        querystring: compatibilityQuerySchema,
+        response: { 200: deleteOtherSessionsResponseSchema },
+      },
+    },
+    UserController.deleteOtherRedisSessions,
   );
 
   done();

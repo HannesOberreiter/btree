@@ -13674,6 +13674,7 @@ export interface paths {
         content: {
           'application/json': {
             acdate?: boolean;
+            /** Format: email */
             email?: string;
             format?: string;
             lang?: string;
@@ -14060,7 +14061,60 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    delete: {
+      parameters: {
+        query?: {
+          action?: string | null;
+          apiary?: number | null;
+          date?: string | null;
+          datetime?: string | null;
+          deleted?: boolean | null;
+          details?: boolean | null;
+          direction?: (('asc' | 'desc') | ('asc' | 'desc')[]) | null;
+          done?: boolean | null;
+          end?: string | null;
+          end_date?: string | null;
+          filters?: string | null;
+          from?: string | null;
+          hard?: boolean | null;
+          hum?: string | null;
+          latest?: boolean | null;
+          latitude?: string | null;
+          limit?: number | null;
+          longitude?: string | null;
+          modus?: boolean | null;
+          note?: string | null;
+          offset?: number | null;
+          order?: (string | string[]) | null;
+          q?: string | null;
+          rain?: string | null;
+          restore?: boolean | null;
+          start?: string | null;
+          start_date?: string | null;
+          temp1?: string | null;
+          temp2?: string | null;
+          to?: string | null;
+          type?: number | null;
+          weight?: string | null;
+          year?: number | null;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;

@@ -19,6 +19,7 @@ import {
   getPaidRank,
   reviewPassword,
 } from '../modules/login.module.js';
+import { deleteSessions, listSessionKeys } from '../modules/session.module.js';
 import type {
   PatchBody,
   DeleteBody,
@@ -160,11 +161,27 @@ export default class UserController {
   static async patch(req: FastifyRequest, _reply: FastifyReply) {
     const body = req.body as PatchBody;
     const db = KyselyServer.getInstance().db;
+    const { bee_id } = req.session.user;
+
+    // A stolen session must not take over the account: a new e-mail or a
+    // new password needs the current password.
+    const current = await db
+      .selectFrom('bees')
+      .select('email')
+      .where('id', '=', bee_id)
+      .executeTakeFirst();
+    if (!current) throw httpErrors.NotFound();
+    const emailChanged =
+      body.email !== undefined && body.email !== current.email;
+    if ((emailChanged || body.newPassword) && body.password === undefined) {
+      throw httpErrors.Forbidden('Password required');
+    }
+
     let credentials:
       | Awaited<ReturnType<typeof createHashedPassword>>
       | undefined;
     if (body.password !== undefined) {
-      await reviewPassword(db, req.session.user.bee_id, body.password);
+      await reviewPassword(db, bee_id, body.password);
       if (body.newPassword)
         credentials = await createHashedPassword(body.newPassword);
     }
@@ -172,7 +189,7 @@ export default class UserController {
     await db
       .updateTable('bees')
       .set({
-        ...(body.email && { email: body.email }),
+        ...(emailChanged && { email: body.email }),
         ...(body.username !== undefined && { username: body.username }),
         ...(body.lang !== undefined && { lang: body.lang }),
         ...(body.format !== undefined && { format: body.format }),
@@ -194,6 +211,8 @@ export default class UserController {
     const user = await fetchUser(db, '', req.session.user.bee_id);
     if (!user) throw httpErrors.NotFound();
     if (credentials) {
+      // End the other sessions, so a stolen session stops working.
+      await deleteSessions(bee_id, req.session.sessionId);
       await MailService.getInstance().sendMail({
         to: user.email,
         lang: user.lang,
@@ -245,23 +264,7 @@ export default class UserController {
   }
 
   static async getRedisSession(req: FastifyRequest, _reply: FastifyReply) {
-    const { bee_id } = req.session.user;
-    let keys: string[] = [];
-    let cursor = '0';
-    let safety = 1000;
-
-    while (safety-- > 0) {
-      const result = await RedisServer.client.scan(cursor, {
-        MATCH: `btree_sess:${bee_id}:*`,
-        COUNT: 500,
-      });
-      if (result.keys.length > 0) {
-        keys.push(...result.keys.map((key) => redisValueToString(key)));
-      }
-      cursor = redisValueToString(result.cursor);
-      if (cursor === '0') break;
-    }
-
+    const keys = await listSessionKeys(req.session.user.bee_id);
     if (keys.length === 0) {
       return [];
     }
@@ -291,5 +294,12 @@ export default class UserController {
       `btree_sess:${bee_id}:${lastPart}`,
     );
     return result;
+  }
+
+  static async deleteOtherRedisSessions(
+    req: FastifyRequest,
+    _reply: FastifyReply,
+  ) {
+    return deleteSessions(req.session.user.bee_id, req.session.sessionId);
   }
 }

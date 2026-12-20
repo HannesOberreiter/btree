@@ -44,7 +44,7 @@ export const appleCallbackGetSchema = z.object({
 
 export const registerBodySchema = z.object({
   email: z.email(),
-  password: z.string().min(6).max(128).trim(),
+  password: z.string().trim().min(8).max(128),
   name: z.string().min(3).max(128).trim(),
   lang: z.string().min(2).max(2),
   newsletter: z.boolean(),
@@ -81,7 +81,7 @@ export const emailBodySchema = z.object({
 
 export const resetPasswordBodySchema = z.object({
   key: z.string().min(100).max(128),
-  password: z.string().min(6).max(128).trim(),
+  password: z.string().trim().min(8).max(128),
 });
 
 export const discourseQuerySchema = z.object({
