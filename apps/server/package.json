@@ -69,7 +69,7 @@
     "kysely": "^0.29.9",
     "lodash-es": "^4.17.21",
     "mysql": "^2.18.1",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.25.0",
     "node-schedule": "^2.1.2",
     "nodemailer": "^10.4.0",
     "pino": "^10.3.1",
