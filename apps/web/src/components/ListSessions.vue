@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useApiFetch } from '@/composables/useApi';
 import { useDateFormat } from '@/composables/useDate';
@@ -11,6 +11,11 @@ const t = useI18n().t;
 const notification = useNotification();
 const items = ref<any>(null);
 const useDate = useDateFormat();
+const hasOtherSessions = computed(
+  () =>
+    Array.isArray(items.value) &&
+    items.value.some((item: any) => !item.user?.currentSession)
+);
 
 fetchSession();
 
@@ -37,9 +42,31 @@ function deleteSession(id: string) {
     }
   );
 }
+
+function deleteOtherSessions() {
+  api.remove('/v1/user/session').then(
+    () => {
+      fetchSession();
+      notification.open('positive', t('sessionOthersRemoved'), true);
+    },
+    error => {
+      notification.open('negative', error);
+      console.error(error);
+    }
+  );
+}
 </script>
 
 <template>
+  <BtnBase
+    v-if="hasOtherSessions"
+    data-cy="btn-delete-other-sessions"
+    color="secondary"
+    :label="$t('sessionRemoveOthers')"
+    size="md"
+    class="full-width q-mb-md"
+    @click="deleteOtherSessions"
+  />
   <q-list>
     <q-item v-for="item in items" :key="item.user?.uuid" clickable>
       <q-item-section>

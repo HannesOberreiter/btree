@@ -29,10 +29,12 @@ async function onSubmit() {
     isSubmitting.value = false;
     return;
   }
+  // Send newPassword only when it is set: the server rejects a new password
+  // with less than 8 characters, also an empty one.
   const data = {
     email: state.email,
     password: state.oldPassword,
-    newPassword: state.newPassword
+    ...(state.newPassword ? { newPassword: state.newPassword } : {})
   };
   await api.patch('/v1/user', data).then(
     response => {

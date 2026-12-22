@@ -787,6 +787,8 @@
     "refresh": "Aggiorna b.tree"
   },
   "session": "Sessione | \nSessioni",
+  "sessionOthersRemoved": "Altre sessioni disconnesse",
+  "sessionRemoveOthers": "Disconnetti tutte le altre sessioni",
   "sessionRemoved": "Sessione rimossa",
   "sessionTimeOut": "Timeout della sessione",
   "setting": {

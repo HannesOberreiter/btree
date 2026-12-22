@@ -787,6 +787,8 @@
     "refresh": "Upgrade b.tree"
   },
   "session": "Session | Sessions",
+  "sessionOthersRemoved": "Other sessions logged out",
+  "sessionRemoveOthers": "Log out all other sessions",
   "sessionRemoved": "Session removed",
   "sessionTimeOut": "Session time-out",
   "setting": {

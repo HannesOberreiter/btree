@@ -138,6 +138,7 @@ describe('demo session', () => {
       ['patch', '/api/v1/user/company'],
       ['post', '/api/v1/user/federatedCredentials'],
       ['delete', '/api/v1/user/session/1'],
+      ['delete', '/api/v1/user/session'],
       ['delete', '/api/v1/company_user/1'],
       ['post', '/api/v1/company'],
       ['patch', '/api/v1/field_setting'],

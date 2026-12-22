@@ -66,7 +66,7 @@ onMounted(() => {
 const rules = {
   password: {
     required: requiredField(t('password')),
-    minLengthValue: minLength(props.confirm ? 7 : 5),
+    minLengthValue: minLength(props.confirm ? 8 : 5),
     maxLengthValue: maxLength(100)
   },
   confirmPassword: {}
