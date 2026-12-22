@@ -24,6 +24,12 @@ func createWebView(container: UIView, WKSMH: WKScriptMessageHandler, WKND: WKNav
 
     userContentController.addUserScript(WKUserScript(source: printOverrideSource, injectionTime: .atDocumentStart, forMainFrameOnly: false))
 
+    // NFC bridge, see NFC.swift. Devices without NFC, for example iPads, do not get the flag.
+    userContentController.add(WKSMH, name: "nfc")
+    if NFCBridge.available {
+        userContentController.addUserScript(WKUserScript(source: nfcAvailableSource, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
     config.userContentController = userContentController
 
     config.limitsNavigationsToAppBoundDomains = true;

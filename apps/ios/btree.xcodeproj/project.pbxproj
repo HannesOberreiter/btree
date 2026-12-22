@@ -18,6 +18,7 @@
 		CDC0FE292388222C002C8D56 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = CDC0FE252388222B002C8D56 /* Main.storyboard */; };
 		CDC0FE2A2388222C002C8D56 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = CDC0FE272388222B002C8D56 /* LaunchScreen.storyboard */; };
 		A1B7C3D40000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1B7C3D40000000000000002 /* InfoPlist.strings */; };
+		A1B7C3D40000000000000010 /* NFC.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B7C3D40000000000000011 /* NFC.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,7 @@
 		A1B7C3D40000000000000004 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = btree/de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A1B7C3D40000000000000005 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = btree/fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A1B7C3D40000000000000006 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = btree/it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1B7C3D40000000000000011 /* NFC.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = NFC.swift; path = btree/NFC.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -58,6 +60,7 @@
 				595F239B25CEFBFD0053416C /* Entitlements */,
 				595F23A025CEFBFE0053416C /* Info.plist */,
 				A1B7C3D40000000000000002 /* InfoPlist.strings */,
+				A1B7C3D40000000000000011 /* NFC.swift */,
 				595F23A325CEFBFE0053416C /* Printer.swift */,
 				595F239D25CEFBFD0053416C /* SceneDelegate.swift */,
 				595F239A25CEFBFD0053416C /* Settings.swift */,
@@ -156,6 +159,7 @@
 				595F23AE25CEFBFE0053416C /* Printer.swift in Sources */,
 				595F23AC25CEFBFE0053416C /* ViewController.swift in Sources */,
 				595F23AF25CEFBFE0053416C /* WebView.swift in Sources */,
+				A1B7C3D40000000000000010 /* NFC.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
