@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useVModels } from '@vueuse/core';
 import { isEmpty, round } from 'lodash-es';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type PropType } from 'vue';
 import { useTemperatureQuery } from '@/composables/useQuery';
 import { useAuthUserStore } from '@/stores/auth';
 import FormInputNumeric from '@/components/FormInputNumeric.vue';
@@ -12,7 +12,8 @@ const props = defineProps({
     default: 0
   },
   hive: {
-    default: [] as any
+    type: Array as PropType<any[]>,
+    default: () => []
   },
   reset: {
     type: Number,
