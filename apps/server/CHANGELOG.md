@@ -1,5 +1,22 @@
 # Changelog
 
+## [7.20.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.19.0...btree-server-v7.20.0) (2026-12-25)
+
+
+### Features
+
+* add BeeBreed performance test export ([#452](https://github.com/HannesOberreiter/btree/issues/452)) ([dd7f2cd](https://github.com/HannesOberreiter/btree/commit/dd7f2cde9e67df8fa898b13b3238bdbd8e354f33))
+* createQueen and patchQueen WizBee/MCP tools ([#449](https://github.com/HannesOberreiter/btree/issues/449)) ([8dcb015](https://github.com/HannesOberreiter/btree/commit/8dcb015e240c71593043eb60c05895c6ab080cc7))
+* filter the performance test by birth year and improve readability ([#456](https://github.com/HannesOberreiter/btree/issues/456)) ([b832985](https://github.com/HannesOberreiter/btree/commit/b832985e81dd60727783bb49b4cf7b9c6ea5ee0e))
+* tags for apiaries, hives, queens and tasks ([#448](https://github.com/HannesOberreiter/btree/issues/448)) ([40127d0](https://github.com/HannesOberreiter/btree/commit/40127d071fa48e39cd27fb32c6a1207a7219c68c))
+
+
+### Bug Fixes
+
+* **deps:** apply minor and security updates ([#464](https://github.com/HannesOberreiter/btree/issues/464)) ([0ea120d](https://github.com/HannesOberreiter/btree/commit/0ea120d130846e9c610c8137ef82da64a0bc4ff2))
+* require password for e-mail change, end sessions on password change ([#459](https://github.com/HannesOberreiter/btree/issues/459)) ([8fb1389](https://github.com/HannesOberreiter/btree/commit/8fb13894d4c4f3698113a87297c0309e8191d532))
+* **server:** count only done tasks in statistics ([#453](https://github.com/HannesOberreiter/btree/issues/453)) ([3d9e7e3](https://github.com/HannesOberreiter/btree/commit/3d9e7e3f7dd1073e98ce1faf78bae3f611b537e3))
+
 ## [7.19.0](https://github.com/HannesOberreiter/btree/compare/btree-server-v7.18.0...btree-server-v7.19.0) (2026-12-13)
 
 
