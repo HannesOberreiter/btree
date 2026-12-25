@@ -16,6 +16,12 @@ import {
   lockRows,
   moveQueen,
 } from './queen_placement.module.js';
+import {
+  deleteTagLinks,
+  hasTagCondition,
+  setTagLinks,
+  tagProjection,
+} from './tag.module.js';
 
 const queenBaseOrderFields: Record<string, string> = {
   id: 'queens.id',
@@ -117,6 +123,7 @@ function selectQueens(db: Database, companyId: number, details: boolean) {
     .selectAll('queens')
     .select(placementColumns)
     .select(hiveLocationProjection())
+    .select(tagProjection('queen', 'queens.id'))
     .where('queens.user_id', '=', companyId);
   if (details)
     query = query
@@ -203,6 +210,11 @@ export async function listQueens(
           if (Number.isFinite(matingId)) {
             query = query.where('queens.mating_id', '=', matingId);
             count = count.where('queens.mating_id', '=', matingId);
+          }
+          const tagId = Number(value.tag_id);
+          if (Number.isFinite(tagId)) {
+            query = query.where(hasTagCondition('queen', 'queens.id', tagId));
+            count = count.where(hasTagCondition('queen', 'queens.id', tagId));
           }
           const raceId = Number(value['queens.race_id']);
           if (Number.isFinite(raceId)) {
@@ -323,6 +335,7 @@ function statsPlacements(db: Database, companyId: number) {
 /**
  * One row per placement of a queen, with the mean checkup ratings and the
  * harvest sums of the hive in the placement period `[move_date, to_date)`.
+ * Only done, not deleted checkups and harvests count.
  * `id` is the queen id, `placement_id` is unique per row.
  */
 export async function listQueenStats(
@@ -458,6 +471,8 @@ export async function listQueenStats(
             sql<string | null>`AVG(NULLIF(strong,0))`.as('strong'),
           ])
           .where('hive_id', '=', row.hive_id)
+          .where('deleted', '=', false)
+          .where('done', '=', true)
           .where('date', '>=', row.move_date)
           .where('date', '<', end)
           .executeTakeFirst(),
@@ -468,6 +483,8 @@ export async function listQueenStats(
             db.fn.sum('amount').as('amount'),
           ])
           .where('hive_id', '=', row.hive_id)
+          .where('deleted', '=', false)
+          .where('done', '=', true)
           .where('date', '>=', row.move_date)
           .where('date', '<', end)
           .executeTakeFirst(),
@@ -569,6 +586,7 @@ export async function createQueens(
           today(),
         );
     }
+    await setTagLinks(trx, companyId, 'queen', ids, body.tag_ids);
     return ids;
   });
 }
@@ -609,6 +627,7 @@ export async function updateQueens(
     const movedInto = new Set<number>();
     for (const id of ids)
       await applyQueenWrite(trx, ctx, id, body.data, movedInto, today());
+    await setTagLinks(trx, companyId, 'queen', ids, body.data.tag_ids);
     return Number(result.numUpdatedRows);
   });
 }
@@ -671,6 +690,7 @@ export function getQueensByIds(db: Database, companyId: number, ids: number[]) {
     )
     .selectAll('queens')
     .select(placementColumns)
+    .select(tagProjection('queen', 'queens.id'))
     .where('queens.user_id', '=', companyId)
     .where('queens.id', 'in', ids)
     .execute();
@@ -696,8 +716,10 @@ export async function deleteQueens(
     const softIds = rows
       .filter((r) => !hardIds.includes(r.id))
       .map((r) => r.id);
-    if (hardIds.length)
+    if (hardIds.length) {
       await trx.deleteFrom('queens').where('id', 'in', hardIds).execute();
+      await deleteTagLinks(trx, 'queen', hardIds);
+    }
     if (softIds.length)
       await trx
         .updateTable('queens')

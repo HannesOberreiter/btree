@@ -17,7 +17,7 @@ async function onRegister() {
 </script>
 
 <template>
-  <q-banner dense class="bg-info text-white print-hide" data-cy="demo-banner">
+  <q-banner dense class="bg-info text-dark print-hide" data-cy="demo-banner">
     <template #avatar>
       <q-icon name="fas fa-eye" />
     </template>

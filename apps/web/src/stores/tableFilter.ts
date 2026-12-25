@@ -124,6 +124,10 @@ export const useTableFilterStore = defineStore('tableFilter', {
           ) {
             return { [key]: o };
           }
+          // A filter that the user did not change keeps its stored id.
+          if (typeof o === 'number') {
+            return { [key]: o };
+          }
           if ('id' in o) {
             return { [key]: o.id };
           }

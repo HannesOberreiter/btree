@@ -129,6 +129,7 @@ interface TaskSourceRow {
   type_id: number | null;
   user_id: number | null;
   deleted: boolean | null;
+  done: boolean | null;
   frames: number | null;
   water: string | null;
   disease_id: number | null;
@@ -212,6 +213,7 @@ function taskSource(db: Database, task: StatisticTask) {
     'type_id',
     'user_id',
     'deleted',
+    'done',
   ] as const;
 
   switch (task) {
@@ -341,6 +343,7 @@ function buildTaskQuery(
     )
     .where('task.kind', '=', task)
     .where('task.deleted', '=', false)
+    .where('task.done', '=', true)
     .where('task.user_id', '=', companyId)
     .where('hive.deleted', '=', false);
 
@@ -641,6 +644,7 @@ export async function listHiveRatingStatistics(
     .selectFrom('checkups as checkup')
     .innerJoin('hives as hive', 'hive.id', 'checkup.hive_id')
     .where('checkup.deleted', '=', false)
+    .where('checkup.done', '=', true)
     .where('checkup.user_id', '=', companyId)
     .where('hive.deleted', '=', false);
   for (const filter of filters) {
@@ -731,6 +735,7 @@ export async function getVarroaStatistics(
         'hive.name as hive_name',
       ])
       .where('checkup.deleted', '=', false)
+      .where('checkup.done', '=', true)
       .where('checkup.user_id', '=', companyId)
       .where('hive.deleted', '=', false)
       .where('checkup.hive_id', 'in', hiveIds)
@@ -749,6 +754,7 @@ export async function getVarroaStatistics(
         'hive.name as hive_name',
       ])
       .where('treatment.deleted', '=', false)
+      .where('treatment.done', '=', true)
       .where('treatment.user_id', '=', companyId)
       .where('hive.deleted', '=', false)
       .where('treatment.hive_id', 'in', hiveIds)

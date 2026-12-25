@@ -73,6 +73,9 @@ const FormMainScaleData = defineAsyncComponent(
 const FormMainOption = defineAsyncComponent(
   () => import('@/components/FormMainOption.vue')
 );
+const FormMainTag = defineAsyncComponent(
+  () => import('@/components/FormMainTag.vue')
+);
 const FormMainCharge = defineAsyncComponent(
   () => import('@/components/FormMainCharge.vue')
 );
@@ -186,6 +189,10 @@ const layouts = {
     props: {
       option: props.option
     }
+  },
+  tag: {
+    comp: FormMainTag,
+    props: {}
   },
   rearing: {
     comp: FormMainRearing,

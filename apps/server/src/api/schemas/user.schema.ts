@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 export const patchBodySchema = z.object({
-  password: z.string().optional(),
-  newPassword: z.string().optional(),
-  email: z.string().optional(),
+  password: z.string().trim().optional(),
+  newPassword: z.string().trim().min(8).max(128).optional(),
+  email: z.email().max(100).optional(),
   username: z.string().optional(),
   lang: z.string().optional(),
   format: z.string().optional(),
@@ -53,3 +53,6 @@ export const deleteRedisSessionParamsSchema = z.object({
 export type DeleteRedisSessionParams = z.infer<
   typeof deleteRedisSessionParamsSchema
 >;
+
+/** Number of deleted sessions. */
+export const deleteOtherSessionsResponseSchema = z.number().int();

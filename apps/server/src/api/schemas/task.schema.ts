@@ -6,6 +6,7 @@ import {
   compatibilityQuerySchema,
   jsonDateSchema,
 } from './common.schema.js';
+import { tagIdsInputSchema, tagSummarySchema } from './tag.schema.js';
 
 const nullableNumber = z.number().nullable().optional();
 const nullableString = z.string().nullable().optional();
@@ -86,6 +87,7 @@ export const taskResponseSchema = z.looseObject({
   creator: actorResponseSchema.optional(),
   editor: actorResponseSchema.optional(),
   charges: z.array(taskChargeResponseSchema).optional(),
+  tags: z.array(tagSummarySchema).optional(),
 });
 
 export const taskPaginatedResponseSchema = z.object({
@@ -133,6 +135,16 @@ export const taskPatchBodySchema = z.object({
   }),
 });
 
+/** Create body of the task types with tags: feeds and treatments. */
+export const taggedTaskCreateBodySchema = taskCreateBodySchema.extend({
+  tag_ids: tagIdsInputSchema,
+});
+
+/** Patch body of the task types with tags: feeds and treatments. */
+export const taggedTaskPatchBodySchema = taskPatchBodySchema.extend({
+  data: taskPatchBodySchema.shape.data.extend({ tag_ids: tagIdsInputSchema }),
+});
+
 export const taskStatusBodySchema = z.object({
   ids: z.array(numberSchema).min(1),
   status: z.boolean(),
@@ -151,6 +163,8 @@ export const taskIdsBodySchema = z.object({
 export type TaskListQuery = z.infer<typeof taskListQuerySchema>;
 export type TaskCreateBody = z.infer<typeof taskCreateBodySchema>;
 export type TaskPatchBody = z.infer<typeof taskPatchBodySchema>;
+export type TaggedTaskCreateBody = z.infer<typeof taggedTaskCreateBodySchema>;
+export type TaggedTaskPatchBody = z.infer<typeof taggedTaskPatchBodySchema>;
 export type TaskStatusBody = z.infer<typeof taskStatusBodySchema>;
 export type TaskDateBody = z.infer<typeof taskDateBodySchema>;
 export type TaskIdsBody = z.infer<typeof taskIdsBodySchema>;

@@ -49,6 +49,8 @@ describe('WizBee tool authorization', () => {
       },
     ],
     ['reverseWaxOperation', { operationId: 1 }],
+    ['createQueen', { name: 'Restricted queen' }],
+    ['patchQueen', { ids: [1], name: 'Restricted queen' }],
   ])('denies write tool %s to read-only users', async (toolName, input) => {
     const result = await executeWizBeeTool(unusedDb, toolName, input, {
       userId: 1,

@@ -8,6 +8,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     var documentController: UIDocumentInteractionController?
     // Destination file of each running download, to open it when the download is finished.
     var downloadDestinations: [WKDownload: URL] = [:]
+    let nfcBridge = NFCBridge()
     func documentInteractionControllerViewControllerForPreview(_ controller: UIDocumentInteractionController) -> UIViewController {
         return self
     }
@@ -232,6 +233,8 @@ extension ViewController: WKScriptMessageHandler {
         if message.name == "print" {
             // Print the web view that called window.print(), for example a popup.
             printView(webView: message.webView ?? btree.webView)
+        } else if message.name == "nfc" {
+            nfcBridge.handle(message)
         }
   }
 }

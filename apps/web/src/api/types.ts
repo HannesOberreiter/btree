@@ -38,6 +38,12 @@ export type OptionResponse =
 // `useOptionsQuery` adds a display label to each option.
 export type OptionListItem = OptionResponse & { label: string };
 
+export type TagResponse =
+  paths['/v1/tag/']['get']['responses'][200]['content']['application/json'][number];
+export type TagEntityType = TagResponse['types'][number];
+// Short form of a tag in the rows of the tagged records.
+export type TagSummary = Pick<TagResponse, 'id' | 'name' | 'color'>;
+
 export type FeedBatchGetResponse =
   paths['/v1/feed/batchGet']['post']['responses'][200]['content']['application/json'][number];
 export type TreatmentBatchGetResponse =
@@ -114,3 +120,7 @@ export type AuthEmailResponse =
 export type TodoPaginatedResponse =
   paths['/v1/todo/']['get']['responses'][200]['content']['application/json'];
 export type TodoResponse = TodoPaginatedResponse['results'][number];
+
+export type BreedingExportResponse =
+  paths['/v1/breeding/export']['get']['responses'][200]['content']['application/json'];
+export type BreedingExportRow = BreedingExportResponse['results'][number];

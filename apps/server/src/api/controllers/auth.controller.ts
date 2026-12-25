@@ -31,6 +31,7 @@ import {
 import { autoFill } from '../modules/company_defaults.module.js';
 import { demoLogin } from '../modules/demo.module.js';
 import { loginCheck } from '../modules/login.module.js';
+import { deleteSessions } from '../modules/session.module.js';
 import {
   appleCallbackGetSchema,
   appleCallbackSchema,
@@ -175,6 +176,8 @@ export default class AuthController {
       u.id,
       password,
     );
+    // End all sessions, so a stolen session stops working.
+    await deleteSessions(u.id);
     await MailService.getInstance().sendMail({
       to: result.email,
       lang: result.lang,

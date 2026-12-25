@@ -76,7 +76,7 @@ function dialogForm(
     componentProps: {
       title,
       form,
-      maximized: !['todo', 'option'].includes(form),
+      maximized: !['todo', 'option', 'tag'].includes(form),
       selected,
       ids,
       copy: title === 'copy',
@@ -155,8 +155,14 @@ function onDelete() {
   if (props.table === 'apiary') {
     message += ` ${t('deleteApiary')}`;
   }
+  if (props.table === 'tag') {
+    message += ` ${t('deleteTag')}`;
+  }
 
-  if (['movedate', 'queen_placement'].includes(props.table) || deleted.value) {
+  if (
+    ['movedate', 'queen_placement', 'tag'].includes(props.table) ||
+    deleted.value
+  ) {
     message += ` <b>${t('warningNoUndo')}</b>`;
   }
 
@@ -458,7 +464,8 @@ function onPrint() {
           'harvest',
           'checkup',
           'queen',
-          'virgin'
+          'virgin',
+          'tag'
         ].includes(table)
       "
       :color="
@@ -505,6 +512,7 @@ function onPrint() {
       "
       :color="filter ? 'negative' : 'warning'"
       :icon-right="filter ? 'fas fa-filter' : 'fas fa-filter-circle-xmark'"
+      data-cy="btn-table-filter"
       @click="openFilter"
     >
       <TooltipBase>{{ $t('filter') }}</TooltipBase>

@@ -697,6 +697,7 @@ describe('agent key & agent API routes', () => {
         hiveName: 'E2E queen 1',
         apiaryId,
         apiaryName: 'E2E queen apiary',
+        tags: '',
       });
       expect(
         queens.find((q: any) => q.queenId === queenIds.inactive),

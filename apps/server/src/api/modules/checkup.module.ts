@@ -11,6 +11,7 @@ import type {
 import { actorProjection } from './actor_projection.module.js';
 import { requireCheckupTypeOwnership } from './ownership.module.js';
 import { isPremium } from './premium.module.js';
+import { hasTagCondition, setTagLinks, tagProjection } from './tag.module.js';
 import {
   hiveProjection,
   optionProjection,
@@ -209,6 +210,10 @@ export async function listCheckups(
         .where('checkups.date', '<=', filter.to);
     } else if (filter.field === 'hive_id_array' && filter.values) {
       base = base.where('checkups.hive_id', 'in', filter.values);
+    } else if (filter.field === 'tag_id' && filter.value !== undefined) {
+      base = base.where(
+        hasTagCondition('checkup', 'checkups.id', filter.value),
+      );
     } else if (
       (filter.field === 'checkups.type_id' || filter.field === 'type_id') &&
       filter.value !== undefined
@@ -251,6 +256,7 @@ export async function listCheckups(
     ),
     actorProjection('creator'),
     actorProjection('editor'),
+    tagProjection('checkup', 'checkups.id'),
   ]);
   if (keyset) {
     query = query.where(
@@ -343,6 +349,13 @@ export async function createCheckups(
         ids.push(Number(result.insertId));
       }
     }
+    await setTagLinks(
+      transaction,
+      actor.companyId,
+      'checkup',
+      ids,
+      input.tag_ids,
+    );
     await syncTaskStock(transaction, 'checkups', actor, ids, input.charges);
     return ids;
   });
@@ -381,6 +394,13 @@ export function updateCheckups(
         .where('id', 'in', body.ids)
         .where('user_id', '=', actor.companyId)
         .executeTakeFirst();
+      await setTagLinks(
+        transaction,
+        actor.companyId,
+        'checkup',
+        body.ids,
+        body.data.tag_ids,
+      );
       return Number(result.numUpdatedRows);
     },
   );
@@ -396,7 +416,11 @@ export async function getCheckupsByIds(
     .leftJoin('hives', 'hives.id', 'checkups.hive_id')
     .leftJoin('checkup_types', 'checkup_types.id', 'checkups.type_id')
     .select(checkupSelections())
-    .select([hiveProjection(), optionProjection('checkup_types', 'type')])
+    .select([
+      hiveProjection(),
+      optionProjection('checkup_types', 'type'),
+      tagProjection('checkup', 'checkups.id'),
+    ])
     .where('checkups.id', 'in', ids)
     .where('checkups.user_id', '=', companyId)
     .execute();

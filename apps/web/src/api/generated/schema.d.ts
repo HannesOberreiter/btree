@@ -211,6 +211,11 @@ export interface paths {
                 modus?: boolean;
                 name: string;
                 note?: string | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 updated_at?: string | null;
                 url?: string | null;
                 user_id?: number | null;
@@ -243,6 +248,7 @@ export interface paths {
             modus?: boolean;
             name: string;
             note?: string;
+            tag_ids?: number[];
             url?: string;
           };
         };
@@ -296,6 +302,11 @@ export interface paths {
               modus?: boolean;
               name: string;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               updated_at?: string | null;
               url?: string | null;
               user_id?: number | null;
@@ -329,6 +340,7 @@ export interface paths {
               modus?: boolean;
               name?: string;
               note?: string;
+              tag_ids?: number[];
               url?: string;
             };
             ids: number[];
@@ -426,6 +438,11 @@ export interface paths {
                 position?: number | null;
                 queen_modus?: boolean | null;
                 queen_name?: string | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
               } & {
                 [key: string]: unknown;
               })[];
@@ -441,6 +458,11 @@ export interface paths {
               } & {
                 [key: string]: unknown;
               })[];
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               updated_at?: string | null;
               url?: string | null;
               user_id?: number | null;
@@ -538,6 +560,11 @@ export interface paths {
               modus?: boolean;
               name: string;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               updated_at?: string | null;
               url?: string | null;
               user_id?: number | null;
@@ -622,6 +649,11 @@ export interface paths {
               modus?: boolean;
               name: string;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               updated_at?: string | null;
               url?: string | null;
               user_id?: number | null;
@@ -1366,6 +1398,80 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/v1/breeding/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query: {
+          birth_year?: number;
+          year: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {string} */
+              breeding_system: 'beebreed';
+              results: {
+                above_max: boolean;
+                checkups: number;
+                date: string | null;
+                days: number;
+                full_year: boolean;
+                harvest: {
+                  early: number | null;
+                  late: number | null;
+                  stock: number | null;
+                  summer: number | null;
+                  total: number | null;
+                  unmapped: number | null;
+                };
+                name: string | null;
+                placements: {
+                  apiary_id: number | null;
+                  apiary_name: string | null;
+                  from_date: string;
+                  hive_id: number;
+                  hive_name: string | null;
+                  to_date: string;
+                }[];
+                queen_id: number;
+                ratings: {
+                  calm_comb: number | null;
+                  colony_strength: number | null;
+                  spring_development: number | null;
+                  swarm: number | null;
+                  temper: number | null;
+                };
+              }[];
+              year: number;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/calendar/checkup': {
@@ -2416,6 +2522,11 @@ export interface paths {
                 spring_development?: number | null;
                 strong?: number | null;
                 swarm?: number | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 temper?: number | null;
                 temperature?: number | null;
                 time?: string | null;
@@ -2478,6 +2589,7 @@ export interface paths {
             spring_development?: number | null;
             strong?: number | null;
             swarm?: number | null;
+            tag_ids?: number[];
             temper?: number | null;
             temperature?: number | null;
             time?: string | null;
@@ -2541,6 +2653,7 @@ export interface paths {
               spring_development?: number | null;
               strong?: number | null;
               swarm?: number | null;
+              tag_ids?: number[];
               temper?: number | null;
               temperature?: number | null;
               time?: string | null;
@@ -2672,6 +2785,11 @@ export interface paths {
               spring_development?: number | null;
               strong?: number | null;
               swarm?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temper?: number | null;
               temperature?: number | null;
               time?: string | null;
@@ -2791,6 +2909,11 @@ export interface paths {
               spring_development?: number | null;
               strong?: number | null;
               swarm?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temper?: number | null;
               temperature?: number | null;
               time?: string | null;
@@ -3597,7 +3720,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/v1/dropbox/{id}?': {
+  '/v1/dropbox/{id}': {
     parameters: {
       query?: never;
       header?: never;
@@ -4076,6 +4199,11 @@ export interface paths {
                 hive_id?: number | null;
                 id: number;
                 note?: string | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 temperature?: number | null;
                 treatment_apiary?:
                   | ({
@@ -4157,6 +4285,7 @@ export interface paths {
             interval?: number;
             note?: string | null;
             repeat?: number;
+            tag_ids?: number[];
             temperature?: number | null;
             type_id?: number | null;
             url?: string | null;
@@ -4209,6 +4338,7 @@ export interface paths {
               enddate?: string;
               frames?: number | null;
               note?: string | null;
+              tag_ids?: number[];
               temperature?: number | null;
               type_id?: number | null;
               url?: string | null;
@@ -4390,6 +4520,11 @@ export interface paths {
               hive_id?: number | null;
               id: number;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temperature?: number | null;
               treatment_apiary?:
                 | ({
@@ -4558,6 +4693,11 @@ export interface paths {
               hive_id?: number | null;
               id: number;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temperature?: number | null;
               treatment_apiary?:
                 | ({
@@ -4986,6 +5126,11 @@ export interface paths {
                 hive_id?: number | null;
                 id: number;
                 note?: string | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 temperature?: number | null;
                 treatment_apiary?:
                   | ({
@@ -5300,6 +5445,11 @@ export interface paths {
               hive_id?: number | null;
               id: number;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temperature?: number | null;
               treatment_apiary?:
                 | ({
@@ -5468,6 +5618,11 @@ export interface paths {
               hive_id?: number | null;
               id: number;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temperature?: number | null;
               treatment_apiary?:
                 | ({
@@ -5819,6 +5974,11 @@ export interface paths {
                     })
                   | null;
                 source_id?: number | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 type_id?: number | null;
                 updated_at?: string | null;
                 user_id?: number | null;
@@ -5856,6 +6016,7 @@ export interface paths {
             repeat: number;
             source_id?: number;
             start: number;
+            tag_ids?: number[];
             type_id?: number;
           };
         };
@@ -5894,6 +6055,7 @@ export interface paths {
               note?: string;
               position?: number;
               source_id?: number;
+              tag_ids?: number[];
               type_id?: number;
             };
             ids: number[];
@@ -6146,6 +6308,11 @@ export interface paths {
                 [key: string]: unknown;
               })[];
               source_id?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               type_id?: number | null;
               updated_at?: string | null;
               user_id?: number | null;
@@ -6385,6 +6552,11 @@ export interface paths {
                   })
                 | null;
               source_id?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               type_id?: number | null;
               updated_at?: string | null;
               user_id?: number | null;
@@ -6580,6 +6752,11 @@ export interface paths {
                   })
                 | null;
               source_id?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               type_id?: number | null;
               updated_at?: string | null;
               user_id?: number | null;
@@ -8175,6 +8352,11 @@ export interface paths {
                   [key: string]: unknown;
                 } | null;
                 race_id?: number | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 updated_at?: string | null;
                 url?: string | null;
                 user_id?: number | null;
@@ -8212,6 +8394,7 @@ export interface paths {
             race_id?: number | null;
             repeat?: number;
             start?: number;
+            tag_ids?: number[];
             url?: string | null;
           };
         };
@@ -8254,6 +8437,7 @@ export interface paths {
               name?: string;
               note?: string | null;
               race_id?: number | null;
+              tag_ids?: number[];
               url?: string | null;
             };
             ids: number[];
@@ -8394,6 +8578,11 @@ export interface paths {
                 [key: string]: unknown;
               } | null;
               race_id?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               updated_at?: string | null;
               url?: string | null;
               user_id?: number | null;
@@ -8488,6 +8677,11 @@ export interface paths {
                 [key: string]: unknown;
               } | null;
               race_id?: number | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               updated_at?: string | null;
               url?: string | null;
               user_id?: number | null;
@@ -9999,43 +10193,6 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          id: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Default Response */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': number;
-          };
-        };
-      };
-    };
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/scale/{id}?': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
     get: {
       parameters: {
         query?: never;
@@ -10069,7 +10226,28 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -11967,6 +12145,289 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/tag/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          modus?: boolean | null;
+          type?: 'apiary' | 'hive' | 'checkup' | 'treatment' | 'feed' | 'queen';
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              color: string | null;
+              created_at: string | null;
+              id: number;
+              modus: boolean;
+              name: string;
+              types: (
+                | 'apiary'
+                | 'hive'
+                | 'checkup'
+                | 'treatment'
+                | 'feed'
+                | 'queen'
+              )[];
+              updated_at: string | null;
+              user_id: number;
+            }[];
+          };
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            color?: string | null;
+            modus?: boolean;
+            name: string;
+            types: (
+              | 'apiary'
+              | 'hive'
+              | 'checkup'
+              | 'treatment'
+              | 'feed'
+              | 'queen'
+            )[];
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              color: string | null;
+              created_at: string | null;
+              id: number;
+              modus: boolean;
+              name: string;
+              types: (
+                | 'apiary'
+                | 'hive'
+                | 'checkup'
+                | 'treatment'
+                | 'feed'
+                | 'queen'
+              )[];
+              updated_at: string | null;
+              user_id: number;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            data: {
+              color?: string | null;
+              modus?: boolean;
+              name?: string;
+              types?: (
+                | 'apiary'
+                | 'hive'
+                | 'checkup'
+                | 'treatment'
+                | 'feed'
+                | 'queen'
+              )[];
+            };
+            ids: number[];
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/tag/batchDelete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            ids: number[];
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/v1/tag/batchGet': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            ids: number[];
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              color: string | null;
+              created_at: string | null;
+              id: number;
+              modus: boolean;
+              name: string;
+              types: (
+                | 'apiary'
+                | 'hive'
+                | 'checkup'
+                | 'treatment'
+                | 'feed'
+                | 'queen'
+              )[];
+              updated_at: string | null;
+              user_id: number;
+            }[];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tag/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            ids: number[];
+            status: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
   '/v1/todo/': {
     parameters: {
       query?: never;
@@ -12480,6 +12941,11 @@ export interface paths {
                 hive_id?: number | null;
                 id: number;
                 note?: string | null;
+                tags?: {
+                  color: string | null;
+                  id: number;
+                  name: string;
+                }[];
                 temperature?: number | null;
                 treatment_apiary?:
                   | ({
@@ -12561,6 +13027,7 @@ export interface paths {
             interval?: number;
             note?: string | null;
             repeat?: number;
+            tag_ids?: number[];
             temperature?: number | null;
             type_id?: number | null;
             url?: string | null;
@@ -12613,6 +13080,7 @@ export interface paths {
               enddate?: string;
               frames?: number | null;
               note?: string | null;
+              tag_ids?: number[];
               temperature?: number | null;
               type_id?: number | null;
               url?: string | null;
@@ -12794,6 +13262,11 @@ export interface paths {
               hive_id?: number | null;
               id: number;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temperature?: number | null;
               treatment_apiary?:
                 | ({
@@ -12962,6 +13435,11 @@ export interface paths {
               hive_id?: number | null;
               id: number;
               note?: string | null;
+              tags?: {
+                color: string | null;
+                id: number;
+                name: string;
+              }[];
               temperature?: number | null;
               treatment_apiary?:
                 | ({
@@ -13180,6 +13658,7 @@ export interface paths {
         content: {
           'application/json': {
             acdate?: boolean;
+            /** Format: email */
             email?: string;
             format?: string;
             lang?: string;
@@ -13566,7 +14045,60 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
+    delete: {
+      parameters: {
+        query?: {
+          action?: string | null;
+          apiary?: number | null;
+          date?: string | null;
+          datetime?: string | null;
+          deleted?: boolean | null;
+          details?: boolean | null;
+          direction?: (('asc' | 'desc') | ('asc' | 'desc')[]) | null;
+          done?: boolean | null;
+          end?: string | null;
+          end_date?: string | null;
+          filters?: string | null;
+          from?: string | null;
+          hard?: boolean | null;
+          hum?: string | null;
+          latest?: boolean | null;
+          latitude?: string | null;
+          limit?: number | null;
+          longitude?: string | null;
+          modus?: boolean | null;
+          note?: string | null;
+          offset?: number | null;
+          order?: (string | string[]) | null;
+          q?: string | null;
+          rain?: string | null;
+          restore?: boolean | null;
+          start?: string | null;
+          start_date?: string | null;
+          temp1?: string | null;
+          temp2?: string | null;
+          to?: string | null;
+          type?: number | null;
+          weight?: string | null;
+          year?: number | null;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -14483,6 +15015,8 @@ export interface paths {
             modus?: boolean;
             name: string;
             note?: string;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             url?: string;
           };
         };
@@ -14599,6 +15133,8 @@ export interface paths {
             springDevelopment?: number;
             strong?: number;
             swarm?: number;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             temper?: number;
             temperature?: number;
             typeId?: number;
@@ -14654,6 +15190,8 @@ export interface paths {
             interval?: number;
             note?: string;
             repeat?: number;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             typeId?: number;
           };
         };
@@ -14761,6 +15299,8 @@ export interface paths {
             /** @default 0 */
             position?: number;
             sourceId?: number;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             typeId?: number;
           };
         };
@@ -14806,6 +15346,82 @@ export interface paths {
             apiaryId: number;
             date: string;
             hiveId: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': unknown;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/wizbee/tools/createQueen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Create one queen with name, birth date, mark colour, race, mating, mother, note, URL, status and tags. With hiveId, the queen moves into that colony / hive on moveDate. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first, tell the user which queen this replaces, and ask for confirmation first. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description false: the queen is dead or lost. true: the queen is alive. */
+            active?: boolean;
+            /**
+             * Format: date
+             * @description Birth date (YYYY-MM-DD)
+             */
+            date?: string;
+            /** @description Colony / hive ID from findHives that the queen moves into */
+            hiveId?: number;
+            /**
+             * Format: date
+             * @description Day the queen died or was lost (YYYY-MM-DD). Use with active=false, or alone to correct the day of an inactive queen. Without it, active=false uses today.
+             */
+            inactiveDate?: string;
+            /** @description Mark colour; null removes it */
+            markColour?: string | null;
+            /** @description Queen mating ID from fetchOptions; null removes it */
+            matingId?: number | null;
+            /** @description queenId of the mother queen from listQueens; null removes it */
+            motherId?: number | null;
+            /**
+             * Format: date
+             * @description Day the queen moved into the colony / hive (YYYY-MM-DD). Without it, today. Without hiveId, it changes the day of the current move.
+             */
+            moveDate?: string;
+            /** @description Queen name */
+            name: string;
+            /** @description Note */
+            note?: string | null;
+            /** @description Queen race ID from fetchOptions; null removes it */
+            raceId?: number | null;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
+            /** @description URL */
+            url?: string | null;
           };
         };
       };
@@ -14904,6 +15520,8 @@ export interface paths {
             interval?: number;
             note?: string;
             repeat?: number;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             temperature?: number;
             typeId?: number;
             vetId?: number;
@@ -15881,6 +16499,63 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/wizbee/tools/listTags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description List the tags of the company. A tag applies to one or more record types (apiary, hive, queen, checkup, treatment, feed). Before you set tagIds on a record, call this with the record type and use only the IDs of matching tags. Never invent tag IDs; when no tag matches, write the fact in the note. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /**
+             * @description When true, only return active tags
+             * @default true
+             */
+            activeOnly?: boolean;
+            /**
+             * @description Return only the tags that apply to this record type
+             * @enum {string}
+             */
+            type?:
+              | 'apiary'
+              | 'hive'
+              | 'checkup'
+              | 'treatment'
+              | 'feed'
+              | 'queen';
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': unknown;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/wizbee/tools/patchApiary': {
     parameters: {
       query?: never;
@@ -15909,6 +16584,8 @@ export interface paths {
             modus?: boolean;
             name?: string;
             note?: string;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             url?: string;
           };
         };
@@ -16024,6 +16701,8 @@ export interface paths {
             springDevelopment?: number;
             strong?: number;
             swarm?: number;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             temper?: number;
             temperature?: number;
             typeId?: number;
@@ -16077,6 +16756,8 @@ export interface paths {
             enddate?: string;
             ids: number[];
             note?: string;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             typeId?: number;
           };
         };
@@ -16179,6 +16860,8 @@ export interface paths {
             note?: string;
             position?: number;
             sourceId?: number;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             typeId?: number;
           };
         };
@@ -16224,6 +16907,84 @@ export interface paths {
             apiaryId?: number;
             date?: string;
             id: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': unknown;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/wizbee/tools/patchQueen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Update one or more queens by their queenId from listQueens: name, mark colour, birth date, race, mating, mother, note, URL, status, colony / hive and tags. Fields that you omit keep their value. active=false records the queen as dead or lost since inactiveDate; ask the user for confirmation first. active=true makes her alive again. hiveId moves an active queen to another colony / hive on moveDate; send only one queenId with hiveId. For an inactive queen, hiveId corrects the colony / hive of her last placement instead. A queen that moves into a colony / hive replaces its current queen: that queen becomes inactive (dead or lost) on moveDate. Call listQueens with hiveId first, tell the user which queen this replaces, and ask for confirmation first. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description false: the queen is dead or lost. true: the queen is alive. */
+            active?: boolean;
+            /**
+             * Format: date
+             * @description Birth date (YYYY-MM-DD)
+             */
+            date?: string;
+            /** @description Colony / hive ID from findHives that the queen moves into; null takes the queen out of her colony / hive */
+            hiveId?: number | null;
+            /** @description queenId values from listQueens of the queens to update */
+            ids: number[];
+            /**
+             * Format: date
+             * @description Day the queen died or was lost (YYYY-MM-DD). Use with active=false, or alone to correct the day of an inactive queen. Without it, active=false uses today.
+             */
+            inactiveDate?: string;
+            /** @description Mark colour; null removes it */
+            markColour?: string | null;
+            /** @description Queen mating ID from fetchOptions; null removes it */
+            matingId?: number | null;
+            /** @description queenId of the mother queen from listQueens; null removes it */
+            motherId?: number | null;
+            /**
+             * Format: date
+             * @description Day the queen moved into the colony / hive (YYYY-MM-DD). Without it, today. Without hiveId, it changes the day of the current move.
+             */
+            moveDate?: string;
+            /** @description New queen name */
+            name?: string;
+            /** @description Note */
+            note?: string | null;
+            /** @description Queen race ID from fetchOptions; null removes it */
+            raceId?: number | null;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
+            /** @description URL */
+            url?: string | null;
           };
         };
       };
@@ -16320,6 +17081,8 @@ export interface paths {
             enddate?: string;
             ids: number[];
             note?: string;
+            /** @description IDs of tags from listTags that apply to this record type. Replaces all tags of the record; [] removes all tags. Omit to keep the tags. */
+            tagIds?: number[];
             temperature?: number;
             typeId?: number;
             vetId?: number;

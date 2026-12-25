@@ -48,6 +48,8 @@
 	<string>b.tree uses the camera to scan the QR code on a hive label and open that hive. If you connected Dropbox, you can also take a photo or video, for example of a brood frame, and save it to your Dropbox with a checkup.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>b.tree uses your location when you tap &quot;Your location&quot; on a map, for example the apiary map, to move the map to your position. The weather map also uses your location and sends it to Meteoblue, for example to show the rain forecast near your apiary.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>b.tree uses NFC to read and write the tag on a hive. When you scan a tag, b.tree opens that hive, or selects it in a QuickTool.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>b.tree uses the microphone when you record a voice message for the WizBee assistant, for example a question about Varroa treatment. b.tree sends the recording to Mistral AI, which converts it to text. The microphone also records the sound when you take a video to save to your Dropbox.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -24,7 +24,11 @@ export default defineBoot(({ app, router, store }) => {
     if (failure) {
       return;
     }
-    const currentUserId = getUserId(storeUser.user?.id, storeUser.company?.id);
+    // All demo visitors share one demo account. Its user ID would merge
+    // them into one Matomo visitor, so a demo session sends no user ID.
+    const currentUserId = storeUser.isDemo
+      ? ''
+      : getUserId(storeUser.user?.id, storeUser.company?.id);
     if (currentUserId !== userId) {
       matomo.setUserId(currentUserId || null);
       userId = currentUserId;

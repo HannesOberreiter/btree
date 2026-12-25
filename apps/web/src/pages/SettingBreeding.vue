@@ -119,7 +119,7 @@ async function onSectionChange(section: BreedingSection, value: number[]) {
           <q-banner
             v-if="!storeUser.isAdmin"
             dense
-            class="bg-info text-white rounded-borders q-mb-sm"
+            class="bg-info text-dark rounded-borders q-mb-sm"
             data-cy="setting-breeding-admin-only"
           >
             {{ $t('breeding.adminOnly') }}
@@ -160,7 +160,15 @@ async function onSectionChange(section: BreedingSection, value: number[]) {
             </li>
             <li>{{ $t('breeding.beebreed.queenCode') }}</li>
             <li>{{ $t('breeding.beebreed.harvest') }}</li>
+            <li>{{ $t('breeding.beebreed.stock') }}</li>
           </ul>
+          <router-link
+            class="link"
+            :to="{ name: 'performance-test' }"
+            data-cy="setting-breeding-performance-test-link"
+          >
+            {{ $t('breeding.performanceTest') }}
+          </router-link>
         </q-card-section>
         <q-card-section
           v-if="company.breeding_system === 'beebreed'"

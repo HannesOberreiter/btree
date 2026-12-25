@@ -428,6 +428,93 @@ describe('statistic routes', () => {
     }
   });
 
+  it('counts only done, not deleted tasks', async () => {
+    const db = KyselyServer.getInstance().db;
+    const hive = await db
+      .insertInto('hives')
+      .values({ name: 'stat-done-only', user_id: 1, deleted: false })
+      .executeTakeFirstOrThrow();
+    const hiveId = Number(hive.insertId);
+    // One done task, one deleted task and one planned task (not done).
+    const states = [
+      { deleted: false, done: true },
+      { deleted: true, done: true },
+      { deleted: false, done: false },
+    ];
+    const baseRow = {
+      date: new Date('2002-07-01'),
+      enddate: new Date('2002-07-01'),
+      hive_id: hiveId,
+      user_id: 1,
+    };
+    const taskRows = states.map((state, index) => ({
+      ...baseRow,
+      ...state,
+      amount: index === 0 ? '10' : '100',
+    }));
+    await db.insertInto('harvests').values(taskRows).execute();
+    await db.insertInto('feeds').values(taskRows).execute();
+    await db.insertInto('treatments').values(taskRows).execute();
+    await db
+      .insertInto('checkups')
+      .values(
+        states.map((state, index) => ({
+          ...baseRow,
+          ...state,
+          brood: index === 0 ? 4 : 1,
+          varroa: index === 0 ? 2 : 50,
+        })),
+      )
+      .execute();
+    const filters = JSON.stringify([
+      { year: 2002 },
+      { hive_id_array: [hiveId] },
+    ]);
+
+    try {
+      for (const task of ['harvest', 'feed', 'treatment'] as const) {
+        const byHive = await listTaskStatisticsByHive(db, 1, task, {
+          filters,
+        });
+        expect(byHive.results).toHaveLength(1);
+        expect(Number(byHive.results[0].amount_sum)).toBe(10);
+        const byType = await listTaskStatisticsSummary(db, 1, task, 'type', {
+          filters,
+        });
+        expect(byType).toHaveLength(1);
+        expect(Number(byType[0].amount_sum)).toBe(10);
+      }
+
+      const rating = await listHiveRatingStatistics(db, 1, {
+        filters,
+        limit: 100,
+      });
+      expect(rating.results).toHaveLength(1);
+      expect(Number(rating.results[0].brood)).toBe(4);
+
+      const varroa = await getVarroaStatistics(db, 1, {
+        start_date: '2002-01-01',
+        end_date: '2002-12-31',
+        hive_ids: [hiveId],
+      });
+      expect(varroa.stats).toEqual([
+        { hive_name: 'stat-done-only', varroa: { min: 2, max: 2, avg: 2 } },
+      ]);
+      expect(varroa.datasetCheckup[String(hiveId)]).toHaveLength(1);
+      expect(varroa.datasetTreatment[String(hiveId)]).toHaveLength(1);
+    } finally {
+      for (const table of [
+        'harvests',
+        'feeds',
+        'treatments',
+        'checkups',
+      ] as const) {
+        await db.deleteFrom(table).where('hive_id', '=', hiveId).execute();
+      }
+      await db.deleteFrom('hives').where('id', '=', hiveId).execute();
+    }
+  });
+
   it('queries only tables for the requested task statistics', async () => {
     const db = KyselyServer.getInstance().db;
     const tableNames = {

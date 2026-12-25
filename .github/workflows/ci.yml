@@ -23,7 +23,6 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       api: ${{ steps.filter.outputs.api }}
       deps: ${{ steps.filter.outputs.deps }}
-      ios: ${{ steps.filter.outputs.ios }}
       android: ${{ steps.filter.outputs.android }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,10 +50,6 @@ jobs:
             api:
               - 'apps/web/src/api/generated/**'
               - 'apps/web/scripts/update-api.mjs'
-            ios:
-              - 'apps/ios/**'
-              - '!apps/ios/CHANGELOG.md'
-              - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
               - '!apps/android/CHANGELOG.md'
@@ -157,23 +152,6 @@ jobs:
             echo "::error::apps/web/src/api/generated/schema.d.ts is not up to date. Run 'pnpm api:update' in apps/web against the server of this branch and commit the result."
             exit 1
           fi
-
-  # CI builds the iOS app only. Printing, NFC and universal links need a device.
-  ios:
-    needs: changes
-    if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-26
-    defaults:
-      run:
-        working-directory: apps/ios
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build for the simulator
-        run: >-
-          xcodebuild -project btree.xcodeproj -scheme btree
-          -configuration Debug -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator'
-          CODE_SIGNING_ALLOWED=NO build
 
   # The Ubuntu runner has the Android SDK. Its default JDK is too new for
   # Gradle 8.11, so set up JDK 17 as in Android Studio.

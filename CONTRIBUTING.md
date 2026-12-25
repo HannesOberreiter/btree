@@ -29,6 +29,22 @@ The pull request title becomes the commit message and the changelog entry. Write
 
 CI must pass before a merge. It runs lint, type checks, builds, the server tests, the Playwright end-to-end tests, a secret scan and a licence check.
 
+## AI tools
+
+You can use AI tools and LLM agents to write code, text and issues. You are responsible for the result, not the tool. Do not expect a maintainer to review work that you did not review yourself.
+
+- Review your contribution yourself before you open the pull request or the issue. This includes the code, the pull request title and description, the documentation and the issue text. Remove generated text that does not help the reader.
+- Match the existing code and documentation style. The `AGENTS.md` files describe the rules of each part of the repository.
+- Be able to explain every changed line, and discuss the issue in detail.
+- Do not list an AI tool as co-author (`Co-authored-by`). Only people are accountable for a contribution. If you want to record the tool, add an optional trailer such as `Assisted-by: claude:claude-opus-5-5` to the commit message.
+- A bug report or a bug fix states the impact: who is affected, and does it occur for real beekeepers or only in theory? Not every issue needs a fix.
+- Start the pull request description with a short, clear summary. The `## User impact` section of the template is this summary.
+- For unfinished work, open a draft pull request, or say clearly that the change is an unreviewed draft or a question.
+
+A maintainer can close a contribution without a review when it does not meet these expectations.
+
+This section is adapted from [Go Contributions in the LLM Era](https://go.dev/blog/llm-era) by the Go team.
+
 ## Compatibility
 
 - Keep the API backwards compatible. Cached web app versions, the native apps, MCP clients and WizBee use older versions of the API.

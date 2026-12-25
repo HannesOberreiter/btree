@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { TimeoutError } from 'redis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RedisServer } from '../../src/servers/redis.server.js';
@@ -51,12 +52,27 @@ describe('Redis 6 client integration', () => {
   });
 
   it('uses the default five-second timeout for queued commands', async () => {
-    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    // Nothing listens on port 1, so the client stays offline and queues
+    // the command. The copy keeps the default command options.
+    const client = RedisServer.client.duplicate({
+      socket: { host: '127.0.0.1', port: 1, reconnectStrategy: 60_000 },
+    });
+    client.on('error', () => {});
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
     try {
-      expect(await RedisServer.client.ping()).toBe('PONG');
-      expect(timeout).toHaveBeenCalledWith(5000);
+      client.connect().catch(() => {});
+      let settled = false;
+      const queued = client.ping().finally(() => {
+        settled = true;
+      });
+      const check = expect(queued).rejects.toBeInstanceOf(TimeoutError);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await check;
     } finally {
-      timeout.mockRestore();
+      vi.useRealTimers();
+      client.destroy();
     }
   });
 });

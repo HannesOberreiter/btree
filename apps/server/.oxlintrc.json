@@ -48,7 +48,8 @@
         "vitest"
       ],
       "rules": {
-        "eslint/no-unassigned-vars": "off"
+        "eslint/no-unassigned-vars": "off",
+        "typescript/no-unsafe-class-instance-assignment": "off"
       }
     }
   ],

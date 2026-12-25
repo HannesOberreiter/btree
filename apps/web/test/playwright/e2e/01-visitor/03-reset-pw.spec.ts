@@ -1,4 +1,10 @@
+import process from 'node:process';
+import userNew from '../../fixtures/user_new.json' with { type: 'json' };
 import { expect, test } from '../../support/helpers';
+
+const backendURL =
+  process.env.PLAYWRIGHT_BACKEND_URL ?? 'http://localhost:8101';
+const apiOrigin = process.env.PLAYWRIGHT_API_ORIGIN ?? 'http://localhost:8001';
 
 test.describe('visitor - Password reset', () => {
   test.describe.configure({ mode: 'serial' });
@@ -11,14 +17,30 @@ test.describe('visitor - Password reset', () => {
     await page.evaluate(() => localStorage.clear());
   });
 
-  test('recover - Assert form', async ({ page, addDemoMail }) => {
+  test('recover - Assert form', async ({ page, request }) => {
+    // Use an own account: the reset sets a new password, and the other tests
+    // log in with the password of the demo account.
+    mail = `reset${Date.now()}@btree.at`;
+    const register = await request.post(`${backendURL}/api/v1/auth/register`, {
+      headers: { origin: apiOrigin },
+      data: {
+        email: mail,
+        password: userNew.password,
+        name: userNew.company,
+        lang: 'en',
+        newsletter: false,
+        source: '0'
+      }
+    });
+    expect(register.ok()).toBe(true);
+
     await expect(page.locator('form')).toBeAttached();
 
     await page.locator('[name=email]').fill('noEmail');
     await expect(page.locator('[role=alert]').first()).toBeVisible();
 
-    await addDemoMail();
-    mail = await page.locator('[name=email]').inputValue();
+    await page.locator('[name=email]').clear();
+    await page.locator('[name=email]').fill(mail);
 
     const responsePromise = page.waitForResponse(
       r =>
@@ -50,7 +72,8 @@ test.describe('visitor - Password reset', () => {
     await page.locator('[name=confirmPassword]').fill('secondPassword');
     await expect(page.locator('[role=alert]').first()).toBeVisible();
 
-    await addDemoPassword();
+    // The new password needs at least 8 characters.
+    await addDemoPassword(true);
 
     const responsePromise = page.waitForResponse(
       r =>

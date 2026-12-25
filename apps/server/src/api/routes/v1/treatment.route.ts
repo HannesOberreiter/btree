@@ -16,14 +16,14 @@ import {
   updateTreatments,
 } from '../../modules/treatment.module.js';
 import {
-  taskCreateBodySchema,
+  taggedTaskCreateBodySchema,
+  taggedTaskPatchBodySchema,
   taskIdsResponseSchema,
   taskDateBodySchema,
   taskIdsBodySchema,
   taskListQuerySchema,
   taskMutationCountResponseSchema,
   taskPaginatedResponseSchema,
-  taskPatchBodySchema,
   taskRowsResponseSchema,
   taskStatusBodySchema,
 } from '../../schemas/task.schema.js';
@@ -53,7 +53,7 @@ export default function routes(
       preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
       schema: {
         response: { 200: taskIdsResponseSchema },
-        body: taskCreateBodySchema,
+        body: taggedTaskCreateBodySchema,
       },
     },
     async (request) =>
@@ -73,7 +73,7 @@ export default function routes(
       preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
       schema: {
         response: { 200: taskMutationCountResponseSchema },
-        body: taskPatchBodySchema,
+        body: taggedTaskPatchBodySchema,
       },
     },
     async (request) =>

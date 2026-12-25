@@ -21,6 +21,12 @@ import {
   requireHiveTypeOwnership,
 } from './ownership.module.js';
 import { limitHive } from './premium.module.js';
+import {
+  deleteTagLinks,
+  hasTagCondition,
+  setTagLinks,
+  tagProjection,
+} from './tag.module.js';
 import { listTodos } from './todo.module.js';
 import { listTreatments } from './treatment.module.js';
 
@@ -114,6 +120,7 @@ function hiveSelections() {
     'hives.edit_id',
     'hives.type_id',
     'hives.source_id',
+    tagProjection('hive', 'hives.id'),
   ] as const;
 }
 
@@ -239,7 +246,7 @@ function queenLocationDetailProjection() {
 
 function parseFilters(value?: string) {
   const result: Array<{
-    field: 'type_id' | 'source_id' | 'apiary_id';
+    field: 'type_id' | 'source_id' | 'apiary_id' | 'tag_id';
     value: number;
   }> = [];
   if (!value) return result;
@@ -260,6 +267,8 @@ function parseFilters(value?: string) {
           field: 'apiary_id',
           value: Number(candidate['hive_location.apiary_id']),
         });
+      } else if (Number.isFinite(Number(candidate.tag_id))) {
+        result.push({ field: 'tag_id', value: Number(candidate.tag_id) });
       }
     }
   } catch {
@@ -295,6 +304,8 @@ export async function listHives(
       base = base.where('hives.type_id', '=', filter.value);
     } else if (filter.field === 'source_id') {
       base = base.where('hives.source_id', '=', filter.value);
+    } else if (filter.field === 'tag_id') {
+      base = base.where(hasTagCondition('hive', 'hives.id', filter.value));
     } else {
       base = base.where('hives_locations.apiary_id', '=', filter.value);
     }
@@ -629,6 +640,7 @@ export async function createHives(
         .executeTakeFirstOrThrow();
       ids.push(hiveId);
     }
+    await setTagLinks(transaction, companyId, 'hive', ids, body.tag_ids);
     return ids;
   });
 }
@@ -655,6 +667,13 @@ export function updateHives(
       .where('id', 'in', body.ids)
       .where('user_id', '=', companyId)
       .executeTakeFirst();
+    await setTagLinks(
+      transaction,
+      companyId,
+      'hive',
+      body.ids,
+      body.data.tag_ids,
+    );
     return Number(result.numUpdatedRows);
   });
 }
@@ -767,6 +786,7 @@ export function deleteHives(
         .where('user_id', '=', companyId)
         .where('id', 'in', hardIds)
         .execute();
+      await deleteTagLinks(transaction, 'hive', hardIds);
     }
     if (softIds.length > 0) {
       await transaction

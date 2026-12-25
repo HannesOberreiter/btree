@@ -77,7 +77,9 @@ const numberOfTasks = computed(() => {
   } else if (['charge', 'scale_data'].includes(form.value)) {
     count = 1;
   } else if (
-    ['hive', 'queen', 'apiary', 'todo', 'scale', 'option'].includes(form.value)
+    ['hive', 'queen', 'apiary', 'todo', 'scale', 'option', 'tag'].includes(
+      form.value
+    )
   ) {
     if (state.value.name) {
       count = 1;
@@ -140,7 +142,13 @@ async function onUpdate() {
 
 async function onUndo() {
   isSubmitting.value = true;
-  const data = JSON.stringify({ ids: lastInsert.value });
+  // Some creates return the created row instead of the new ids.
+  const inserted = lastInsert.value as unknown;
+  const ids =
+    inserted && typeof inserted === 'object' && 'id' in inserted
+      ? [inserted.id]
+      : inserted;
+  const data = JSON.stringify({ ids });
   const url =
     form.value === 'option'
       ? `/v1/${form.value}/${props.formOption}/batchDelete?hard=true`

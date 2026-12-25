@@ -79,6 +79,14 @@ const routes: RouteRecordRaw[] = [
           hideReadOnly: true
         },
         component: () => import('@/pages/WizBee.vue')
+      },
+      {
+        path: '/performance-test',
+        name: 'performance-test',
+        meta: {
+          title: 'breeding.performanceTest'
+        },
+        component: () => import('@/pages/PerformanceTest.vue')
       }
     ]
   },
@@ -521,6 +529,11 @@ const routes: RouteRecordRaw[] = [
         name: 'setting-option',
         props: true,
         component: () => import('@/pages/SettingOption.vue')
+      },
+      {
+        path: 'tag',
+        name: 'setting-tag',
+        component: () => import('@/pages/SettingTag.vue')
       },
       {
         path: 'dropbox/:token?',

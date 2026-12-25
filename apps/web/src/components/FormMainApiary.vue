@@ -11,6 +11,7 @@ import FromButtons from '@/components/FormButtons.vue';
 import FormInputCheckbox from '@/components/FormInputCheckbox.vue';
 import FormInputNote from '@/components/FormInputNote.vue';
 import FormInputNumeric from '@/components/FormInputNumeric.vue';
+import FormInputTags from '@/components/FormInputTags.vue';
 import FormInputText from '@/components/FormInputText.vue';
 import FormInputUrl from '@/components/FormInputUrl.vue';
 
@@ -35,7 +36,8 @@ const stateDefault = {
   elevation: null as number | null,
   note: '',
   url: '',
-  modus: true
+  modus: true,
+  tag_ids: [] as number[] | null
 };
 
 const api = useApiFetch();
@@ -249,6 +251,14 @@ async function onChange() {
       </div>
       <div class="col-12">
         <FormInputNote v-model="state.note" :values="values" :reset="reset" />
+      </div>
+      <div class="col-12">
+        <FormInputTags
+          v-model="state.tag_ids"
+          type="apiary"
+          :values="values"
+          :reset="reset"
+        />
       </div>
       <div class="col-12">
         <FormInputCheckbox

@@ -118,7 +118,7 @@ async function onSubmit() {
             <div class="text-body2 q-pb-sm text-center">
               {{ $t('setting.title') }}
             </div>
-            <template v-for="(setting, index) in settings" :key="setting">
+            <template v-for="(setting, index) in settings" :key="index">
               <!-- The charge settings belong to stock movements. -->
               <span class="text-h6">{{
                 $t(index === 'charge' ? 'stockEntry' : index)

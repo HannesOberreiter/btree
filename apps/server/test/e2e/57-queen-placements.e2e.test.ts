@@ -899,6 +899,58 @@ describe('queen placements', () => {
     expect(brood).toEqual({ '2025-01-01': 4, '2025-04-01': 2 });
   });
 
+  it('queen statistics count only done, not deleted checkups and harvests', async () => {
+    const hive = await addHive();
+    await create({ hive_id: hive, move_date: '2025-01-01' });
+    // One done task, one deleted task and one planned task (not done).
+    const states = [
+      { deleted: false, done: true },
+      { deleted: true, done: true },
+      { deleted: false, done: false },
+    ];
+    const task = {
+      date: new Date('2025-02-01'),
+      enddate: new Date('2025-02-01'),
+      hive_id: hive,
+      user_id: companyId,
+    };
+    await db
+      .insertInto('checkups')
+      .values(
+        states.map((state, index) => ({
+          ...task,
+          ...state,
+          brood: index === 0 ? 4 : 1,
+        })),
+      )
+      .execute();
+    await db
+      .insertInto('harvests')
+      .values(
+        states.map((state, index) => ({
+          ...task,
+          ...state,
+          amount: index === 0 ? '10' : '100',
+        })),
+      )
+      .execute();
+
+    try {
+      const res = await agent.request('GET', '/api/v1/queen/stats', undefined, {
+        filters: JSON.stringify([{ 'queens.hive_id': hive }]),
+        limit: 100,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.results).toHaveLength(1);
+      const [row] = res.body.results;
+      expect(Number(row.checkup.brood)).toBe(4);
+      expect(Number(row.harvest.amount)).toBe(10);
+    } finally {
+      await db.deleteFrom('checkups').where('hive_id', '=', hive).execute();
+      await db.deleteFrom('harvests').where('hive_id', '=', hive).execute();
+    }
+  });
+
   it('queen_current_placements derives the same values as derivePlacement', async () => {
     const [h1, h2] = [await addHive(), await addHive()];
     const addQueen = async (modus: boolean) => {

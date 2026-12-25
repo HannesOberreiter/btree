@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useScanningStore } from '@/stores/scanning';
 import { useNotification } from '@/composables/useNotification';
@@ -86,6 +87,47 @@ const state = reactive({
   content: [] as any
 });
 
+// The iOS app has no Web NFC. Its native bridge (apps/ios/btree/NFC.swift) reads and
+// writes tags with Core NFC. The bridge shows a system sheet, which ends after 60 seconds.
+type NativeRecord = {
+  recordType: string;
+  mediaType?: string;
+  id?: string;
+  data?: string;
+};
+type NativeEvent =
+  | { type: 'reading'; records: NativeRecord[] }
+  | { type: 'written' }
+  | { type: 'end'; reason: 'done' | 'cancel' | 'timeout' | 'error' };
+
+declare global {
+  interface Window {
+    btreeNFCAvailable?: boolean;
+    btreeNFCReceive?: (event: NativeEvent) => void;
+    webkit?: {
+      messageHandlers?: Record<
+        string,
+        { postMessage: (message: unknown) => void } | undefined
+      >;
+    };
+  }
+}
+
+const isNative = () =>
+  window.btreeNFCAvailable === true && !!window.webkit?.messageHandlers?.nfc;
+
+function postNative(message: Record<string, unknown>) {
+  window.webkit?.messageHandlers?.nfc?.postMessage(message);
+}
+
+// A record with decoded data, from Web NFC or from the native bridge.
+type ReadRecord = {
+  recordType: string;
+  mediaType: string;
+  id: string;
+  text: string;
+};
+
 const abortSignals = [] as AbortController[];
 const writeTimeouts: ReturnType<typeof setTimeout>[] = [];
 let ndef: undefined | NDEFReader;
@@ -96,12 +138,103 @@ function useNFC() {
   const router = useRouter();
   const storeScanning = useScanningStore();
   const { track } = useTrackEvent();
+  const { t } = useI18n();
 
   // Functional logic adapted from
   // Project: https://github.com/maevsi/maevsi
   // Commit: https://github.com/maevsi/maevsi/commit/6e132cda75127166f48859c6da29eb0f1ba6c099#diff-9bc2c5cb71c26f59ef0c2e9a0024abb2b895c1ce889fa890116b9fd2c1ed32a5
 
-  const isSupported = () => 'NDEFReader' in window;
+  const isSupported = () => 'NDEFReader' in window || isNative();
+
+  function fromWebRecords(records: ReadonlyArray<NDEFRecord>): ReadRecord[] {
+    return records.map(record => ({
+      recordType: record.recordType,
+      mediaType: record.mediaType ?? '',
+      id: record.id ?? '',
+      text: record.data ? decoder.decode(record.data) : ''
+    }));
+  }
+
+  function showContent(records: ReadRecord[]) {
+    state.content = records.map(record => ({
+      name: `Record type:  ${record.recordType}`,
+      type: `MIME type:    ${record.mediaType}`,
+      id: `ID:    ${record.id}`,
+      data: record.text ? `=== data ===\n${record.text}` : ''
+    }));
+  }
+
+  function openRecord(records: ReadRecord[]) {
+    const record = records[0];
+    if (!record) {
+      return;
+    }
+    let id = record.id ? record.id : '';
+    const decodedData = record.text;
+
+    if (id === '' && decodedData) {
+      const deleteBase = /^(.*?)btree.at(?:\/app)?/i;
+      const generatedId = decodedData.replace(deleteBase, '');
+      if (
+        decodedData.indexOf('/detail/hive') > 0 ||
+        decodedData.indexOf('/detail/apiary') > 0 ||
+        decodedData.indexOf('app.btree.at') > 0
+      ) {
+        /*
+           Generate a custom ID if it is an old NFC tag with detail link or
+            if user did only write URL, eg. custom NFC tool
+           */
+        id = generatedId;
+      }
+    }
+    if (id && id !== '') {
+      /**
+        If a hive dropdown is active visible it will try to make a selection based on the tag,
+        otherwise a redirect will happen.
+       */
+      if (!storeScanning.hiveDropdownActive || !storeScanning.extractUrl(id)) {
+        notification.open('positive', id, true);
+        void router.push(id);
+      }
+    }
+  }
+
+  function onNativeEvent(event: NativeEvent) {
+    if (event.type === 'reading') {
+      const records = event.records.map(record => ({
+        recordType: record.recordType,
+        mediaType: record.mediaType ?? '',
+        id: record.id ?? '',
+        text: record.data ?? ''
+      }));
+      if (state.getContent) {
+        showContent(records);
+      } else if (state.reading) {
+        openRecord(records);
+      }
+      return;
+    }
+    if (event.type === 'written') {
+      notification.open('positive', '');
+      state.writingDone = true;
+      return;
+    }
+    if (event.reason === 'timeout' && (state.writing || state.clearing)) {
+      notification.open('negative', 'nfc.timeout', false);
+    } else if (event.reason === 'error') {
+      track('NFC', 'error', 'native');
+      notification.open('negative', '');
+    }
+    state.reading = false;
+    state.getContent = false;
+    state.writing = false;
+    state.clearing = false;
+    state.writingContent = '';
+  }
+
+  if (isNative()) {
+    window.btreeNFCReceive = onNativeEvent;
+  }
 
   async function initScan() {
     const isAllowed = await check();
@@ -153,6 +286,10 @@ function useNFC() {
     abortSignals.splice(0, abortSignals.length);
     ndef = undefined;
 
+    if (isNative()) {
+      postNative({ action: 'abort' });
+    }
+
     if (message) {
       notification.open('negative', message);
     }
@@ -176,6 +313,11 @@ function useNFC() {
       abort(false);
     }
     track('NFC', 'content');
+    if (isNative()) {
+      state.getContent = true;
+      postNative({ action: 'read', alert: t('nfc.content') });
+      return true;
+    }
     const result = await initScan();
     if (result) {
       try {
@@ -190,21 +332,10 @@ function useNFC() {
         }
         ndef.addEventListener(
           'reading',
-          (event: any) => {
+          (event: Event) => {
             try {
-              const result = [] as any;
-              for (const record of event.message.records) {
-                const item = {
-                  name: `Record type:  ${record.recordType}`,
-                  type: `MIME type:    ${record.mediaType}`,
-                  id: `ID:    ${record.id}`,
-                  data: record.data
-                    ? `=== data ===\n${decoder.decode(record.data)}`
-                    : ''
-                };
-                result.push(item);
-              }
-              state.content = result;
+              const { message } = event as NDEFReadingEvent;
+              showContent(fromWebRecords(message.records));
             } catch (e) {
               console.error(e);
             }
@@ -230,6 +361,11 @@ function useNFC() {
       abort(false);
     }
     track('NFC', 'read');
+    if (isNative()) {
+      state.reading = true;
+      postNative({ action: 'read', alert: t('nfc.active') });
+      return true;
+    }
     if (!(await check())) {
       return false;
     }
@@ -249,8 +385,9 @@ function useNFC() {
         }
         ndef.addEventListener(
           'reading',
-          (event: any) => {
-            for (const record of event.message.records) {
+          (event: Event) => {
+            const { message } = event as NDEFReadingEvent;
+            for (const record of message.records) {
               console.log(`Record type:  ${record.recordType}`);
               console.log(`MIME type:    ${record.mediaType}`);
               console.log(`ID:    ${record.id}`);
@@ -258,44 +395,7 @@ function useNFC() {
                 console.log(`=== data ===\n${decoder.decode(record.data)}`);
               }
             }
-            const record = event.message.records[0];
-
-            if (!record) {
-              return false;
-            }
-            let id = record.id ? record.id : '';
-            const decodedData = record.data ? decoder.decode(record.data) : '';
-
-            if (id === '' && decodedData) {
-              const deleteBase = /^(.*?)btree.at(?:\/app)?/i;
-              const generatedId = decodedData.replace(deleteBase, '');
-              if (
-                decodedData.indexOf('/detail/hive') > 0 ||
-                decodedData.indexOf('/detail/apiary') > 0 ||
-                decodedData.indexOf('app.btree.at') > 0
-              ) {
-                /*
-                   Generate a custom ID if it is an old NFC tag with detail link or
-                    if user did only write URL, eg. custom NFC tool
-                   */
-                id = generatedId;
-              }
-            }
-            if (id && id !== '') {
-              /**
-                If a hive dropdown is active visible it will try to make a selection based on the tag,
-                otherwise a redirect will happen.
-							 */
-              if (
-                storeScanning.hiveDropdownActive &&
-                storeScanning.extractUrl(id)
-              ) {
-                return true;
-              } else {
-                notification.open('positive', id, true);
-                void router.push(id);
-              }
-            }
+            openRecord(fromWebRecords(message.records));
           },
           signal
         );
@@ -316,6 +416,24 @@ function useNFC() {
   async function write(url: string | null, shortUrl = ''): Promise<void> {
     abort(false);
     track('NFC', url ? 'write' : 'clear');
+    if (isNative()) {
+      if (url) {
+        state.writing = true;
+        state.writingContent = url;
+      } else {
+        state.clearing = true;
+      }
+      postNative({
+        action: 'write',
+        alert: t(url ? 'nfc.writing' : 'nfc.clearing'),
+        done: t('nfc.writingDone'),
+        error: t('error.unknown'),
+        records: url
+          ? [{ recordType: 'url', id: shortUrl, data: url }]
+          : [{ recordType: 'empty' }]
+      });
+      return;
+    }
     const result = await initScan();
     if (result) {
       try {

@@ -24,7 +24,7 @@ const storeUser = useAuthUserStore();
 const $q = useQuasar();
 const router = useRouter();
 const { t } = useI18n();
-const { trackSessionState } = useTrackEvent();
+const { trackOnce, trackSessionState } = useTrackEvent();
 
 storeUser.updateLang();
 useQuasarLang($q);
@@ -71,6 +71,11 @@ function refresh(done: () => void) {
 
 // All routes of this layout need a login, so the router hook has set the user ID.
 trackSessionState();
+// Marks every page load in a demo session, also when the visitor comes back
+// to a demo session that started on an earlier visit.
+if (storeUser.isDemo) {
+  trackOnce('Demo', 'session');
+}
 </script>
 
 <template>

@@ -26,7 +26,7 @@ function onShare() {
 
 <template>
   <q-btn
-    v-if="nfc.isSupported"
+    v-if="nfc.isSupported()"
     flat
     class="q-mr-xs"
     :color="nfc.state.reading ? 'green' : 'grey'"

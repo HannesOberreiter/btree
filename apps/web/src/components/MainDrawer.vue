@@ -202,6 +202,12 @@ const links = computed(
             route: 'table-queen-placement',
             icon: 'fas fa-clock-rotate-left',
             menu: false
+          },
+          {
+            label: t('breeding.performanceTest'),
+            route: 'performance-test',
+            icon: 'fas fa-award',
+            menu: false
           }
         ]
       },
@@ -468,6 +474,12 @@ const links = computed(
             route: 'setting-option',
             icon: 'fas fa-cogs',
             params: { option: 'checkup_types' },
+            menu: [] as any
+          },
+          {
+            label: t('tag', 2),
+            route: 'setting-tag',
+            icon: 'fas fa-tags',
             menu: [] as any
           },
           {
