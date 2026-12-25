@@ -1,1 +1,1 @@
-Das Drucken von Tabellen und QR-Codes funktioniert wieder. b.tree-Links, QR-Codes und NFC-Tags öffnen sich in der App. Kleinere Korrekturen bei der Anmeldung und bei Downloads.
+Lies und beschreibe NFC-Tags an deinen Völkern direkt in der App. Scanne einen Tag, um das Volk zu öffnen oder es im Quicktool auszuwählen.

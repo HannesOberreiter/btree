@@ -1,1 +1,1 @@
-Printing of tables and QR codes works again. b.tree links, QR codes and NFC tags open in the app. Smaller fixes for sign in and downloads.
+Read and write NFC tags on your hives directly in the app. Scan a tag to open the hive, or to select it in the Quicktool.
