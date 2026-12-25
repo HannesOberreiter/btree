@@ -1,5 +1,30 @@
 # Changelog
 
+## [7.18.0](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.17.1...btree-client-v7.18.0) (2026-12-25)
+
+
+### Features
+
+* add BeeBreed performance test export ([#452](https://github.com/HannesOberreiter/btree/issues/452)) ([dd7f2cd](https://github.com/HannesOberreiter/btree/commit/dd7f2cde9e67df8fa898b13b3238bdbd8e354f33))
+* filter the performance test by birth year and improve readability ([#456](https://github.com/HannesOberreiter/btree/issues/456)) ([b832985](https://github.com/HannesOberreiter/btree/commit/b832985e81dd60727783bb49b4cf7b9c6ea5ee0e))
+* **ios:** read and write NFC tags in the iOS app ([#457](https://github.com/HannesOberreiter/btree/issues/457)) ([2da24c3](https://github.com/HannesOberreiter/btree/commit/2da24c301a62fedacf256ceb80bb421e46a67745))
+* tags for apiaries, hives, queens and tasks ([#448](https://github.com/HannesOberreiter/btree/issues/448)) ([40127d0](https://github.com/HannesOberreiter/btree/commit/40127d071fa48e39cd27fb32c6a1207a7219c68c))
+* **web:** Matomo events for demo sessions ([#450](https://github.com/HannesOberreiter/btree/issues/450)) ([dfce723](https://github.com/HannesOberreiter/btree/commit/dfce7235146235c4b9084c373126f128ad66b5e3))
+* **web:** send hours since session renewal with logout event ([#447](https://github.com/HannesOberreiter/btree/issues/447)) ([6e85608](https://github.com/HannesOberreiter/btree/commit/6e856080c16dd9fcff5001eb1c31095abe07530e))
+
+
+### Bug Fixes
+
+* **deps:** apply minor and security updates ([#464](https://github.com/HannesOberreiter/btree/issues/464)) ([0ea120d](https://github.com/HannesOberreiter/btree/commit/0ea120d130846e9c610c8137ef82da64a0bc4ff2))
+* require password for e-mail change, end sessions on password change ([#459](https://github.com/HannesOberreiter/btree/issues/459)) ([8fb1389](https://github.com/HannesOberreiter/btree/commit/8fb13894d4c4f3698113a87297c0309e8191d532))
+* **web:** explain the stores for the BeeBreed performance test ([#458](https://github.com/HannesOberreiter/btree/issues/458)) ([e200bed](https://github.com/HannesOberreiter/btree/commit/e200bed7ca1c7821a537af685777b71eb73c9f87))
+* **web:** hide NFC button without Web NFC support ([#455](https://github.com/HannesOberreiter/btree/issues/455)) ([a024c70](https://github.com/HannesOberreiter/btree/commit/a024c700426bc5317a279893d1f43286a2068503))
+
+
+### Miscellaneous
+
+* **web:** format performance test page ([#454](https://github.com/HannesOberreiter/btree/issues/454)) ([650eedd](https://github.com/HannesOberreiter/btree/commit/650eedd24a1c4fa25e549c72006368bc4d698e2e))
+
 ## [7.17.1](https://github.com/HannesOberreiter/btree/compare/btree-client-v7.17.0...btree-client-v7.17.1) (2026-12-15)
 
 

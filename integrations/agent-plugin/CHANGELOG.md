@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/HannesOberreiter/btree/compare/btree-agent-plugin-v1.0.1...btree-agent-plugin-v1.1.0) (2026-12-25)
+
+
+### Features
+
+* createQueen and patchQueen WizBee/MCP tools ([#449](https://github.com/HannesOberreiter/btree/issues/449)) ([8dcb015](https://github.com/HannesOberreiter/btree/commit/8dcb015e240c71593043eb60c05895c6ab080cc7))
+* tags for apiaries, hives, queens and tasks ([#448](https://github.com/HannesOberreiter/btree/issues/448)) ([40127d0](https://github.com/HannesOberreiter/btree/commit/40127d071fa48e39cd27fb32c6a1207a7219c68c))
+
 ## [1.0.1](https://github.com/HannesOberreiter/btree/compare/btree-agent-plugin-v1.0.0...btree-agent-plugin-v1.0.1) (2026-12-04)
 
 
