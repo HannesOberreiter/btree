@@ -6,6 +6,7 @@ import {
   calculateGruenlandtemperatursumme,
   getHistoricalTemperatures,
   getWeatherData,
+  hasSetCoordinates,
 } from '../adapters/weather.adapter.js';
 import { isPremium } from './premium.module.js';
 
@@ -23,6 +24,9 @@ export async function getApiaryWeather(
     .where('deleted', '=', false)
     .executeTakeFirst();
   if (!apiary) throw httpErrors.NotFound('Apiary not found');
+  if (!hasSetCoordinates(apiary.latitude, apiary.longitude)) {
+    throw httpErrors.BadRequest('Apiary coordinates not set');
+  }
   return getWeatherData(Number(apiary.latitude), Number(apiary.longitude));
 }
 
@@ -48,7 +52,7 @@ export async function getApiaryTemperatureSum(
     .where('deleted', '=', false)
     .executeTakeFirst();
   if (!apiary) throw httpErrors.NotFound();
-  if (!apiary.latitude || !apiary.longitude) {
+  if (!hasSetCoordinates(apiary.latitude, apiary.longitude)) {
     throw httpErrors.BadRequest('Apiary coordinates not set');
   }
   if (year > new Date().getFullYear()) {

@@ -76,7 +76,10 @@
       "clear": "Sereno",
       "partlyCloudy": "Parzialmente nuvoloso",
       "cloudy": "Nuvoloso"
-    }
+    },
+    "noLocation": "Imposta la posizione dell'apiario per vedere le previsioni meteo.",
+    "setLocation": "Imposta posizione",
+    "noLocationReadOnly": "Chiedi a un responsabile di impostare la posizione dell'apiario per vedere le previsioni meteo."
   },
   "mcp": {
     "connections": "Client MCP connessi",
