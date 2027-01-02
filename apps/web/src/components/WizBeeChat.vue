@@ -75,10 +75,34 @@ function formatToolName(name: string): string {
     .toLowerCase();
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const $q = useQuasar();
 const notify = useNotification();
 const authStore = useAuthUserStore();
+
+/**
+ * Format a message timestamp for the chat footer.
+ * Today: short time (14:32). Older: locale date (Dec 25, 2024).
+ */
+function formatTimestamp(timestamp: number): string {
+  const date = new Date(timestamp);
+  const now = new Date();
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+  if (isToday) {
+    return date.toLocaleTimeString(locale.value, {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+  return date.toLocaleDateString(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
+  });
+}
 
 /** Read a short summary of each answer aloud. */
 const voiceOutput = useLocalStorage('wizbee-voice-output', false);
@@ -293,6 +317,29 @@ function onClear() {
     class="wizbee-chat column full-height"
     :class="{ 'wizbee-chat--dialog': props.isDialog }"
   >
+    <!-- Header: voice output toggle (icon-only with tooltip) -->
+    <div
+      v-if="isPremium"
+      class="wizbee-chat__header row items-center justify-end q-px-sm q-pt-xs"
+    >
+      <q-btn
+        flat
+        round
+        dense
+        size="sm"
+        data-cy="wizbee-voice-output"
+        :icon="voiceOutput ? 'fas fa-volume-high' : 'fas fa-volume-xmark'"
+        :color="voiceOutput ? 'primary' : 'grey-6'"
+        :aria-label="$t('voice.output')"
+        :aria-pressed="voiceOutput"
+        @click="onToggleVoiceOutput"
+      >
+        <q-tooltip anchor="bottom middle" self="top middle" :delay="500">
+          {{ $t('voice.output') }}
+        </q-tooltip>
+      </q-btn>
+    </div>
+
     <!-- Chat messages area -->
     <div
       ref="chatContainer"
@@ -337,10 +384,17 @@ function onClear() {
         <div v-for="(msg, idx) in chatHistory" :key="idx" class="q-mb-sm">
           <!-- User message -->
           <div v-if="msg.role === 'user'" class="row justify-end">
-            <div
-              class="wizbee-chat__bubble wizbee-chat__bubble--user q-pa-sm q-px-md rounded-borders"
-            >
-              {{ msg.content }}
+            <div class="column items-end wizbee-chat__message-wrapper">
+              <div
+                class="wizbee-chat__bubble wizbee-chat__bubble--user q-pa-sm q-px-md rounded-borders"
+              >
+                {{ msg.content }}
+              </div>
+              <div class="wizbee-chat__message-footer row items-center q-mt-xs">
+                <span class="wizbee-chat__timestamp">
+                  {{ formatTimestamp(msg.timestamp) }}
+                </span>
+              </div>
             </div>
           </div>
           <!-- Tool call (muted, like "thinking") -->
@@ -361,36 +415,50 @@ function onClear() {
           </div>
           <!-- Model message -->
           <div v-else class="row justify-start">
-            <div
-              class="wizbee-chat__bubble wizbee-chat__bubble--model q-pa-sm q-px-md rounded-borders wizbee-chat__markdown"
-              data-cy="wizbee-answer"
-              v-html="renderMarkdown(msg.content)"
-            />
-            <q-btn
-              v-if="msg.speech"
-              class="self-end q-ml-xs"
-              flat
-              round
-              dense
-              size="sm"
-              color="primary"
-              data-cy="wizbee-speech"
-              :icon="
-                speech.active.value === msg ? 'fas fa-stop' : 'fas fa-play'
-              "
-              :loading="speech.active.value === msg && speech.isLoading.value"
-              :title="
-                speech.active.value === msg
-                  ? $t('voice.outputStop')
-                  : $t('voice.outputPlay')
-              "
-              :aria-label="
-                speech.active.value === msg
-                  ? $t('voice.outputStop')
-                  : $t('voice.outputPlay')
-              "
-              @click="onToggleSpeech(msg)"
-            />
+            <div class="column items-start wizbee-chat__message-wrapper">
+              <div
+                class="wizbee-chat__bubble wizbee-chat__bubble--model q-pa-sm q-px-md rounded-borders wizbee-chat__markdown"
+                data-cy="wizbee-answer"
+                v-html="renderMarkdown(msg.content)"
+              />
+              <!-- Message footer: timestamp and speech playback -->
+              <div
+                class="wizbee-chat__message-footer row items-center q-mt-xs q-gutter-x-xs"
+              >
+                <span class="wizbee-chat__timestamp">
+                  {{ formatTimestamp(msg.timestamp) }}
+                </span>
+                <q-btn
+                  v-if="msg.speech"
+                  flat
+                  round
+                  dense
+                  size="xs"
+                  data-cy="wizbee-speech"
+                  :icon="
+                    speech.active.value === msg
+                      ? 'fas fa-stop'
+                      : 'fas fa-volume-high'
+                  "
+                  :color="
+                    speech.active.value === msg ? 'primary' : 'grey-6'
+                  "
+                  :loading="speech.active.value === msg && speech.isLoading.value"
+                  :title="
+                    speech.active.value === msg
+                      ? $t('voice.outputStop')
+                      : $t('voice.outputPlay')
+                  "
+                  :aria-label="
+                    speech.active.value === msg
+                      ? $t('voice.outputStop')
+                      : $t('voice.outputPlay')
+                  "
+                  class="wizbee-chat__speech-btn"
+                  @click="onToggleSpeech(msg)"
+                />
+              </div>
+            </div>
           </div>
           <!-- Feedback for a complete answer -->
           <div v-if="msg.topic" class="row items-center">
@@ -445,21 +513,6 @@ function onClear() {
     </div>
 
     <div class="wizbee-chat__status">
-      <!-- Voice output -->
-      <div v-if="isPremium" class="q-px-xs row justify-end">
-        <q-btn
-          flat
-          dense
-          no-caps
-          size="sm"
-          data-cy="wizbee-voice-output"
-          :icon="voiceOutput ? 'fas fa-volume-high' : 'fas fa-volume-xmark'"
-          :color="voiceOutput ? 'primary' : 'grey-6'"
-          :label="$t('voice.output')"
-          :aria-pressed="voiceOutput"
-          @click="onToggleVoiceOutput"
-        />
-      </div>
       <!-- Usage info -->
       <div v-if="monthlyUsage" class="q-px-sm q-pb-xs" data-cy="wizbee-usage">
         <div class="text-caption text-grey-6 row items-center q-gutter-x-sm">
@@ -706,6 +759,45 @@ function onClear() {
   border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+.wizbee-chat__header {
+  flex-shrink: 0;
+  min-height: 36px;
+}
+
+.wizbee-chat__message-wrapper {
+  /* Full width: the bubble inside keeps its own max-width: 80% */
+  width: 100%;
+}
+
+.wizbee-chat__message-footer {
+  padding-left: 4px;
+}
+
+.wizbee-chat__timestamp {
+  font-size: 0.7rem;
+  color: rgba(0, 0, 0, 0.4);
+  user-select: none;
+}
+
+.body--dark .wizbee-chat__timestamp {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* Subtle speech button: muted by default, brightens on hover */
+.wizbee-chat__speech-btn {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.wizbee-chat__speech-btn:hover,
+.wizbee-chat__speech-btn:focus-visible {
+  opacity: 1;
+}
+
+.body--dark .wizbee-chat__input {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 /* Gentle pulse while the mic is actively recording so the user sees the state at a glance. */
 .wizbee-chat__mic--recording {
   animation: wizbee-chat-mic-pulse 1.2s ease-in-out infinite;
@@ -741,10 +833,6 @@ function onClear() {
 
 .wizbee-chat--dialog .wizbee-chat__input {
   flex-shrink: 0;
-}
-
-.body--dark .wizbee-chat__input {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .invert-colors {
