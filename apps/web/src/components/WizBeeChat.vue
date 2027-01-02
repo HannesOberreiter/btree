@@ -670,7 +670,8 @@ function onClear() {
 }
 
 .wizbee-chat__message-wrapper {
-  max-width: 80%;
+  /* Full width: the bubble inside keeps its own max-width: 80% */
+  width: 100%;
 }
 
 .wizbee-chat__message-footer {
