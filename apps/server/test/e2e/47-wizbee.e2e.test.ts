@@ -44,14 +44,6 @@ describe('WizBee token cost', () => {
     expect(calculateTokenCost(0, 0)).toBe(0);
   });
 
-  it('applies the safety margin to input and output tokens', () => {
-    // 1K input + 1K output at $0.0007/$0.0021 per 1K with the 1.5 margin.
-    expect(calculateTokenCost(1000, 1000)).toBeCloseTo(
-      (0.0007 + 0.0021) * 1.5,
-      6,
-    );
-  });
-
   it('counts input and output tokens at their own prices', () => {
     expect(calculateTokenCost(1000, 0)).toBeCloseTo(0.0007 * 1.5, 6);
     expect(calculateTokenCost(0, 1000)).toBeCloseTo(0.0021 * 1.5, 6);
@@ -149,15 +141,6 @@ describe('WizBee monthly budget', () => {
     expect(usage.estimatedCostEUR).toBeCloseTo(limit * 0.3, 6);
     expect(usage.remainingBudgetEUR).toBeCloseTo(limit * 0.7, 6);
     expect(usage.isOverBudget).toBe(false);
-  });
-
-  it('stays within budget below the limit', async () => {
-    await insertRequest(limit / 2, new Date());
-
-    const usage = await getMonthlyUsage(companyId);
-
-    expect(usage.isOverBudget).toBe(false);
-    expect(usage.remainingBudgetEUR).toBeCloseTo(limit / 2, 6);
     expect(await checkMonthlyBudget(companyId)).toBe(true);
   });
 

@@ -43,8 +43,12 @@ export function useWizBee() {
   // margin and do not match the real cost, a ratio is easier to understand.
   const usagePercent = computed(() => {
     const usage = monthlyUsage.value;
-    if (!usage || usage.monthlyLimitEUR <= 0) {
+    if (!usage) {
       return 0;
+    }
+    // A zero limit means every request is over budget; avoid a misleading 0%.
+    if (usage.monthlyLimitEUR <= 0) {
+      return usage.isOverBudget ? 100 : 0;
     }
     return Math.round((usage.estimatedCostEUR / usage.monthlyLimitEUR) * 100);
   });

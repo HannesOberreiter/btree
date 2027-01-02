@@ -199,6 +199,46 @@ test('keeps the input visible with an over-budget notice in a short viewport', a
   );
 });
 
+test('shows the budget usage as a percentage', async ({ page }) => {
+  await page.route('**/api/v1/wizbee/usage*', route =>
+    route.fulfill({
+      json: {
+        totalInputTokens: 1000,
+        totalOutputTokens: 500,
+        totalRequests: 3,
+        estimatedCostEUR: 1,
+        monthlyLimitEUR: 2,
+        remainingBudgetEUR: 1,
+        isOverBudget: false
+      }
+    })
+  );
+  await openDialog(page);
+  const status = page.locator('.wizbee-chat__status');
+  await expect(status).toContainText('Budget: 50%');
+  await expect(status).toContainText('Monthly budget left: 50%');
+});
+
+test('shows 100% when the monthly limit is zero', async ({ page }) => {
+  await page.route('**/api/v1/wizbee/usage*', route =>
+    route.fulfill({
+      json: {
+        totalInputTokens: 0,
+        totalOutputTokens: 0,
+        totalRequests: 1,
+        estimatedCostEUR: 0,
+        monthlyLimitEUR: 0,
+        remainingBudgetEUR: 0,
+        isOverBudget: true
+      }
+    })
+  );
+  await openDialog(page);
+  await expect(page.locator('.wizbee-chat__status')).toContainText(
+    'Budget: 100%'
+  );
+});
+
 test('falls back to window height without the VisualViewport API', async ({
   page
 }) => {
