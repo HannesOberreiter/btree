@@ -76,7 +76,9 @@
       "clear": "Dégagé",
       "partlyCloudy": "Partiellement nuageux",
       "cloudy": "Nuageux"
-    }
+    },
+    "noLocation": "Définissez la localisation du rucher pour voir les prévisions météo.",
+    "setLocation": "Définir la localisation"
   },
   "mcp": {
     "connections": "Clients MCP connectés",

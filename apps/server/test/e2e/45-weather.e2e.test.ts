@@ -227,6 +227,8 @@ describe('/api/v1/service/weather/:apiary_id', () => {
     agent = await createAuthenticatedAgent();
     const res = await doRequest(agent, 'post', '/api/v1/apiary', null, null, {
       name: `WeatherApiary${Date.now()}`,
+      latitude: 47,
+      longitude: 15,
     });
     apiaryId = res.body.id;
     const apiary = await db
@@ -280,6 +282,34 @@ describe('/api/v1/service/weather/:apiary_id', () => {
     await setPaid(new Date(Date.now() + 24 * 60 * 60 * 1000));
     const res = await doQueryRequest(agent, route, 2147483647, null, null);
     expect(res.statusCode).toEqual(404);
+  });
+
+  it('400 - apiary has no coordinates set', async () => {
+    await setPaid(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    // Create an apiary without coordinates (stored as 0/0 sentinel)
+    const res = await doRequest(agent, 'post', '/api/v1/apiary', null, null, {
+      name: `NoCoordsApiary${Date.now()}`,
+    });
+    const noCoordsApiaryId = res.body.id;
+    try {
+      const forecast = await doQueryRequest(
+        agent,
+        route,
+        noCoordsApiaryId,
+        null,
+        null,
+      );
+      expect(forecast.statusCode).toEqual(400);
+      expect(forecast.body.message).toEqual('Apiary coordinates not set');
+      // Verify no cache entry was created for 0/0
+      const cacheEntry = await RedisServer.client.get('weather:v2:0:0');
+      expect(cacheEntry).toBeNull();
+    } finally {
+      await db
+        .deleteFrom('apiaries')
+        .where('id', '=', noCoordsApiaryId)
+        .execute();
+    }
   });
 
   it('200 - returns the forecast', async () => {

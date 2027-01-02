@@ -76,7 +76,9 @@
       "clear": "Clear",
       "partlyCloudy": "Partly cloudy",
       "cloudy": "Cloudy"
-    }
+    },
+    "noLocation": "Set the apiary location to see the weather forecast.",
+    "setLocation": "Set location"
   },
   "mcp": {
     "connections": "Connected MCP clients",

@@ -178,7 +178,12 @@ useMeta(() => {
             <ChartGts :years="yearGTS" :apiary-id="data.id" />
           </q-tab-panel>
           <q-tab-panel name="weather" class="q-pa-xs">
-            <ApiaryWeather :apiary-id="data.id" />
+            <ApiaryWeather
+              :apiary-id="data.id"
+              :latitude="data.latitude"
+              :longitude="data.longitude"
+              @refetch-apiary="refetch()"
+            />
           </q-tab-panel>
         </q-tab-panels>
       </q-card-section>

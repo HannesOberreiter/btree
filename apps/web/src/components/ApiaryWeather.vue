@@ -1,22 +1,49 @@
 <script setup lang="ts">
+import { useQuasar } from 'quasar';
 import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useApiaryForecastQuery } from '@/composables/useQuery';
 import { useAuthUserStore } from '@/stores/auth';
+import DialogForm from '@/components/DialogForm.vue';
 import GlobalLoading from '@/components/GlobalLoading.vue';
 
 const props = defineProps<{
   apiaryId: number;
+  latitude: number;
+  longitude: number;
 }>();
 
+const emit = defineEmits(['refetch-apiary']);
+
 const { t, locale } = useI18n();
+const $q = useQuasar();
 const storeUser = useAuthUserStore();
 const isPremium = computed(() => storeUser.isPremium);
 
+// 0/0 is the stored sentinel for "location not set"; either coordinate
+// alone can be a valid value (equator / prime meridian).
+const hasLocation = computed(
+  () => !(Number(props.latitude) === 0 && Number(props.longitude) === 0)
+);
+
 const { data, isLoading, isError, refetch } = useApiaryForecastQuery(
   toRef(props, 'apiaryId'),
-  { enabled: isPremium }
+  { enabled: computed(() => isPremium.value && hasLocation.value) }
 );
+
+function openEditDialog() {
+  $q.dialog({
+    component: DialogForm,
+    componentProps: {
+      title: 'apiary',
+      form: 'apiary',
+      maximized: true,
+      ids: [props.apiaryId]
+    }
+  }).onOk(() => {
+    emit('refetch-apiary');
+  });
+}
 
 /** Map an OpenWeather condition code to an icon and a translation key. */
 function condition(code: number, isDay = true) {
@@ -123,6 +150,25 @@ const current = computed(() =>
           no-caps
           :label="t('premium')"
           to="/premium"
+        />
+      </template>
+    </q-banner>
+
+    <q-banner
+      v-else-if="!hasLocation"
+      class="bg-info text-white rounded-borders"
+    >
+      <template #avatar>
+        <q-icon name="fas fa-location-dot" />
+      </template>
+      {{ t('forecast.noLocation') }}
+      <template #action>
+        <q-btn
+          v-if="!storeUser.isReadOnly"
+          flat
+          no-caps
+          :label="t('forecast.setLocation')"
+          @click="openEditDialog"
         />
       </template>
     </q-banner>

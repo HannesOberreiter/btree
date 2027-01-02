@@ -7,6 +7,18 @@ import type { Database } from '../../types/database.types.js';
 import { redisValueToString } from '../utils/redis.util.js';
 
 /**
+ * Check whether an apiary has a real location set.
+ * 0/0 is the stored sentinel for "location not set"; either coordinate
+ * alone can be a valid value (equator / prime meridian).
+ */
+export function hasSetCoordinates(
+  latitude: number | string,
+  longitude: number | string,
+): boolean {
+  return !(Number(latitude) === 0 && Number(longitude) === 0);
+}
+
+/**
  * OpenWeather One Call API 3.0 Response
  * @see https://openweathermap.org/api/one-call-3
  */
@@ -422,6 +434,10 @@ export async function getWeatherDataForApiary(
 
   if (!apiary) {
     throw httpErrors.NotFound('Apiary not found or access denied');
+  }
+
+  if (!hasSetCoordinates(apiary.latitude, apiary.longitude)) {
+    throw httpErrors.BadRequest('Apiary coordinates not set');
   }
 
   // Get weather data using the apiary's coordinates

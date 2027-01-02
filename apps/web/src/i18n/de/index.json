@@ -76,7 +76,9 @@
       "clear": "Klar",
       "partlyCloudy": "Teilweise bewölkt",
       "cloudy": "Bewölkt"
-    }
+    },
+    "noLocation": "Lege den Standort des Bienenstands fest, um die Wettervorhersage zu sehen.",
+    "setLocation": "Standort festlegen"
   },
   "mcp": {
     "connections": "Verbundene MCP-Clients",
