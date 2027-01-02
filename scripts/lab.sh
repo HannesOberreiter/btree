@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Start a disposable b.tree lab from the same steps as scripts/e2e.sh, but keep
-# it running until Ctrl+C. No Playwright tests and no ARTEX task are started.
+# it running until Ctrl+C. No Playwright tests or security scans are started.
 #
 #   scripts/lab.sh                         # loopback only
-#   LAB_HOST=192.0.2.76 scripts/lab.sh  # example; use your Mac IP for Docker/ARTEX
+#   LAB_HOST=192.0.2.76 scripts/lab.sh  # use your Mac IP for container security tools
 #
 # The script resets only the fixed btree-app-lab Compose project, including
 # that project's volumes at startup and cleanup. It never touches the
@@ -16,7 +16,8 @@ usage() {
   cat <<'U'
 usage: scripts/lab.sh
 
-Starts a disposable web+API lab and waits until Ctrl+C. No tests are run.
+Starts a disposable web+API lab and waits until Ctrl+C. No tests or scans are run.
+Use only on systems you own or are explicitly authorized to test.
 
 Environment:
   LAB_HOST            Numeric IPv4 to publish web/API (default 127.0.0.1)
@@ -190,7 +191,7 @@ Lab ready:
   API health: $api_url/api/v1/openapi.json
   Logs:      $LAB_LOG_DIR
 
-Exact ARTEX scopes:
+Exact lab scopes:
   $LAB_HOST:$LAB_WEB_PORT
   $LAB_HOST:$LAB_API_PORT
 
