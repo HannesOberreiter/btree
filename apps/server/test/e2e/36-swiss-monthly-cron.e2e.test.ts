@@ -18,6 +18,8 @@ const tasks = vi.hoisted(() => ({
   demo: vi.fn<() => Promise<unknown>>(),
 }));
 
+const log = vi.hoisted(() => vi.fn());
+
 vi.mock('../../src/config/environment.config.js', () => config);
 vi.mock('../../src/api/adapters/pest.adapter.js', () => ({
   fetchAsiatischeHornisseCh: vi.fn(),
@@ -36,10 +38,11 @@ vi.mock('../../src/servers/kysely.server.js', () => ({
   KyselyServer: { getInstance: () => ({ db: {} }) },
 }));
 vi.mock('../../src/services/logger.service.js', () => ({
-  Logger: { getInstance: () => ({ log: vi.fn() }) },
+  Logger: { getInstance: () => ({ log }) },
 }));
 
 beforeEach(() => {
+  log.mockReset();
   for (const task of Object.values(tasks)) {
     task.mockReset().mockResolvedValue({});
   }
@@ -110,6 +113,24 @@ it('still imports Aethina tumida after a failed Vespa velutina import', async ()
     ['Vespa velutina'],
     ['Aethina tumida'],
   ]);
+});
+
+it('still runs the other tasks after a failed database cleanup', async () => {
+  const error = new Error('foreignKey');
+  tasks.cleanup.mockRejectedValueOnce(error);
+  await Cron.getInstance().run();
+  expect(tasks.deletion).toHaveBeenCalledOnce();
+  expect(tasks.vis).toHaveBeenCalledOnce();
+  expect(tasks.premium).toHaveBeenCalledOnce();
+  expect(tasks.observations.mock.calls).toEqual([
+    ['Vespa velutina'],
+    ['Aethina tumida'],
+  ]);
+  expect(log).toHaveBeenCalledWith(
+    'error',
+    'cleanupDatabase failed',
+    expect.objectContaining({ error }),
+  );
 });
 
 it('schedules a full Swiss sync on the first of every month in Vienna time', async () => {

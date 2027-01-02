@@ -143,9 +143,10 @@ export class Cron {
       label: 'CronJob',
     });
     const db = KyselyServer.getInstance().db;
-    this.Logging(
-      await this.timed('cleanupDatabase', () => cleanupDatabase(db)),
-    );
+    // A failed cleanup must not stop the reminders and the imports.
+    await this.timed('cleanupDatabase', () => cleanupDatabase(db))
+      .then((res) => this.Logging(res))
+      .catch((error) => this.logTaskError('cleanupDatabase', error));
 
     const deletionReminder = this.timed('reminderDeletion', () =>
       reminderDeletion(db),
