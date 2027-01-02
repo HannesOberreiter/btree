@@ -161,14 +161,10 @@ export default class ServiceController {
     if (!order || !order.id) {
       throw new httpErrors.InternalServerError('Could not create order');
     }
-    if (
-      !order._links ||
-      !order._links.checkout ||
-      !order._links.checkout.href
-    ) {
+    if (!order.links || !order.links.checkout || !order.links.checkout.href) {
       throw new httpErrors.InternalServerError('Could not create order');
     }
-    return { url: order._links.checkout.href, id: order.id };
+    return { url: order.links.checkout.href, id: order.id };
   }
 
   /**

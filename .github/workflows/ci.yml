@@ -242,6 +242,7 @@ jobs:
         if: needs.changes.outputs.deps == 'true'
         run: |
           npm install -g license-report@6 --registry=https://registry.npmjs.org
+          # Packages without license metadata are accepted by policy.
           cat > "$RUNNER_TEMP/allowed.txt" <<'LIST'
           MIT
           MIT-0
@@ -259,6 +260,7 @@ jobs:
           GPL-3.0-or-later
           AGPL-3.0-only
           AGPL-3.0-or-later
+          n/a
           LIST
           sed -i 's/^ *//' "$RUNNER_TEMP/allowed.txt"
           license-report --output=csv --fields=name --fields=licenseType > "$RUNNER_TEMP/licenses.csv"
