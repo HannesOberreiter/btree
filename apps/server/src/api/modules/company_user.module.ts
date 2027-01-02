@@ -12,6 +12,12 @@ export async function updateCompanyUserRank(
   beeId: number,
   rank: number,
 ) {
+  const validRanks: number[] = Object.values(ROLES);
+  if (!validRanks.includes(rank)) {
+    throw httpErrors.BadRequest(
+      `Invalid rank: ${rank}. Must be one of: ${validRanks.join(', ')}`,
+    );
+  }
   const result = await db
     .updateTable('company_bee')
     .set({ rank })
