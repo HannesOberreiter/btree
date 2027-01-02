@@ -68,6 +68,30 @@ function formatToolName(name: string): string {
     .toLowerCase();
 }
 
+/**
+ * Format a message timestamp for the chat footer.
+ * Today: short time (14:32). Older: locale date (Dec 25, 2024).
+ */
+function formatTimestamp(timestamp: number): string {
+  const date = new Date(timestamp);
+  const now = new Date();
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+  if (isToday) {
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+  return date.toLocaleDateString([], {
+    day: 'numeric',
+    month: 'short',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
+  });
+}
+
 const { t } = useI18n();
 const $q = useQuasar();
 const notify = useNotification();
@@ -329,10 +353,17 @@ function onClear() {
         <div v-for="(msg, idx) in chatHistory" :key="idx" class="q-mb-sm">
           <!-- User message -->
           <div v-if="msg.role === 'user'" class="row justify-end">
-            <div
-              class="wizbee-chat__bubble wizbee-chat__bubble--user q-pa-sm q-px-md rounded-borders"
-            >
-              {{ msg.content }}
+            <div class="column items-end wizbee-chat__message-wrapper">
+              <div
+                class="wizbee-chat__bubble wizbee-chat__bubble--user q-pa-sm q-px-md rounded-borders"
+              >
+                {{ msg.content }}
+              </div>
+              <div class="wizbee-chat__message-footer row items-center q-mt-xs">
+                <span class="wizbee-chat__timestamp">
+                  {{ formatTimestamp(msg.timestamp) }}
+                </span>
+              </div>
             </div>
           </div>
           <!-- Tool call (muted, like "thinking") -->
@@ -359,12 +390,15 @@ function onClear() {
                 data-cy="wizbee-answer"
                 v-html="renderMarkdown(msg.content)"
               />
-              <!-- Message footer: speech playback, subtle and inline -->
+              <!-- Message footer: timestamp and speech playback -->
               <div
-                v-if="msg.speech"
-                class="wizbee-chat__message-footer row items-center q-mt-xs"
+                class="wizbee-chat__message-footer row items-center q-mt-xs q-gutter-x-xs"
               >
+                <span class="wizbee-chat__timestamp">
+                  {{ formatTimestamp(msg.timestamp) }}
+                </span>
                 <q-btn
+                  v-if="msg.speech"
                   flat
                   round
                   dense
@@ -676,6 +710,16 @@ function onClear() {
 
 .wizbee-chat__message-footer {
   padding-left: 4px;
+}
+
+.wizbee-chat__timestamp {
+  font-size: 0.7rem;
+  color: rgba(0, 0, 0, 0.4);
+  user-select: none;
+}
+
+.body--dark .wizbee-chat__timestamp {
+  color: rgba(255, 255, 255, 0.35);
 }
 
 /* Subtle speech button: muted by default, brightens on hover */

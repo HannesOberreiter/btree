@@ -17,6 +17,8 @@ export interface MonthlyUsage {
 export interface ChatMessage {
   role: 'user' | 'model' | 'tool';
   content: string;
+  /** When the message was created, as a UNIX timestamp in milliseconds. */
+  timestamp: number;
   toolName?: string;
   toolDone?: boolean;
   toolOutput?: string;
@@ -122,7 +124,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     if (last && last.role === 'model') {
       last.content = content;
     } else {
-      chatHistory.value.push({ role: 'model', content });
+      chatHistory.value.push({ role: 'model', content, timestamp: Date.now() });
     }
   }
 
@@ -141,7 +143,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     discardAnswer();
 
     userQuestions.forEach(q =>
-      chatHistory.value.push({ role: 'user', content: q })
+      chatHistory.value.push({ role: 'user', content: q, timestamp: Date.now() })
     );
     question.value = '';
 
@@ -234,6 +236,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
             chatHistory.value.push({
               role: 'tool',
               content: json.toolName || 'tool',
+              timestamp: Date.now(),
               toolName: json.toolName,
               toolInput: JSON.stringify(json.toolInput),
               toolDone: false
