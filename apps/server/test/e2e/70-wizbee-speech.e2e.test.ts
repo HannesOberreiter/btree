@@ -265,7 +265,8 @@ describe('WizBee voice output', () => {
       });
       const rows = await costs();
       expect(rows).toHaveLength(1);
-      expect(rows[0].user_request).toBe('[speech] Drei Völker.');
+      // The text is not stored.
+      expect(rows[0].user_request).toBeNull();
       expect(Number(rows[0].cost_eur)).toBeCloseTo(
         calculateSpeechCost(body.text),
         5,

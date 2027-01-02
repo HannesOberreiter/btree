@@ -7,6 +7,8 @@ export interface ChatMessage {
   toolOutput?: string;
   /** Serialized JSON. */
   toolInput?: string;
+  /** Short summary to read aloud. */
+  speech?: string;
 }
 
 interface HistoryToolCall {
@@ -76,6 +78,11 @@ function shortenResults(turns: ChatMessage[][]): ChatMessage[][] {
     }
   }
   return shortened;
+}
+
+/** The same chat with shortened tool results, to store it. */
+export function shortenHistory(history: ChatMessage[]): ChatMessage[] {
+  return shortenResults(splitTurns(history)).flat();
 }
 
 /** Mistral rejects a request with tool arguments that are not valid JSON. */

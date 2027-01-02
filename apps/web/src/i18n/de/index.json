@@ -429,7 +429,7 @@
     "table-treatment": "In der Behandlungstabelle kannst du deine Behandlungen verwalten oder exportieren. \nGelöschte Aufgaben können bis zu 30 Tage nach dem Löschen wiederhergestellt werden. \nDas Suchfeld durchsucht die Spalten Bienenstock, Art und Krankheitsnamen.",
     "table-virgin": "Dasselbe wie die Königinnentabelle, aber in dieser Tabelle findest du nur Königinnen ohne Stock. \nDiese dient als Stellplatz für Königinnen in deinen Begattungseinheiten, die dann schnell zu deinen Völkern hinzugefügt oder als verkauft markiert und inaktiv gesetzt werden können (du kannst einen Dropdown-Wert missbrauchen, z. B. Zuchtlinie, oder das Notizfeld verwenden).",
     "table-wax": "Der Wachskreislauf dokumentiert den Wachsfluss deiner Imkerei getrennt vom allgemeinen Lager. \nDie Produktübersicht zeigt Gesamtbestände und Losanzahl. Unter Bestand und Lose findest du einzelne Wachsposten; unter Arbeitsgänge buchst du Eigenwachs, Zukauf, Verarbeitung, Lohnverarbeitung, Verwendung und Verkauf. Bei Verarbeitungen werden Eingänge, Ausgänge und die Mengendifferenz nachvollziehbar gespeichert. \nWachsprodukte und Herkunftsarten können direkt in den Auswahlfeldern angelegt werden. Die Auswahl von Völkern ist optional, bei Eigenwachs ist jedoch eine Herkunftsart erforderlich. Leere Bestände können eingeblendet und alle Daten als CSV exportiert werden. \nMit Inventur / Bestandskorrektur erfasst du Anfangsbestände oder tatsächlich gezählte Losmengen; die Korrektur zum gewählten Datum wird automatisch berechnet. Verwende zum Korrigieren eines früheren Arbeitsgangs die nachvollziehbare Storno-Gegenbuchung. Das endgültige Löschen ist nur für Administratoren möglich und kann nicht rückgängig gemacht werden.",
-    "wizbee": "WizBee ist ein Wrapper für ein LLM (Large Language Model). Deine Fragen und Daten werden an den LLM-Anbieter (Mistral AI) gesendet. Durch die Nutzung dieser Funktion stimmst du zu, dass deine Daten an den LLM-Anbieter übermittelt und dort verarbeitet werden. Bitte beachte deren Datenschutzrichtlinie."
+    "wizbee": "WizBee ist ein Wrapper für ein LLM (Large Language Model). Deine Fragen und Daten werden an den LLM-Anbieter (Mistral AI) gesendet. Durch die Nutzung dieser Funktion stimmst du zu, dass deine Daten an den LLM-Anbieter übermittelt und dort verarbeitet werden. Bitte beachte deren Datenschutzrichtlinie. Deine Chats werden gespeichert, damit du sie auf allen deinen Geräten fortsetzen kannst. Nur du kannst sie sehen. Du kannst sie jederzeit löschen, und wir löschen sie 12 Monate nach der letzten Nachricht."
   },
   "hideColonyCount": "Anzahl der Völker ausblenden",
   "hint": "Hinweis",
@@ -1057,5 +1057,9 @@
   "yearly": "Jährlich",
   "yellow": "Gelb",
   "yes": "Ja",
-  "since": "seit"
+  "since": "seit",
+  "wizbeeChats": {
+    "confirmDelete": "Den Chat \"{title}\" auf allen deinen Geräten löschen? Das kann nicht rückgängig gemacht werden.",
+    "list": "Chats"
+  }
 }

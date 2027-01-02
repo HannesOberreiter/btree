@@ -5,10 +5,15 @@ import { marked } from 'marked';
 import { useQuasar } from 'quasar';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
 import { useSpeechPlayback } from '@/composables/useSpeechPlayback';
 import { useVoiceRecording } from '@/composables/useVoiceRecording';
-import { type ChatMessage, useWizBee } from '@/composables/useWizBee';
+import {
+  type ChatMessage,
+  type SavedChat,
+  useWizBee
+} from '@/composables/useWizBee';
 import { useAuthUserStore } from '@/stores/auth';
 
 const props = defineProps<{
@@ -93,7 +98,12 @@ const {
   loadSpeech,
   sendQuestion,
   abortStream,
-  clearChat
+  clearChat,
+  savedChats,
+  chatId,
+  continueLastChat,
+  openChat,
+  deleteChat
 } = useWizBee({
   voice: () => voiceOutput.value,
   onSpeech: message => {
@@ -233,6 +243,7 @@ watch(() => chatHistory.value.at(-1)?.content, scrollToBottom);
 
 onMounted(() => {
   fetchMonthlyUsage();
+  continueLastChat();
 });
 
 function onSubmit() {
@@ -254,6 +265,47 @@ function onStop() {
 function onClear() {
   speech.clear();
   clearChat();
+}
+
+const { displayFormat } = useDateFormat();
+
+function chatDate(chat: SavedChat): string {
+  return displayFormat(
+    new Date(chat.lastActivity * 1000).toISOString(),
+    'date-time'
+  );
+}
+
+async function onOpenChat(chat: SavedChat) {
+  speech.clear();
+  try {
+    await openChat(chat.id);
+  } catch (e: any) {
+    notify.open('negative', e);
+  }
+}
+
+function onDeleteChat(chat: SavedChat) {
+  $q.dialog({
+    title: t('delete'),
+    message: t('wizbeeChats.confirmDelete', { title: chat.title }),
+    cancel: { label: t('cancel'), flat: true, noCaps: true },
+    ok: {
+      label: t('delete'),
+      color: 'negative',
+      noCaps: true,
+      'data-cy': 'wizbee-chat-delete-confirm'
+    }
+  }).onOk(async () => {
+    if (chat.id === chatId.value) {
+      speech.clear();
+    }
+    try {
+      await deleteChat(chat.id);
+    } catch (e: any) {
+      notify.open('negative', e);
+    }
+  });
 }
 </script>
 
@@ -384,9 +436,56 @@ function onClear() {
     </div>
 
     <div class="wizbee-chat__status">
-      <!-- Voice output -->
-      <div v-if="isPremium" class="q-px-xs row justify-end">
+      <div class="q-px-xs row">
+        <!-- Saved chats -->
         <q-btn
+          v-if="savedChats.length > 0"
+          flat
+          dense
+          no-caps
+          size="sm"
+          color="grey-6"
+          icon="fas fa-clock-rotate-left"
+          :label="$t('wizbeeChats.list')"
+          data-cy="wizbee-chats"
+        >
+          <q-menu max-width="min(420px, 92vw)" max-height="50vh">
+            <q-list separator>
+              <q-item
+                v-for="chat in savedChats"
+                :key="chat.id"
+                v-close-popup
+                clickable
+                :active="chat.id === chatId"
+                data-cy="wizbee-chat-item"
+                @click="onOpenChat(chat)"
+              >
+                <q-item-section>
+                  <q-item-label lines="1">{{ chat.title }}</q-item-label>
+                  <q-item-label caption>{{ chatDate(chat) }}</q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-btn
+                    v-close-popup
+                    flat
+                    round
+                    dense
+                    size="sm"
+                    icon="fas fa-trash"
+                    :title="$t('delete')"
+                    :aria-label="$t('delete')"
+                    data-cy="wizbee-chat-delete"
+                    @click.stop="onDeleteChat(chat)"
+                  />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
+        <q-space />
+        <!-- Voice output -->
+        <q-btn
+          v-if="isPremium"
           flat
           dense
           no-caps

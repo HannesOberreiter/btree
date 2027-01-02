@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { randomUUID } from 'node:crypto';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import httpErrors from 'http-errors';
@@ -9,12 +10,18 @@ import { KyselyServer } from '../../servers/kysely.server.js';
 import {
   finishWizBeeRun,
   registerWizBeeRun,
+  waitForChat,
 } from '../../services/wizbee.run.service.js';
 import type { ChatMessage } from '../../services/wizbee.service.js';
 import { WizBeeAI } from '../../services/wizbee.service.js';
 import { synthesizeSpeech } from '../../services/wizbee.speech.service.js';
 import { transcribeAudio } from '../../services/wizbee.transcribe.service.js';
 import { isPremium } from '../modules/premium.module.js';
+import {
+  AnswerRecorder,
+  saveAnswer,
+  saveQuestion,
+} from '../modules/wizbee_chat.module.js';
 import type {
   WizBeeSpeechBody,
   WizBeeStreamBody,
@@ -142,6 +149,14 @@ export async function checkMonthlyBudget(userId: number): Promise<boolean> {
 }
 
 /**
+ * A MySQL error has the query with its values. For a chat these are its text,
+ * so log only the code.
+ */
+function databaseErrorCode(error: unknown): unknown {
+  return (error as { code?: unknown } | null)?.code;
+}
+
+/**
  * Log a WizBee request with token usage and cost
  */
 async function logWizBeeRequest(params: {
@@ -150,7 +165,6 @@ async function logWizBeeRequest(params: {
   tokensInput: number;
   tokensOutput: number;
   costEur: number;
-  userRequest: string;
 }): Promise<void> {
   const db = KyselyServer.getInstance().db;
 
@@ -162,7 +176,6 @@ async function logWizBeeRequest(params: {
       tokens_input: params.tokensInput,
       tokens_output: params.tokensOutput,
       cost_eur: params.costEur,
-      user_request: params.userRequest.substring(0, 65535), // Limit to TEXT max
       request_time: new Date(),
     })
     .execute();
@@ -188,10 +201,16 @@ export default class WizBeeController {
   }
 
   static async askWizBeeStream(req: FastifyRequest, reply: FastifyReply) {
-    const { requestId } = req.body as WizBeeStreamBody;
+    const body = req.body as WizBeeStreamBody;
+    const { chatId } = body;
+    const requestId = body.requestId ?? randomUUID();
     const beeId = req.session.user.bee_id;
 
     req.log.info('Received WizBee stream request');
+
+    if (chatId && !(await waitForChat(beeId, chatId))) {
+      throw httpErrors.Conflict('WizBee still answers in this chat');
+    }
 
     /* Safety timeout if stream hangs */
     const controller = new AbortController();
@@ -202,7 +221,7 @@ export default class WizBeeController {
     }, 120 * 1000);
     timeout.unref();
 
-    if (requestId && !registerWizBeeRun(beeId, requestId, controller)) {
+    if (!registerWizBeeRun(beeId, requestId, controller, chatId)) {
       clearTimeout(timeout);
       throw httpErrors.Conflict('This WizBee request is already running');
     }
@@ -212,7 +231,7 @@ export default class WizBeeController {
       return await WizBeeController.streamAnswer(req, reply, controller.signal);
     } finally {
       clearTimeout(timeout);
-      if (requestId) finishWizBeeRun(beeId, requestId);
+      finishWizBeeRun(beeId, requestId);
     }
   }
 
@@ -249,6 +268,26 @@ export default class WizBeeController {
       req.session.user.rank,
     );
 
+    const db = KyselyServer.getInstance().db;
+    const owner = {
+      beeId: req.session.user.bee_id,
+      companyId: req.session.user.user_id,
+    };
+    const { chatId } = body;
+    let history: ChatMessage[] = body.history ?? [];
+    if (chatId) {
+      try {
+        history = await saveQuestion(db, owner, chatId, question, history);
+      } catch (error) {
+        req.log.error(
+          { code: databaseErrorCode(error) },
+          'Failed to save the WizBee question',
+        );
+        throw httpErrors.InternalServerError('Could not save the chat');
+      }
+    }
+    const recorder = new AnswerRecorder();
+
     // Set up streaming headers
     if (!reply.raw.getHeader('Access-Control-Allow-Origin')) {
       if (!req.headers.origin) {
@@ -271,7 +310,6 @@ export default class WizBeeController {
     reply.raw.setHeader('Cache-Control', 'no-cache');
     reply.raw.setHeader('Connection', 'keep-alive');
 
-    const history: ChatMessage[] = body.history ?? [];
     let tokensInput = 0;
     let tokensOutput = 0;
 
@@ -282,6 +320,8 @@ export default class WizBeeController {
         signal,
         body.voice,
       )) {
+        recorder.add(chunk);
+
         // Capture the token usage from the done chunk
         if (chunk.type === 'done' && chunk.usage) {
           tokensInput = chunk.usage.inputTokens;
@@ -318,6 +358,17 @@ export default class WizBeeController {
         })}\n`,
       );
     } finally {
+      if (chatId) {
+        try {
+          await saveAnswer(db, owner, chatId, recorder.messages);
+        } catch (error) {
+          req.log.error(
+            { code: databaseErrorCode(error) },
+            'Failed to save the WizBee answer',
+          );
+        }
+      }
+
       // Always log request (even with 0 tokens or on error) for tracking
       try {
         const costEur = calculateTokenCost(tokensInput, tokensOutput);
@@ -327,10 +378,12 @@ export default class WizBeeController {
           tokensInput,
           tokensOutput,
           costEur,
-          userRequest: question,
         });
       } catch (error) {
-        req.log.error(error, 'Failed to log WizBee request');
+        req.log.error(
+          { code: databaseErrorCode(error) },
+          'Failed to log WizBee request',
+        );
       }
 
       reply.raw.end();
@@ -407,10 +460,12 @@ export default class WizBeeController {
         tokensInput: result.usage.promptTokens,
         tokensOutput: result.usage.completionTokens,
         costEur,
-        userRequest: `[voice] ${result.text}`,
       });
     } catch (error) {
-      req.log.error(error, 'Failed to log WizBee transcription request');
+      req.log.error(
+        { code: databaseErrorCode(error) },
+        'Failed to log WizBee transcription request',
+      );
     }
 
     return {
@@ -460,10 +515,12 @@ export default class WizBeeController {
         tokensInput: 0,
         tokensOutput: 0,
         costEur: calculateSpeechCost(text),
-        userRequest: `[speech] ${text}`,
       });
     } catch (error) {
-      req.log.error(error, 'Failed to log WizBee speech request');
+      req.log.error(
+        { code: databaseErrorCode(error) },
+        'Failed to log WizBee speech request',
+      );
     }
 
     return reply.type('audio/mpeg').send(audio);
