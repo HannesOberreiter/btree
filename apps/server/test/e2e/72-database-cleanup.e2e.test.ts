@@ -120,8 +120,8 @@ describe('database cleanup', () => {
     expect(await linkedHives(operationId)).toEqual([recent, active]);
   });
 
-  it('deletes the wax data of a company without members only', async () => {
-    async function addWaxData(userId: number) {
+  it('deletes the wax data, charges and todos of a company without members only', async () => {
+    async function addCompanyData(userId: number) {
       const insert = async (query: {
         executeTakeFirstOrThrow: () => Promise<{ insertId?: bigint }>;
       }) => Number((await query.executeTakeFirstOrThrow()).insertId);
@@ -162,6 +162,25 @@ describe('database cleanup', () => {
       );
       const hive = await addHive('Cleanup wax hive', null, userId);
       return {
+        charges: [
+          await insert(
+            db.insertInto('charges').values({
+              name: 'Cleanup charge',
+              date: new Date(),
+              user_id: userId,
+            }),
+          ),
+        ],
+        todos: [
+          await insert(
+            db.insertInto('todos').values({
+              name: 'Cleanup todo',
+              note: 'Cleanup note',
+              date: new Date(),
+              user_id: userId,
+            }),
+          ),
+        ],
         wax_products: [product],
         wax_origin_types: [origin],
         wax_operations: [operation, reversal],
@@ -196,10 +215,10 @@ describe('database cleanup', () => {
         ],
       };
     }
-    type WaxData = Awaited<ReturnType<typeof addWaxData>>;
-    async function existing(data: WaxData) {
+    type CompanyData = Awaited<ReturnType<typeof addCompanyData>>;
+    async function existing(data: CompanyData) {
       const entries = await Promise.all(
-        (Object.keys(data) as (keyof WaxData)[]).map(async (table) => {
+        (Object.keys(data) as (keyof CompanyData)[]).map(async (table) => {
           const rows = await db
             .selectFrom(table)
             .select('id')
@@ -216,13 +235,15 @@ describe('database cleanup', () => {
       .insertInto('companies')
       .values({ name: `Cleanup without members ${Date.now()}` })
       .executeTakeFirstOrThrow();
-    const abandoned = await addWaxData(Number(company.insertId));
-    const kept = await addWaxData(companyId);
+    const abandoned = await addCompanyData(Number(company.insertId));
+    const kept = await addCompanyData(companyId);
     expect(await existing(abandoned)).toEqual(abandoned);
 
     await cleanupDatabase(db);
 
     expect(await existing(abandoned)).toEqual({
+      charges: [],
+      todos: [],
       wax_products: [],
       wax_origin_types: [],
       wax_operations: [],

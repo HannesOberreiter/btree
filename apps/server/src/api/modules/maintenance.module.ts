@@ -182,6 +182,16 @@ export async function cleanupDatabase(db: Kysely<DB>) {
         LEFT JOIN bees ON bees.id = wizbee_requests.bee_id
         WHERE companies.id IS NULL OR bees.id IS NULL
       `);
+      cleanup.charges = await affected(sql`
+        DELETE charges FROM charges
+        LEFT JOIN companies ON companies.id = charges.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.todos = await affected(sql`
+        DELETE todos FROM todos
+        LEFT JOIN companies ON companies.id = todos.user_id
+        WHERE companies.id IS NULL
+      `);
       // The foreign keys between the wax tables are RESTRICT, so the order
       // matters: counts and lines, lots, operations, then the types. The hive
       // links cascade with the operations.
