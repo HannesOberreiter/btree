@@ -20,9 +20,18 @@ export interface ChatMessage {
   toolDone?: boolean;
   toolOutput?: string;
   toolInput?: string;
+  /** Short summary to read aloud. Only for answers with voice output. */
+  speech?: string;
 }
 
-export function useWizBee() {
+interface UseWizBeeOptions {
+  /** Ask for a spoken summary of each answer. */
+  voice?: () => boolean;
+  /** The spoken summary of an answer arrived. */
+  onSpeech?: (message: ChatMessage) => void;
+}
+
+export function useWizBee(options: UseWizBeeOptions = {}) {
   const api = useApiFetch();
   const { t } = useI18n();
   const authStore = useAuthUserStore();
@@ -86,6 +95,14 @@ export function useWizBee() {
     return { text: res?.text ?? '', language: res?.language ?? null };
   }
 
+  function loadSpeech(text: string, signal: AbortSignal): Promise<Blob> {
+    return api.postForBlob(
+      '/v1/wizbee/speech',
+      { text, language: authStore.getLanguage ?? 'en' },
+      signal
+    );
+  }
+
   function clearChat() {
     chatHistory.value = [];
     error.value = undefined;
@@ -127,7 +144,8 @@ export function useWizBee() {
 
     const body = {
       question: userQuestions.join('\n'),
-      history: chatHistory.value.slice(0, -userQuestions.length)
+      history: chatHistory.value.slice(0, -userQuestions.length),
+      ...(options.voice?.() ? { voice: authStore.getLanguage } : {})
     };
 
     try {
@@ -231,6 +249,14 @@ export function useWizBee() {
             modelText += json.content;
             upsertLastModelMessage(modelText);
           }
+
+          if (json.type === 'speech') {
+            const answer = chatHistory.value.at(-1);
+            if (answer?.role === 'model') {
+              answer.speech = json.content;
+              options.onSpeech?.(answer);
+            }
+          }
         }
 
         accumulated = newAccum;
@@ -278,6 +304,7 @@ export function useWizBee() {
     remainingPercent,
     fetchMonthlyUsage,
     transcribeAudio,
+    loadSpeech,
     sendQuestion,
     abortStream,
     clearChat

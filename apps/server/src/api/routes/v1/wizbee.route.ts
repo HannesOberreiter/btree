@@ -15,7 +15,10 @@ import {
   compatibilityQuerySchema,
   permissiveRequestSchema,
 } from '../../schemas/common.schema.js';
-import { wizBeeStreamBody } from '../../schemas/wizbee.schema.js';
+import {
+  wizBeeSpeechBody,
+  wizBeeStreamBody,
+} from '../../schemas/wizbee.schema.js';
 
 export default function routes(
   instance: FastifyInstance,
@@ -68,6 +71,19 @@ export default function routes(
       preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
     },
     WizBeeController.transcribeWizBeeAudio,
+  );
+
+  /**
+   * Text-to-speech for the spoken summary of a WizBee answer. Returns an MP3.
+   * Write-level role required because the audio is billed to the WizBee budget.
+   */
+  server.post(
+    '/speech',
+    {
+      schema: { body: wizBeeSpeechBody },
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+    },
+    WizBeeController.speakWizBeeText,
   );
 
   // Register WizBee tools routes
