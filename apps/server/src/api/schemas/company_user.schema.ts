@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ROLES } from '../../config/constants.config.js';
 import { jsonDateSchema } from './common.schema.js';
 import { companyChangeResponseSchema } from './company.schema.js';
 
@@ -43,8 +44,15 @@ export const companyUserCompanyParamsSchema = z.object({
   company_id: z.coerce.number().int().positive(),
 });
 
+const roleValues: number[] = Object.values(ROLES);
+
 export const companyUserRankSchema = z.object({
-  rank: z.number(),
+  rank: z
+    .number()
+    .int()
+    .refine((val) => roleValues.includes(val), {
+      message: `rank must be one of: ${roleValues.join(', ')}`,
+    }),
 });
 
 export { companyChangeResponseSchema };
