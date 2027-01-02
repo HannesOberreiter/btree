@@ -15186,6 +15186,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/wizbee/ask/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            requestId: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              cancelled: boolean;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/wizbee/ask/stream': {
     parameters: {
       query?: never;
@@ -15215,6 +15259,8 @@ export interface paths {
               toolOutput?: string;
             }[];
             question: string;
+            /** Format: uuid */
+            requestId?: string;
           };
         };
       };

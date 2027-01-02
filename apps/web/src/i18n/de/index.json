@@ -309,6 +309,7 @@
     "voiceEmpty": "Die Aufnahme konnte nicht verstanden werden. Bitte versuche es erneut.",
     "voicePermission": "Mikrofonzugriff verweigert. Bitte erlaube die Mikrofonnutzung in deinen Browser-Einstellungen.",
     "voiceUnsupported": "Spracheingabe wird von diesem Browser nicht unterstützt.",
+    "wizbeeStop": "WizBee konnte nicht gestoppt werden. Bitte prüfe, ob noch Einträge gespeichert wurden.",
     "queenPlacementOverlap": "Der Zeitraum überschneidet sich mit einer anderen Königin in diesem Stock oder mit einem anderen Stock dieser Königin.",
     "queenPlacementRange": "Das Enddatum muss nach dem Einsetzdatum liegen.",
     "queenPlacementHiveTwice": "Es kann nur eine Königin auf einmal in einen Stock eingesetzt werden.",

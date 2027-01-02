@@ -309,6 +309,7 @@
     "voiceEmpty": "Impossibile comprendere la registrazione. Riprova.",
     "voicePermission": "Accesso al microfono negato. Consenti l'uso del microfono nelle impostazioni del browser.",
     "voiceUnsupported": "L'input vocale non è supportato da questo browser.",
+    "wizbeeStop": "Impossibile fermare WizBee. Controlla se sono stati ancora salvati dei dati.",
     "queenPlacementOverlap": "Il periodo si sovrappone a un'altra regina in questo alveare, o a un altro alveare di questa regina.",
     "queenPlacementRange": "La data di fine deve essere successiva alla data di introduzione.",
     "queenPlacementHiveTwice": "Solo una regina alla volta può essere introdotta in un alveare.",

@@ -15,7 +15,11 @@ import {
   compatibilityQuerySchema,
   permissiveRequestSchema,
 } from '../../schemas/common.schema.js';
-import { wizBeeStreamBody } from '../../schemas/wizbee.schema.js';
+import {
+  wizBeeCancelBody,
+  wizBeeCancelResponse,
+  wizBeeStreamBody,
+} from '../../schemas/wizbee.schema.js';
 
 export default function routes(
   instance: FastifyInstance,
@@ -33,6 +37,19 @@ export default function routes(
       },
     },
     WizBeeController.askWizBeeStream,
+  );
+
+  /** Stop a running answer of the same account before its next step. */
+  server.post(
+    '/ask/cancel',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: {
+        body: wizBeeCancelBody,
+        response: { 200: wizBeeCancelResponse },
+      },
+    },
+    WizBeeController.cancelWizBeeStream,
   );
 
   server.get(

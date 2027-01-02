@@ -974,7 +974,7 @@ function wrapExecute<TArgs>(
       Logger.getInstance().log(
         'warn',
         `Tool ${toolName} rejected by preValidateOwnership`,
-        { input },
+        undefined,
       );
       return preError;
     }
@@ -987,7 +987,7 @@ function wrapExecute<TArgs>(
         Logger.getInstance().log(
           'warn',
           `Tool ${toolName} returned no_records_affected`,
-          { input },
+          undefined,
         );
         return silent;
       }

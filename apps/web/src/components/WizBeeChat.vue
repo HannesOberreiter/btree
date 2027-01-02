@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { useQuasar } from 'quasar';
 import { nextTick, onMounted, ref, watch } from 'vue';
@@ -17,8 +18,45 @@ const props = defineProps<{
 
 marked.use({ breaks: true, gfm: true });
 
+/** The HTML elements of Markdown text. No images, they can load from any URL. */
+const MARKDOWN_HTML = {
+  ALLOWED_TAGS: [
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'p',
+    'br',
+    'hr',
+    'strong',
+    'em',
+    'b',
+    'i',
+    'del',
+    'code',
+    'pre',
+    'blockquote',
+    'a',
+    'ul',
+    'ol',
+    'li',
+    'table',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td'
+  ],
+  ALLOWED_ATTR: ['href', 'title', 'start', 'align'],
+  ALLOW_ARIA_ATTR: false,
+  ALLOW_DATA_ATTR: false
+};
+
+/** The answer can repeat text of records, so its HTML is not trusted. */
 function renderMarkdown(content: string): string {
-  return marked.parse(content) as string;
+  return DOMPurify.sanitize(marked.parse(content) as string, MARKDOWN_HTML);
 }
 
 function formatToolName(name: string): string {
@@ -38,6 +76,7 @@ const {
   error,
   isFetching,
   isStreaming,
+  isStopping,
   monthlyUsage,
   isPremium,
   isDisabled,
@@ -318,6 +357,8 @@ function onClear() {
               icon="fas fa-stop"
               color="red"
               :title="$t('stop')"
+              :loading="isStopping"
+              data-cy="wizbee-stop"
               @click="abortStream"
             />
             <template v-else>

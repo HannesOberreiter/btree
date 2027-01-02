@@ -13,6 +13,10 @@ import {
 import { mistralAI } from '../config/environment.config.js';
 import { KyselyServer } from '../servers/kysely.server.js';
 import { Logger } from './logger.service.js';
+import { buildHistoryMessages } from './wizbee.history.service.js';
+import type { ChatMessage } from './wizbee.history.service.js';
+
+export type { ChatMessage };
 
 const mistralClient = new Mistral({ apiKey: mistralAI.key });
 
@@ -29,12 +33,6 @@ const DEFAULT_MODEL = 'mistral-large-4-0';
  * this many round-trips to converge on a final answer before we bail out.
  */
 const MAX_AGENT_STEPS = 15;
-
-/**
- * Maximum number of history messages to keep (user/assistant pairs). Older
- * messages are truncated to bound token usage.
- */
-const MAX_HISTORY_MESSAGES = 20;
 
 /**
  * Per-iteration inactivity timeout when streaming from Mistral.
@@ -143,7 +141,7 @@ If API call fails (e.g. Created 0 records):
 - fetchTasks, fetchCharges and listMovements return one page as CSV. listQueens and listApiariesHives return one page of records. fetchWaxLedger returns one page of lots and one page of operations. If hasMore is true and the answer needs more records, call again with cursor = nextCursor and the same filters.
 - Last action ("When did I last feed?"): fetchTasks with sort newest, limit 1 and dateEnd today, once per task type.
 - Queen age / birth year ("Which colonies still have a queen from 2024?"): call **listQueens** once with bornFrom/bornTo. Do NOT read the year from queen names or call getHiveDetail per hive. A colony whose current queen has active=false has no living queen recorded.
-- Never call same tool with same args twice in one conversation. If error, narrow range or change tool.
+- Never call same tool with same args twice in one conversation, except when its earlier result is shortened or unknown, or the data can have changed. If error, narrow range or change tool.
 
 ### 8. Docs & Support
 - b.tree feature, pricing, offline-mode, how-to, settings/options, UI, Premium, API or account questions: use btreeDocumentation before answering.
@@ -191,11 +189,6 @@ Wrong: "| Hive | Amount | Date |\n|------|--------|------|"
 `;
 }
 
-export interface ChatMessage {
-  role: 'user' | 'model' | 'tool';
-  content: string;
-}
-
 export interface TokenUsage {
   inputTokens: number;
   outputTokens: number;
@@ -209,6 +202,11 @@ export interface StreamChunk {
   toolInput?: unknown;
   toolOutput?: unknown;
   usage?: TokenUsage;
+}
+
+/** Rough token count for a Mistral call that ends without a usage report. */
+function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 4);
 }
 
 const BTREE_DOC_INTENT_RE =
@@ -290,24 +288,27 @@ export class WizBeeAI {
   }
 
   /**
-   * Map our stored conversation history onto Mistral's chat message format.
-   * Truncates if history exceeds MAX_HISTORY_MESSAGES.
+   * Stream a chat response with tool calling.
+   *
+   * The last chunk is always `done` with the token usage, also after an error
+   * or an abort, so that every request counts for the budget.
    */
-  private buildHistoryMessages(history: ChatMessage[]): Array<any> {
-    const truncated =
-      history.length > MAX_HISTORY_MESSAGES
-        ? history.slice(-MAX_HISTORY_MESSAGES)
-        : history;
-
-    return truncated.map((msg) => ({
-      role: msg.role === 'model' ? 'assistant' : 'user',
-      content: msg.content,
-    }));
+  async *chatStream(
+    message: string,
+    history: ChatMessage[] = [],
+    signal?: AbortSignal,
+  ): AsyncIterable<StreamChunk> {
+    const usage: TokenUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+    };
+    yield* this.runAgent(usage, message, history, signal);
+    usage.totalTokens = usage.inputTokens + usage.outputTokens;
+    yield { type: 'done', usage };
   }
 
   /**
-   * Stream a chat response with tool calling.
-   *
    * Agent loop:
    *   1. Send `messages` + tool schemas to Mistral with streaming enabled.
    *   2. As deltas arrive, stream text to the caller and accumulate any
@@ -315,11 +316,15 @@ export class WizBeeAI {
    *   3. If the completion ends with `finish_reason=tool_calls`, append the
    *      assistant's tool-call message + run each tool + append tool-result
    *      messages, then GOTO 1 (up to MAX_AGENT_STEPS iterations).
-   *   4. Otherwise emit `done` with aggregated usage and return.
+   *   4. Otherwise return.
+   *
+   * An abort stops the loop before the next Mistral call or tool. A tool that
+   * already runs completes, and its result is still sent.
    */
-  async *chatStream(
+  private async *runAgent(
+    usage: TokenUsage,
     message: string,
-    history: ChatMessage[] = [],
+    history: ChatMessage[],
     signal?: AbortSignal,
   ): AsyncIterable<StreamChunk> {
     const db = KyselyServer.getInstance().db;
@@ -328,7 +333,7 @@ export class WizBeeAI {
 
     const messages: any[] = [
       { role: 'system', content: buildSystemPrompt() },
-      ...this.buildHistoryMessages(history),
+      ...buildHistoryMessages(history),
       { role: 'user', content: message },
     ];
 
@@ -355,8 +360,8 @@ export class WizBeeAI {
       });
     }
 
-    let totalInputTokens = 0;
-    let totalOutputTokens = 0;
+    const estimateInputTokens = () =>
+      estimateTokens(JSON.stringify(messages) + JSON.stringify(mistralTools));
 
     try {
       for (let step = 0; step < MAX_AGENT_STEPS; step++) {
@@ -396,6 +401,7 @@ export class WizBeeAI {
         const toolCallBuf = new Map<number, AccumulatedToolCall>();
         let finishReason: string | null = null;
         let timedOut = false;
+        let hasUsage = false;
 
         armInactivityTimer();
         try {
@@ -450,8 +456,9 @@ export class WizBeeAI {
 
             // Usage is typically on the final chunk.
             if (event.data?.usage) {
-              totalInputTokens += event.data.usage.promptTokens ?? 0;
-              totalOutputTokens += event.data.usage.completionTokens ?? 0;
+              hasUsage = true;
+              usage.inputTokens += event.data.usage.promptTokens ?? 0;
+              usage.outputTokens += event.data.usage.completionTokens ?? 0;
             }
           }
         } catch (error: any) {
@@ -465,7 +472,14 @@ export class WizBeeAI {
         } finally {
           if (inactivityTimer) clearTimeout(inactivityTimer);
           if (signal) signal.removeEventListener('abort', onOuterAbort);
+          // Mistral reports the usage at the end of the stream only.
+          if (!hasUsage) {
+            usage.inputTokens += estimateInputTokens();
+            usage.outputTokens += estimateTokens(assistantText);
+          }
         }
+
+        if (signal?.aborted) return;
 
         if (timedOut) {
           Logger.getInstance().log(
@@ -478,14 +492,6 @@ export class WizBeeAI {
             content:
               'The AI provider did not respond in time. Please try again in a moment.',
           };
-          yield {
-            type: 'done',
-            usage: {
-              inputTokens: totalInputTokens,
-              outputTokens: totalOutputTokens,
-              totalTokens: totalInputTokens + totalOutputTokens,
-            },
-          };
           return;
         }
 
@@ -493,14 +499,6 @@ export class WizBeeAI {
 
         // No tool calls → conversation complete.
         if (toolCalls.length === 0) {
-          yield {
-            type: 'done',
-            usage: {
-              inputTokens: totalInputTokens,
-              outputTokens: totalOutputTokens,
-              totalTokens: totalInputTokens + totalOutputTokens,
-            },
-          };
           return;
         }
 
@@ -524,13 +522,11 @@ export class WizBeeAI {
           let input: unknown;
           try {
             input = tc.args ? JSON.parse(tc.args) : {};
-          } catch (error) {
+          } catch {
             Logger.getInstance().log(
               'warn',
-              `Tool ${tc.name} arguments not valid JSON: ${String(error)}`,
-              {
-                args: tc.args,
-              },
+              `Tool ${tc.name} arguments not valid JSON`,
+              undefined,
             );
             input = {};
           }
@@ -582,6 +578,11 @@ export class WizBeeAI {
         content: `Agent exceeded the maximum of ${MAX_AGENT_STEPS} tool-calling steps. Please try a more specific question.`,
       };
     } catch (error) {
+      if (signal?.aborted) {
+        // Aborted before the first event of a Mistral call.
+        usage.inputTokens += estimateInputTokens();
+        return;
+      }
       yield {
         type: 'error',
         content:
