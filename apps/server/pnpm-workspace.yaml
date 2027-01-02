@@ -4,3 +4,5 @@ packageExtensions:
   kysely-codegen@0.20.0:
     dependencies:
       typescript: npm:@typescript/typescript6@6.0.2
+patchedDependencies:
+  mollie-api-typescript@1.13.13: patches/mollie-api-typescript@1.13.13.patch

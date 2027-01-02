@@ -1,0 +1,12 @@
+diff --git a/package.json b/package.json
+index a7c498ed3b3f811742cd74927ffebf07f7017724..7e36107ff93eb041579a01ff3885f94c68f34a0f 100644
+--- a/package.json
++++ b/package.json
+@@ -2,6 +2,7 @@
+   "name": "mollie-api-typescript",
+   "version": "1.13.13",
+   "author": "Speakeasy",
++  "license": "BSD-2-Clause",
+   "type": "module",
+   "tshy": {
+     "sourceDialects": [
