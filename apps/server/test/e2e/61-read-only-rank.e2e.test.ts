@@ -45,8 +45,8 @@ describe('read-only rank', () => {
     [apiaryId] = await db('apiaries').insert({
       name: 'ReadOnly',
       user_id: companyId,
-      latitude: 0,
-      longitude: 0,
+      latitude: 47,
+      longitude: 15,
     });
 
     // A separate session, so the other tests keep the admin session.

@@ -155,7 +155,7 @@ const current = computed(() =>
     </q-banner>
 
     <q-banner
-      v-else-if="!hasLocation"
+      v-else-if="!hasLocation && !storeUser.isReadOnly"
       class="bg-info text-white rounded-borders"
     >
       <template #avatar>
@@ -164,13 +164,22 @@ const current = computed(() =>
       {{ t('forecast.noLocation') }}
       <template #action>
         <q-btn
-          v-if="!storeUser.isReadOnly"
           flat
           no-caps
           :label="t('forecast.setLocation')"
           @click="openEditDialog"
         />
       </template>
+    </q-banner>
+
+    <q-banner
+      v-else-if="!hasLocation && storeUser.isReadOnly"
+      class="bg-info text-white rounded-borders"
+    >
+      <template #avatar>
+        <q-icon name="fas fa-location-dot" />
+      </template>
+      {{ t('forecast.noLocationReadOnly') }}
     </q-banner>
 
     <GlobalLoading v-else-if="isLoading" />

@@ -312,6 +312,40 @@ describe('/api/v1/service/weather/:apiary_id', () => {
     }
   });
 
+  it('200 - accepts equator/prime-meridian coordinates (single zero)', async () => {
+    await setPaid(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    // Latitude 0 (equator) with non-zero longitude is a valid location
+    const res = await doRequest(agent, 'post', '/api/v1/apiary', null, null, {
+      name: `EquatorApiary${Date.now()}`,
+      latitude: 0,
+      longitude: 15,
+    });
+    const equatorApiaryId = res.body.id;
+    try {
+      // Seed the cache for 0/15
+      const equatorCacheKey = 'weather:v2:0:15';
+      await RedisServer.client.setEx(
+        equatorCacheKey,
+        60,
+        JSON.stringify(oneCall()),
+      );
+      const forecast = await doQueryRequest(
+        agent,
+        route,
+        equatorApiaryId,
+        null,
+        null,
+      );
+      expect(forecast.statusCode).toEqual(200);
+      await RedisServer.client.del(equatorCacheKey);
+    } finally {
+      await db
+        .deleteFrom('apiaries')
+        .where('id', '=', equatorApiaryId)
+        .execute();
+    }
+  });
+
   it('200 - returns the forecast', async () => {
     await setPaid(new Date(Date.now() + 24 * 60 * 60 * 1000));
     const res = await doQueryRequest(agent, route, apiaryId, null, null);

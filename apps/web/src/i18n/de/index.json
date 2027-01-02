@@ -78,7 +78,8 @@
       "cloudy": "Bewölkt"
     },
     "noLocation": "Lege den Standort des Bienenstands fest, um die Wettervorhersage zu sehen.",
-    "setLocation": "Standort festlegen"
+    "setLocation": "Standort festlegen",
+    "noLocationReadOnly": "Bitte eine verwaltende Person, den Standort des Bienenstands festzulegen, um die Wettervorhersage zu sehen."
   },
   "mcp": {
     "connections": "Verbundene MCP-Clients",

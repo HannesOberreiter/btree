@@ -78,7 +78,8 @@
       "cloudy": "Nuageux"
     },
     "noLocation": "Définissez la localisation du rucher pour voir les prévisions météo.",
-    "setLocation": "Définir la localisation"
+    "setLocation": "Définir la localisation",
+    "noLocationReadOnly": "Demandez à un responsable de définir la localisation du rucher pour voir les prévisions météo."
   },
   "mcp": {
     "connections": "Clients MCP connectés",
