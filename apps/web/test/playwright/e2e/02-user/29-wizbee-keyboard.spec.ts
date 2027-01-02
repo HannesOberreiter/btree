@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { devices } from '@playwright/test';
 import { expect, test } from '../../support/helpers';
+import { t } from '../../support/i18n';
 
 // Desktop Chromium cannot open Android's keyboard. These tests model its visual
 // viewport changes without shrinking the layout viewport, using the real dialog.
@@ -199,7 +200,7 @@ test('keeps the input visible with an over-budget notice in a short viewport', a
   );
 });
 
-test('shows the budget usage as a percentage', async ({ page }) => {
+test('shows the budget usage as a percentage', async ({ page, dataCy }) => {
   await page.route('**/api/v1/wizbee/usage*', route =>
     route.fulfill({
       json: {
@@ -207,19 +208,19 @@ test('shows the budget usage as a percentage', async ({ page }) => {
         totalOutputTokens: 500,
         totalRequests: 3,
         estimatedCostEUR: 1,
-        monthlyLimitEUR: 2,
-        remainingBudgetEUR: 1,
+        monthlyLimitEUR: 4,
+        remainingBudgetEUR: 3,
         isOverBudget: false
       }
     })
   );
   await openDialog(page);
-  const status = page.locator('.wizbee-chat__status');
-  await expect(status).toContainText('Budget: 50%');
-  await expect(status).toContainText('Monthly budget left: 50%');
+  // Asymmetric values, so a swapped used/remaining display fails the test.
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budget')}: 25%`);
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budgetLeft')}: 75%`);
 });
 
-test('shows 100% when the monthly limit is zero', async ({ page }) => {
+test('shows 100% when the monthly limit is zero', async ({ page, dataCy }) => {
   await page.route('**/api/v1/wizbee/usage*', route =>
     route.fulfill({
       json: {
@@ -234,9 +235,7 @@ test('shows 100% when the monthly limit is zero', async ({ page }) => {
     })
   );
   await openDialog(page);
-  await expect(page.locator('.wizbee-chat__status')).toContainText(
-    'Budget: 100%'
-  );
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budget')}: 100%`);
 });
 
 test('falls back to window height without the VisualViewport API', async ({

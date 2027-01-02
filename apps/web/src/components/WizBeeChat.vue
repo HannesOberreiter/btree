@@ -244,7 +244,7 @@ function onClear() {
 
     <div class="wizbee-chat__status">
       <!-- Usage info -->
-      <div v-if="monthlyUsage" class="q-px-sm q-pb-xs">
+      <div v-if="monthlyUsage" class="q-px-sm q-pb-xs" data-cy="wizbee-usage">
         <div class="text-caption text-grey-6 row items-center q-gutter-x-sm">
           <span>
             <b>{{ $t('budget') }}:</b>
