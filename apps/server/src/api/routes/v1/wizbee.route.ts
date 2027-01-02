@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
 import { ROLES } from '../../../config/constants.config.js';
 import { KyselyServer } from '../../../servers/kysely.server.js';
+import { cancelWizBeeRun } from '../../../services/wizbee.run.service.js';
 import { mapToolError } from '../../adapters/tool_error.adapter.js';
 import WizBeeController from '../../controllers/wizbee.controller.js';
 import { Guard } from '../../hooks/guard.hook.js';
@@ -49,7 +50,12 @@ export default function routes(
         response: { 200: wizBeeCancelResponse },
       },
     },
-    WizBeeController.cancelWizBeeStream,
+    async (request) => ({
+      cancelled: cancelWizBeeRun(
+        request.session.user.bee_id,
+        request.body.requestId,
+      ),
+    }),
   );
 
   server.get(

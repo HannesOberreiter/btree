@@ -27,6 +27,8 @@ vi.mock('../../src/api/modules/wizbee_tools.module.js', async (original) => ({
 
 const { default: WizBeeController } =
   await import('../../src/api/controllers/wizbee.controller.js');
+const { cancelWizBeeRun } =
+  await import('../../src/services/wizbee.run.service.js');
 const { KyselyServer } = await import('../../src/servers/kysely.server.js');
 const { buildHistoryMessages, SHORTENED_NOTE, STOPPED_ANSWER, UNKNOWN_RESULT } =
   await import('../../src/services/wizbee.history.service.js');
@@ -155,6 +157,19 @@ describe('WizBee history for the model', () => {
     expect((messages[1] as any).toolCalls[0].function.arguments).toBe('{}');
   });
 
+  it('closes a stopped turn before the next question', () => {
+    const messages = buildHistoryMessages([question, lookup, question]);
+
+    expect(messages.map((m) => m.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+      'user',
+    ]);
+    expect(messages[3].content).toBe(STOPPED_ANSWER);
+  });
+
   it('counts turns and not tool calls, and never starts with a tool', () => {
     const history = Array.from({ length: 12 }, (_, i) => [
       { role: 'user' as const, content: `Question ${i}` },
@@ -240,22 +255,21 @@ describe('WizBee stop', () => {
     await deleteRequests();
   });
 
-  function request(body: object, beeId = 1) {
+  function request(body: object) {
     return {
       body,
       headers: { origin: 'http://localhost' },
       log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-      session: { user: { user_id: companyId, bee_id: beeId, rank: 1 } },
+      session: { user: { user_id: companyId, bee_id: 1, rank: 1 } },
     } as unknown as FastifyRequest;
   }
 
   /** Runs a question, and calls `onChunk` for each chunk of the answer. */
   async function ask(
     requestId: string,
-    onChunk: (chunk: any) => void | Promise<void> = () => {},
+    onChunk: (chunk: any) => void = () => {},
   ) {
     const chunks: any[] = [];
-    const pending: Promise<void>[] = [];
     const reply = {
       raw: {
         getHeader: vi.fn(),
@@ -264,7 +278,7 @@ describe('WizBee stop', () => {
         write: (line: string) => {
           const chunk = JSON.parse(line);
           chunks.push(chunk);
-          pending.push(Promise.resolve(onChunk(chunk)));
+          onChunk(chunk);
         },
       },
     } as unknown as FastifyReply;
@@ -272,15 +286,11 @@ describe('WizBee stop', () => {
       request({ question: 'Feed hive 1608', requestId }),
       reply,
     );
-    await Promise.all(pending);
     return chunks;
   }
 
-  async function cancel(requestId: string, beeId?: number) {
-    return await WizBeeController.cancelWizBeeStream(
-      request({ requestId }, beeId),
-      {} as FastifyReply,
-    );
+  function cancel(requestId: string, beeId = 1) {
+    return cancelWizBeeRun(beeId, requestId);
   }
 
   async function loggedTokens() {
@@ -298,7 +308,7 @@ describe('WizBee stop', () => {
       events(toolEvent('findHives', { q: '1608' })),
     );
     tools.execute.mockImplementation(async () => {
-      expect(await cancel(requestId)).toEqual({ cancelled: true });
+      expect(cancel(requestId)).toBe(true);
       return { hiveId: 117 };
     });
 
@@ -315,7 +325,7 @@ describe('WizBee stop', () => {
       { tokens_input: 100, tokens_output: 10 },
     ]);
     // The run is no longer registered.
-    expect(await cancel(requestId)).toEqual({ cancelled: false });
+    expect(cancel(requestId)).toBe(false);
   });
 
   it('stops a streaming answer and counts estimated tokens', async () => {
@@ -324,8 +334,8 @@ describe('WizBee stop', () => {
       hangingEvents(signal, textEvent('A long answer')),
     );
 
-    const chunks = await ask(requestId, async (chunk) => {
-      if (chunk.type === 'text') await cancel(requestId);
+    const chunks = await ask(requestId, (chunk) => {
+      if (chunk.type === 'text') cancel(requestId);
     });
 
     expect(chunks.map((c) => c.type)).toEqual(['text', 'done']);
@@ -344,8 +354,8 @@ describe('WizBee stop', () => {
       ),
     );
 
-    const chunks = await ask(requestId, async (chunk) => {
-      if (chunk.type === 'text') await cancel(requestId);
+    const chunks = await ask(requestId, (chunk) => {
+      if (chunk.type === 'text') cancel(requestId);
     });
 
     expect(chunks.map((c) => c.type)).toEqual(['text', 'done']);
@@ -359,11 +369,11 @@ describe('WizBee stop', () => {
     );
 
     const answers: unknown[] = [];
-    const chunks = await ask(requestId, async (chunk) => {
-      if (chunk.type === 'text') answers.push(await cancel(requestId, 2));
+    const chunks = await ask(requestId, (chunk) => {
+      if (chunk.type === 'text') answers.push(cancel(requestId, 2));
     });
 
-    expect(answers).toEqual([{ cancelled: false }, { cancelled: false }]);
+    expect(answers).toEqual([false, false]);
     expect(chunks.at(-2)).toEqual({ type: 'text', content: ' there' });
   });
 

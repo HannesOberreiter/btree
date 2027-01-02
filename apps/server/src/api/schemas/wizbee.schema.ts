@@ -20,7 +20,6 @@ export const wizBeeStreamBody = z.object({
 export type WizBeeStreamBody = z.infer<typeof wizBeeStreamBody>;
 
 export const wizBeeCancelBody = z.object({ requestId: z.uuid() });
-export type WizBeeCancelBody = z.infer<typeof wizBeeCancelBody>;
 
 export const wizBeeCancelResponse = z.object({
   /** False when the answer is not running (any more). */

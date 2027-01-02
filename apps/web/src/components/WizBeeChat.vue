@@ -202,7 +202,11 @@ function onClear() {
     :class="{ 'wizbee-chat--dialog': props.isDialog }"
   >
     <!-- Chat messages area -->
-    <div ref="chatContainer" class="wizbee-chat__messages col q-pa-sm">
+    <div
+      ref="chatContainer"
+      class="wizbee-chat__messages col q-pa-sm"
+      data-cy="wizbee-messages"
+    >
       <q-resize-observer v-if="props.isDialog" @resize="scrollToBottom" />
       <!-- Empty state -->
       <div
@@ -249,8 +253,16 @@ function onClear() {
           </div>
           <!-- Tool call (muted, like "thinking") -->
           <div v-else-if="msg.role === 'tool'" class="row justify-start">
-            <div class="wizbee-chat__tool row items-center q-gutter-x-xs">
-              <q-spinner-dots v-if="!msg.toolDone" size="14px" color="grey-5" />
+            <div
+              class="wizbee-chat__tool row items-center q-gutter-x-xs"
+              data-cy="wizbee-tool"
+            >
+              <q-spinner-dots
+                v-if="!msg.toolDone"
+                size="14px"
+                color="grey-5"
+                data-cy="wizbee-tool-running"
+              />
               <q-icon v-else name="fas fa-check" size="12px" color="grey-5" />
               <span>{{ formatToolName(msg.toolName || msg.content) }}</span>
             </div>
@@ -259,6 +271,7 @@ function onClear() {
           <div v-else class="row justify-start">
             <div
               class="wizbee-chat__bubble wizbee-chat__bubble--model q-pa-sm q-px-md rounded-borders wizbee-chat__markdown"
+              data-cy="wizbee-answer"
               v-html="renderMarkdown(msg.content)"
             />
           </div>
@@ -271,7 +284,10 @@ function onClear() {
 
         <!-- Error -->
         <div v-if="error" class="q-mb-sm">
-          <q-banner class="bg-red-8 text-white rounded-borders">
+          <q-banner
+            class="bg-red-8 text-white rounded-borders"
+            data-cy="wizbee-error"
+          >
             <template #avatar>
               <q-icon name="fas fa-exclamation-triangle" />
             </template>
@@ -327,6 +343,7 @@ function onClear() {
       <q-form @submit.prevent="onSubmit">
         <q-input
           v-model="question"
+          data-cy="wizbee-question"
           :placeholder="$t('askQuestion')"
           :maxlength="2000"
           :clearable="true"

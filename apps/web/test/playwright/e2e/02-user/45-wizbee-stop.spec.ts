@@ -10,7 +10,9 @@ async function mockAnswer(page: Page) {
   await page.addInitScript(() => {
     const originalFetch = window.fetch;
     const answers: ReadableStreamDefaultController<Uint8Array>[] = [];
+    const questions: object[] = [];
     Object.assign(window, {
+      questions,
       sendChunk: (chunk: object, index: number) =>
         answers
           .at(index)!
@@ -25,6 +27,7 @@ async function mockAnswer(page: Page) {
       ) {
         return originalFetch(input, init);
       }
+      const question = await input.clone().json();
       const body = new ReadableStream<Uint8Array>({
         start: controller => {
           answers.push(controller);
@@ -37,6 +40,7 @@ async function mockAnswer(page: Page) {
           });
         }
       });
+      questions.push(question);
       return new Response(body);
     };
   });
@@ -49,10 +53,17 @@ async function send(page: Page, chunk: object, index = -1) {
   );
 }
 
-async function ask(page: Page, question: string) {
-  const input = page.locator('.wizbee-chat__input input');
+/** Ask a question and wait until its answer can start. Returns the request ID. */
+async function ask(page: Page, question: string): Promise<string> {
+  const count = await page.evaluate(() => (window as any).questions.length);
+  const input = page.locator('[data-cy="wizbee-question"]');
   await input.fill(question);
   await input.press('Enter');
+  await page.waitForFunction(
+    count => (window as any).questions.length > count,
+    count
+  );
+  return await page.evaluate(() => (window as any).questions.at(-1).requestId);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -83,21 +94,22 @@ test('stop cancels on the server and still shows the running step', async ({
     cancelled = route.request().postDataJSON();
     return route.fulfill({ json: { cancelled: true } });
   });
-  await ask(page, 'Feed hive 1608');
+  const requestId = await ask(page, 'Feed hive 1608');
   await send(page, { type: 'tool_call', toolName: 'createFeed' });
-  const tool = page.locator('.wizbee-chat__tool');
-  await expect(tool.locator('.q-spinner')).toBeVisible();
+  await expect(dataCy('wizbee-tool-running')).toBeVisible();
 
   await dataCy('wizbee-stop').click();
-  await expect.poll(() => cancelled.requestId).toMatch(/^[\da-f-]{36}$/);
+  expect(requestId).toMatch(/^[\da-f-]{36}$/);
+  await expect.poll(() => cancelled.requestId).toBe(requestId);
   // The server completes the tool that already runs, then it ends the answer.
-  await expect(tool.locator('.q-spinner')).toBeVisible();
+  await expect(dataCy('wizbee-tool-running')).toBeVisible();
   await send(page, {
     type: 'tool_result',
     toolName: 'createFeed',
     toolOutput: [1]
   });
-  await expect(tool.locator('.q-spinner')).toHaveCount(0);
+  await expect(dataCy('wizbee-tool-running')).toHaveCount(0);
+  await expect(dataCy('wizbee-tool')).toBeVisible();
   await page.evaluate(() => (window as any).endAnswer());
   await expect(dataCy('wizbee-stop')).toHaveCount(0);
 });
@@ -109,9 +121,7 @@ test('tells the user when stop does not reach the server', async ({
   await page.route('**/api/v1/wizbee/ask/cancel', route => route.abort());
   await ask(page, 'Feed hive 1608');
   await dataCy('wizbee-stop').click();
-  await expect(page.locator('.wizbee-chat')).toContainText(
-    t('error.wizbeeStop')
-  );
+  await expect(dataCy('wizbee-error')).toContainText(t('error.wizbeeStop'));
   // The answer still runs, so the user can try again.
   await expect(dataCy('wizbee-stop')).toBeEnabled();
 });
@@ -123,24 +133,31 @@ test('a lost connection ends the answer with an error', async ({
   await ask(page, 'Feed hive 1608');
   await send(page, { type: 'text', content: 'First part' });
   await page.evaluate(() => (window as any).breakAnswer());
-  await expect(page.locator('.wizbee-chat')).toContainText(t('error.unknown'));
-  await expect(page.locator('.wizbee-chat')).toContainText('First part');
+  await expect(dataCy('wizbee-error')).toContainText(t('error.unknown'));
+  await expect(dataCy('wizbee-answer')).toContainText('First part');
   await expect(dataCy('wizbee-stop')).toHaveCount(0);
 });
 
 test('a new question replaces the running answer', async ({ page, dataCy }) => {
-  await ask(page, 'First question');
+  const cancelled: string[] = [];
+  await page.route('**/api/v1/wizbee/ask/cancel', route => {
+    cancelled.push(route.request().postDataJSON().requestId);
+    return route.fulfill({ json: { cancelled: true } });
+  });
+  const first = await ask(page, 'First question');
   await send(page, { type: 'text', content: 'First answer' });
   await ask(page, 'Second question');
   await send(page, { type: 'text', content: 'Second answer' });
-  const chat = page.locator('.wizbee-chat__messages');
-  await expect(chat).toContainText('Second answer');
+  // The first answer must not save records any more.
+  await expect.poll(() => cancelled).toEqual([first]);
+  await expect(dataCy('wizbee-messages')).toContainText('Second answer');
   await expect(dataCy('wizbee-stop')).toBeVisible();
-  await expect(page.locator('.wizbee-chat .q-banner')).toHaveCount(0);
+  await expect(dataCy('wizbee-error')).toHaveCount(0);
 });
 
 test('removes unsafe HTML from an answer and keeps Markdown', async ({
-  page
+  page,
+  dataCy
 }) => {
   await ask(page, 'Show the note');
   await send(page, {
@@ -148,7 +165,7 @@ test('removes unsafe HTML from an answer and keeps Markdown', async ({
     content:
       '**Bold** [docs](https://www.btree.at) [bad](javascript:alert(1)) <img src="x" onerror="window.hacked=true"><b onclick="window.hacked=true" style="position:fixed">Note</b><script>window.hacked=true</script>'
   });
-  const answer = page.locator('.wizbee-chat__markdown');
+  const answer = dataCy('wizbee-answer');
   await expect(answer.locator('strong')).toHaveText('Bold');
   await expect(answer.locator('b')).toHaveText('Note');
   await expect(answer.locator('a[href="https://www.btree.at"]')).toHaveText(

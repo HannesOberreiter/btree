@@ -7,7 +7,6 @@ import { sql } from 'kysely';
 import { mistralAI } from '../../config/environment.config.js';
 import { KyselyServer } from '../../servers/kysely.server.js';
 import {
-  cancelWizBeeRun,
   finishWizBeeRun,
   registerWizBeeRun,
 } from '../../services/wizbee.run.service.js';
@@ -15,10 +14,7 @@ import type { ChatMessage } from '../../services/wizbee.service.js';
 import { WizBeeAI } from '../../services/wizbee.service.js';
 import { transcribeAudio } from '../../services/wizbee.transcribe.service.js';
 import { isPremium } from '../modules/premium.module.js';
-import type {
-  WizBeeCancelBody,
-  WizBeeStreamBody,
-} from '../schemas/wizbee.schema.js';
+import type { WizBeeStreamBody } from '../schemas/wizbee.schema.js';
 
 /**
  * Mistral pricing (per 1K tokens) for `mistral-large-4-0` (pinned in wizbee.service.ts).
@@ -207,13 +203,6 @@ export default class WizBeeController {
       clearTimeout(timeout);
       if (requestId) finishWizBeeRun(beeId, requestId);
     }
-  }
-
-  static async cancelWizBeeStream(req: FastifyRequest, _reply: FastifyReply) {
-    const { requestId } = req.body as WizBeeCancelBody;
-    return {
-      cancelled: cancelWizBeeRun(req.session.user.bee_id, requestId),
-    };
   }
 
   private static async streamAnswer(
