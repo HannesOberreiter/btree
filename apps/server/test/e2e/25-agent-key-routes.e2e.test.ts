@@ -1,11 +1,13 @@
 import process from 'node:process';
 
+import jwt from 'jsonwebtoken';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { asDate } from '../../src/api/modules/queen_placement.module.js';
 import type { BackfillQueen } from '../../src/api/utils/queen_placement.util.js';
 import { buildQueenPlacements } from '../../src/api/utils/queen_placement.util.js';
 import { ROLES } from '../../src/config/constants.config.js';
+import { oauth } from '../../src/config/environment.config.js';
 import { KyselyServer } from '../../src/servers/kysely.server.js';
 import type { TestAgent } from '../utils.js';
 import { createAgent, demoUser, doRequest } from '../utils.js';
@@ -34,7 +36,11 @@ async function agentFetch(
   const responseBody = contentType.includes('json')
     ? await res.json()
     : await res.text();
-  return { statusCode: res.status, body: responseBody };
+  return {
+    statusCode: res.status,
+    body: responseBody,
+    rateLimitRemaining: Number(res.headers.get('x-ratelimit-remaining')),
+  };
 }
 
 /**
@@ -386,6 +392,88 @@ describe('agent key & agent API routes', () => {
           .where('id', '=', companyId)
           .executeTakeFirst();
       }
+    });
+
+    it('documents OAuth for all tools and public discovery', async () => {
+      const res = await noAuthFetch('GET', '/api/v1/chatgpt/openapi.json');
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.components.securitySchemes.BtreeOAuth).toMatchObject({
+        type: 'http',
+        scheme: 'bearer',
+      });
+      expect(res.body.security).toEqual([{ BtreeOAuth: [] }]);
+
+      const { '/openapi.json': discovery, ...tools } = res.body.paths;
+      expect(discovery.get.security).toEqual([]);
+      expect(Object.keys(tools).length).toBeGreaterThan(0);
+      for (const [path, pathItem] of Object.entries<any>(tools)) {
+        expect(path).toMatch(/^\/tools\//);
+        // An operation without its own security uses the global one.
+        expect(pathItem.post.security).toBeUndefined();
+      }
+    });
+
+    it('401 - tool call without token', async () => {
+      const res = await noAuthFetch(
+        'POST',
+        '/api/v1/chatgpt/tools/listApiariesHives',
+        {},
+      );
+      expect(res.statusCode).toEqual(401);
+      expect(res.body.message).toContain('Expected OAuth bearer token');
+    });
+
+    it('401 - tool call with an invalid token or an agent key', async () => {
+      for (const token of ['btree_oauth_invalid', plaintextKey]) {
+        const res = await agentFetch(
+          'POST',
+          '/api/v1/chatgpt/tools/listApiariesHives',
+          token,
+          {},
+        );
+        expect(res.statusCode).toEqual(401);
+        expect(res.body.message).toContain('Invalid OAuth token');
+      }
+    });
+
+    it('200 - tool call with a valid token', async () => {
+      const res = await agentFetch(
+        'POST',
+        '/api/v1/chatgpt/tools/listApiariesHives',
+        await exchangeCode(await getAuthorizationCode()),
+        {},
+      );
+      expect(res.statusCode).toEqual(200);
+    });
+
+    it('counts the rate limit per account, and invalid tokens per IP', async () => {
+      const remaining = async (token: string) =>
+        (await agentFetch('GET', '/api/v1/chatgpt/openapi.json', token))
+          .rateLimitRemaining;
+
+      const accessToken = await exchangeCode(await getAuthorizationCode());
+      const otherAccountToken = `btree_oauth_${jwt.sign(
+        {
+          typ: 'agent_oauth',
+          bee_id: beeId + 1_000_000,
+          user_id: companyId + 1_000_000,
+        },
+        oauth.accessTokenSecret,
+        {
+          audience: oauth.clientId,
+          issuer: 'btree-agent-oauth',
+          expiresIn: 60,
+        },
+      )}`;
+
+      const before = await remaining(accessToken);
+      expect(await remaining(otherAccountToken)).toEqual(59);
+      expect(await remaining(accessToken)).toEqual(before - 1);
+
+      const invalidBefore = await remaining('btree_oauth_invalid_a');
+      expect(await remaining('btree_oauth_invalid_b')).toEqual(
+        invalidBefore - 1,
+      );
     });
 
     it('400 - token rejects unsupported grant_type', async () => {
