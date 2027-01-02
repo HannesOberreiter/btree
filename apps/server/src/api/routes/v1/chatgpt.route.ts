@@ -10,7 +10,10 @@ import { url } from '../../../config/environment.config.js';
 import { KyselyServer } from '../../../servers/kysely.server.js';
 import { mapToolError } from '../../adapters/tool_error.adapter.js';
 import AgentOAuthController from '../../controllers/agent_oauth.controller.js';
-import { chatGptAuthHook } from '../../hooks/chatgpt_auth.hook.js';
+import {
+  chatGptAuthHook,
+  chatGptRateLimitKey,
+} from '../../hooks/chatgpt_auth.hook.js';
 import {
   executeWizBeeTool,
   wizBeeToolDefinitions,
@@ -20,6 +23,17 @@ import {
   permissiveObjectSchema,
   permissiveRequestSchema,
 } from '../../schemas/common.schema.js';
+
+const securitySchemes = {
+  BtreeOAuth: {
+    type: 'http' as const,
+    scheme: 'bearer',
+    description:
+      'OAuth token for the official b.tree Beekeeping Manager Custom GPT (starts with btree_oauth_)',
+  },
+};
+
+const security = [{ BtreeOAuth: [] }];
 
 type OpenApiPathItem = {
   post: {
@@ -81,7 +95,24 @@ function buildChatGptToolSpec() {
       version: '1.0.0',
     },
     servers: [{ url: `${url}/api/v1/chatgpt` }],
-    paths,
+    components: { securitySchemes },
+    security,
+    paths: {
+      '/openapi.json': {
+        get: {
+          tags: ['Discovery'],
+          summary: 'Get this tool reference',
+          description: 'Public. No OAuth token is necessary.',
+          security: [],
+          responses: {
+            200: {
+              description: 'OpenAPI document',
+            },
+          },
+        },
+      },
+      ...paths,
+    },
   };
 }
 
@@ -103,17 +134,8 @@ export default async function routes(
         version: '1.0.0',
       },
       servers: [{ url: `${url}/api/v1/chatgpt`, description: 'Production' }],
-      components: {
-        securitySchemes: {
-          BtreeOAuth: {
-            type: 'http',
-            scheme: 'bearer',
-            description:
-              'OAuth token for the official b.tree Beekeeping Manager Custom GPT (starts with btree_oauth_)',
-          },
-        },
-      },
-      security: [{ BtreeOAuth: [] }],
+      components: { securitySchemes },
+      security,
     },
     transform: jsonSchemaTransform,
   });
@@ -123,10 +145,7 @@ export default async function routes(
   const chatGptRateLimit = instance.rateLimit({
     max: 60,
     timeWindow: '1 minute',
-    keyGenerator: (req) => {
-      const auth = req.headers.authorization || '';
-      return auth.startsWith('Bearer ') ? auth.slice(7, 31) : req.ip;
-    },
+    keyGenerator: chatGptRateLimitKey,
   });
   instance.addHook('onRequest', chatGptRateLimit);
 
