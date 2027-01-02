@@ -199,9 +199,6 @@ const mailConfig = {
 
 const openAI = {
   key: process.env.OPEN_AI_KEY ?? '',
-  dailyUserTokenLimit: Number.parseInt(
-    process.env.OPEN_AI_DAILY_USER_TOKEN_LIMIT ?? '0',
-  ),
 };
 
 const mistralAI = {

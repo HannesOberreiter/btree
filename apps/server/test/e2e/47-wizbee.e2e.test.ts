@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { calculateTranscriptionCost } from '../../src/api/controllers/wizbee.controller.js';
+import {
+  calculateTokenCost,
+  calculateTranscriptionCost,
+  checkMonthlyBudget,
+  getMonthlyUsage,
+} from '../../src/api/controllers/wizbee.controller.js';
+import { mistralAI } from '../../src/config/environment.config.js';
+import { KyselyServer } from '../../src/servers/kysely.server.js';
 import { deltaText } from '../../src/services/wizbee.service.js';
 
 describe('WizBee stream text', () => {
@@ -32,6 +39,13 @@ describe('WizBee stream text', () => {
   });
 });
 
+describe('WizBee token cost', () => {
+  it('counts input and output tokens at their own prices', () => {
+    expect(calculateTokenCost(1000, 0)).toBeCloseTo(0.0007 * 1.5, 6);
+    expect(calculateTokenCost(0, 1000)).toBeCloseTo(0.0021 * 1.5, 6);
+  });
+});
+
 describe('WizBee transcription cost', () => {
   it('charges voice notes per audio minute', () => {
     // 60 s at $0.0035 per minute with the 1.5 safety margin.
@@ -52,5 +66,97 @@ describe('WizBee transcription cost', () => {
         audioSeconds: null,
       }),
     ).toBeCloseTo((0.0007 + 0.0021) * 1.5, 6);
+  });
+});
+
+describe('WizBee monthly budget', () => {
+  const db = KyselyServer.getInstance().db;
+  const limit = mistralAI.monthlyBudgetEUR;
+  let companyId = 0;
+
+  beforeAll(async () => {
+    const company = await db
+      .insertInto('companies')
+      .values({ name: `WizBee budget ${Date.now()}` })
+      .executeTakeFirstOrThrow();
+    companyId = Number(company.insertId);
+  });
+
+  afterAll(async () => {
+    await db
+      .deleteFrom('wizbee_requests')
+      .where('user_id', '=', companyId)
+      .execute();
+    await db.deleteFrom('companies').where('id', '=', companyId).execute();
+  });
+
+  beforeEach(async () => {
+    await db
+      .deleteFrom('wizbee_requests')
+      .where('user_id', '=', companyId)
+      .execute();
+  });
+
+  async function insertRequest(costEur: number, requestTime: Date) {
+    await db
+      .insertInto('wizbee_requests')
+      .values({
+        user_id: companyId,
+        tokens_input: 1000,
+        tokens_output: 500,
+        cost_eur: costEur,
+        user_request: 'budget test',
+        request_time: requestTime,
+      })
+      .execute();
+  }
+
+  it('treats a company without requests as within budget', async () => {
+    const usage = await getMonthlyUsage(companyId);
+
+    expect(usage.totalRequests).toBe(0);
+    expect(usage.estimatedCostEUR).toBe(0);
+    expect(usage.monthlyLimitEUR).toBe(limit);
+    expect(usage.remainingBudgetEUR).toBe(limit);
+    expect(usage.isOverBudget).toBe(false);
+    expect(await checkMonthlyBudget(companyId)).toBe(true);
+  });
+
+  it('aggregates only the current calendar month', async () => {
+    const now = new Date();
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+    await insertRequest(limit * 0.2, now);
+    await insertRequest(limit * 0.1, now);
+    await insertRequest(limit * 10, lastMonth);
+
+    const usage = await getMonthlyUsage(companyId);
+
+    expect(usage.totalRequests).toBe(2);
+    expect(usage.totalInputTokens).toBe(2000);
+    expect(usage.totalOutputTokens).toBe(1000);
+    expect(usage.estimatedCostEUR).toBeCloseTo(limit * 0.3, 6);
+    expect(usage.remainingBudgetEUR).toBeCloseTo(limit * 0.7, 6);
+    expect(usage.isOverBudget).toBe(false);
+    expect(await checkMonthlyBudget(companyId)).toBe(true);
+  });
+
+  it('blocks at exactly the limit', async () => {
+    await insertRequest(limit, new Date());
+
+    const usage = await getMonthlyUsage(companyId);
+
+    expect(usage.isOverBudget).toBe(true);
+    expect(usage.remainingBudgetEUR).toBe(0);
+    expect(await checkMonthlyBudget(companyId)).toBe(false);
+  });
+
+  it('blocks above the limit and clamps the remaining budget to zero', async () => {
+    await insertRequest(limit * 2, new Date());
+
+    const usage = await getMonthlyUsage(companyId);
+
+    expect(usage.isOverBudget).toBe(true);
+    expect(usage.remainingBudgetEUR).toBe(0);
+    expect(await checkMonthlyBudget(companyId)).toBe(false);
   });
 });

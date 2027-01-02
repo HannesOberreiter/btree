@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { devices } from '@playwright/test';
 import { expect, test } from '../../support/helpers';
+import { t } from '../../support/i18n';
 
 // Desktop Chromium cannot open Android's keyboard. These tests model its visual
 // viewport changes without shrinking the layout viewport, using the real dialog.
@@ -197,6 +198,67 @@ test('keeps the input visible with an over-budget notice in a short viewport', a
   expect(await page.locator('.wizbee-chat__input input').boundingBox()).toEqual(
     inputBefore
   );
+});
+
+test('shows the budget usage as a percentage', async ({ page, dataCy }) => {
+  await page.route('**/api/v1/wizbee/usage*', route =>
+    route.fulfill({
+      json: {
+        totalInputTokens: 1000,
+        totalOutputTokens: 500,
+        totalRequests: 3,
+        estimatedCostEUR: 1,
+        monthlyLimitEUR: 4,
+        remainingBudgetEUR: 3,
+        isOverBudget: false
+      }
+    })
+  );
+  await openDialog(page);
+  // Asymmetric values, so a swapped used/remaining display fails the test.
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budget')}: 25%`);
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budgetLeft')}: 75%`);
+});
+
+test('shows 100% when the monthly limit is zero', async ({ page, dataCy }) => {
+  await page.route('**/api/v1/wizbee/usage*', route =>
+    route.fulfill({
+      json: {
+        totalInputTokens: 0,
+        totalOutputTokens: 0,
+        totalRequests: 1,
+        estimatedCostEUR: 0,
+        monthlyLimitEUR: 0,
+        remainingBudgetEUR: 0,
+        isOverBudget: true
+      }
+    })
+  );
+  await openDialog(page);
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budget')}: 100%`);
+});
+
+test('caps the shown usage at 99% before the limit is reached', async ({
+  page,
+  dataCy
+}) => {
+  await page.route('**/api/v1/wizbee/usage*', route =>
+    route.fulfill({
+      json: {
+        totalInputTokens: 1000,
+        totalOutputTokens: 500,
+        totalRequests: 3,
+        estimatedCostEUR: 0.996,
+        monthlyLimitEUR: 1,
+        remainingBudgetEUR: 0.004,
+        isOverBudget: false
+      }
+    })
+  );
+  await openDialog(page);
+  // 99.6% rounds to 100%, but the budget is not exhausted yet.
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budget')}: 99%`);
+  await expect(dataCy('wizbee-usage')).toContainText(`${t('budgetLeft')}: 1%`);
 });
 
 test('falls back to window height without the VisualViewport API', async ({

@@ -41,7 +41,10 @@ export interface MonthlyUsage {
 /**
  * Calculate estimated cost for tokens in EUR
  */
-function calculateTokenCost(inputTokens: number, outputTokens: number): number {
+export function calculateTokenCost(
+  inputTokens: number,
+  outputTokens: number,
+): number {
   return (
     (inputTokens / 1000) * PRICE_PER_1K_INPUT_TOKENS_EUR +
     (outputTokens / 1000) * PRICE_PER_1K_OUTPUT_TOKENS_EUR
@@ -66,7 +69,7 @@ export function calculateTranscriptionCost(usage: {
 /**
  * Get monthly usage statistics for a company (grouped by user_id)
  */
-async function getMonthlyUsage(userId: number): Promise<MonthlyUsage> {
+export async function getMonthlyUsage(userId: number): Promise<MonthlyUsage> {
   const db = KyselyServer.getInstance().db;
 
   const now = new Date();
@@ -118,7 +121,7 @@ async function getMonthlyUsage(userId: number): Promise<MonthlyUsage> {
 /**
  * Check if user has exceeded monthly budget
  */
-async function checkMonthlyBudget(userId: number): Promise<boolean> {
+export async function checkMonthlyBudget(userId: number): Promise<boolean> {
   const usage = await getMonthlyUsage(userId);
   return !usage.isOverBudget;
 }

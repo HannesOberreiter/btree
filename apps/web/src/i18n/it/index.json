@@ -175,6 +175,8 @@
     "warningFormat": "Modalità allevamento: \"{name}\" non è un codice della regina valido. Esempio: {example}",
     "warningYear": "Modalità allevamento: l'anno in \"{name}\" non è l'anno di nascita della regina."
   },
+  "budget": "Budget",
+  "budgetLeft": "Budget mensile rimanente",
   "calculate": "Calcolare",
   "calculateVarroa": "Conteggio varroa al giorno",
   "calculator": "Calcolatrice",
@@ -218,7 +220,6 @@
   "copiedToClipboard": "Copiato negli appunti.",
   "copy": "Copia",
   "count": "Contare",
-  "countTokensLeft": "Token mensili rimanenti",
   "coupon": "Buono",
   "created": "Creato",
   "credentials": "Credenziali",

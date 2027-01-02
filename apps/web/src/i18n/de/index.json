@@ -175,6 +175,8 @@
     "warningFormat": "Zuchtmodus: „{name}“ ist kein gültiger Königinnen-Code. Beispiel: {example}",
     "warningYear": "Zuchtmodus: Das Jahr in „{name}“ ist nicht das Geburtsjahr der Königin."
   },
+  "budget": "Budget",
+  "budgetLeft": "Monatliches Budget übrig",
   "calculate": "Berechnung",
   "calculateVarroa": "Varroazahl pro Tag",
   "calculator": "Rechner",
@@ -218,7 +220,6 @@
   "copiedToClipboard": "In die Zwischenablage kopiert.",
   "copy": "Kopieren",
   "count": "Zählung",
-  "countTokensLeft": "Monatliche Token übrig",
   "coupon": "Coupon",
   "created": "Erstellt",
   "credentials": "Zugangsdaten",

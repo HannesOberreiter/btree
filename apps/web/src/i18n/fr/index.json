@@ -175,6 +175,8 @@
     "warningFormat": "Mode élevage : « {name} » n'est pas un code de reine valide. Exemple : {example}",
     "warningYear": "Mode élevage : l'année dans « {name} » n'est pas l'année de naissance de la reine."
   },
+  "budget": "Budget",
+  "budgetLeft": "Budget mensuel restant",
   "calculate": "Calculer",
   "calculateVarroa": "Nombre de varroas par jour",
   "calculator": "Calculatrice",
@@ -218,7 +220,6 @@
   "copiedToClipboard": "Copié dans le presse-papiers.",
   "copy": "Copier",
   "count": "Compter",
-  "countTokensLeft": "Jetons mensuels restants",
   "coupon": "Coupon",
   "created": "Créé",
   "credentials": "Identifiants",
