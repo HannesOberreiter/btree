@@ -128,6 +128,23 @@ export function useApiFetch() {
     return await fetching(originalRequest);
   };
 
+  /** POST that answers with a file, without the global loading indicator. */
+  const postForBlob = async (
+    url: string,
+    payload: unknown,
+    signal: AbortSignal | null = null
+  ): Promise<Blob> => {
+    const originalRequest = new Request(buildUrl(url), {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildHeader(),
+      body: JSON.stringify(payload),
+      signal
+    });
+
+    return await fetching(originalRequest, false, true, false);
+  };
+
   const postMultiPart = async (
     url: string,
     payload: Record<string, any>
@@ -232,5 +249,15 @@ export function useApiFetch() {
 
     return fetch(originalRequest);
   };
-  return { ping, get, post, patch, remove, download, stream, postMultiPart };
+  return {
+    ping,
+    get,
+    post,
+    patch,
+    remove,
+    download,
+    stream,
+    postForBlob,
+    postMultiPart
+  };
 }

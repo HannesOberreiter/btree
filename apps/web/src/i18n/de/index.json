@@ -307,6 +307,7 @@
     "unknown": "Ein Fehler ist aufgetreten!",
     "validation": "Validierungsfehler!",
     "voiceEmpty": "Die Aufnahme konnte nicht verstanden werden. Bitte versuche es erneut.",
+    "voiceOutput": "Die Sprachausgabe ist fehlgeschlagen. Bitte versuche es erneut.",
     "voicePermission": "Mikrofonzugriff verweigert. Bitte erlaube die Mikrofonnutzung in deinen Browser-Einstellungen.",
     "voiceUnsupported": "Spracheingabe wird von diesem Browser nicht unterstützt.",
     "queenPlacementOverlap": "Der Zeitraum überschneidet sich mit einer anderen Königin in diesem Stock oder mit einem anderen Stock dieser Königin.",
@@ -974,6 +975,9 @@
   "visHint": "E-Mail zu den VIS-Fristen in Österreich senden (nur für österreichische ImkerInnen interessant).",
   "voice": {
     "autoStopped": "Aufnahme wurde nach Ablauf des Zeitlimits automatisch beendet.",
+    "output": "Antworten vorlesen",
+    "outputPlay": "Zusammenfassung vorlesen",
+    "outputStop": "Vorlesen stoppen",
     "start": "Frage per Sprache aufnehmen",
     "stop": "Aufnahme beenden",
     "stopIn": "Aufnahme beenden (stoppt automatisch in {seconds} s)"

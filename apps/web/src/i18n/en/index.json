@@ -307,6 +307,7 @@
     "unknown": "An error occurred!",
     "validation": "Validation error!",
     "voiceEmpty": "Could not understand the recording. Please try again.",
+    "voiceOutput": "Voice output failed. Please try again.",
     "voicePermission": "Microphone access denied. Please allow microphone use in your browser settings.",
     "voiceUnsupported": "Voice input is not supported by this browser.",
     "queenPlacementOverlap": "The period overlaps with another queen in this hive, or with another hive of this queen.",
@@ -974,6 +975,9 @@
   "visHint": "Send emails for the Austrian VIS deadlines (only of interest for Austrian beekeepers).",
   "voice": {
     "autoStopped": "Recording automatically stopped after the time limit.",
+    "output": "Read answers aloud",
+    "outputPlay": "Read summary aloud",
+    "outputStop": "Stop reading",
     "start": "Record voice question",
     "stop": "Stop recording",
     "stopIn": "Stop recording (auto-stops in {seconds} s)"
