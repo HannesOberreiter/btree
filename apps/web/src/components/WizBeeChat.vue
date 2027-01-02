@@ -353,7 +353,7 @@ function onClear() {
           </div>
           <!-- Model message -->
           <div v-else class="row justify-start">
-            <div class="column wizbee-chat__message-wrapper">
+            <div class="column items-start wizbee-chat__message-wrapper">
               <div
                 class="wizbee-chat__bubble wizbee-chat__bubble--model q-pa-sm q-px-md rounded-borders wizbee-chat__markdown"
                 data-cy="wizbee-answer"
