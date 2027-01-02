@@ -19,6 +19,7 @@ import type { Database } from '../../types/database.types.js';
 import { redisValueToString } from '../utils/redis.util.js';
 
 const AUTHENTICATION_CHALLENGE_PREFIX = 'btree_passkey_auth:';
+const REGISTRATION_CHALLENGE_PREFIX = 'btree_passkey_register:';
 const CHALLENGE_TTL_SECONDS = 5 * 60;
 const FRESH_LOGIN_MS = 15 * 60 * 1000;
 
@@ -82,6 +83,60 @@ export async function consumeAuthenticationChallenge(challengeId: string) {
   return challenge === null ? null : redisValueToString(challenge);
 }
 
+export type PasskeySignUpInput = {
+  email: string;
+  name: string;
+  lang: string;
+  newsletter: boolean;
+  source: string;
+};
+
+export async function createPasskeySignUpOptions(input: PasskeySignUpInput) {
+  const userHandle = randomBytes(32).toString('base64url');
+  const options = await generateRegistrationOptions({
+    rpName: 'b.tree',
+    rpID: getRpID(),
+    userName: input.email,
+    userDisplayName: input.email,
+    userID: new Uint8Array(Buffer.from(userHandle, 'base64url')),
+    attestationType: 'none',
+    authenticatorSelection: {
+      residentKey: 'required',
+      requireResidentKey: true,
+      userVerification: 'preferred',
+    },
+  });
+  const challengeId = randomUUID();
+  await RedisServer.client.setEx(
+    REGISTRATION_CHALLENGE_PREFIX + challengeId,
+    CHALLENGE_TTL_SECONDS,
+    JSON.stringify({
+      challenge: options.challenge,
+      userHandle,
+      input,
+    }),
+  );
+  return { challengeId, options };
+}
+
+export type PendingPasskeySignUp = {
+  challenge: string;
+  userHandle: string;
+  input: PasskeySignUpInput;
+};
+
+export async function consumePasskeySignUpChallenge(challengeId: string) {
+  const value = await RedisServer.client.getDel(
+    REGISTRATION_CHALLENGE_PREFIX + challengeId,
+  );
+  if (value === null) return null;
+  try {
+    return JSON.parse(redisValueToString(value)) as PendingPasskeySignUp;
+  } catch {
+    return null;
+  }
+}
+
 export async function createPasskeyRegistrationOptions(
   db: Database,
   beeId: number,
@@ -136,12 +191,9 @@ export async function createPasskeyRegistrationOptions(
   });
 }
 
-export async function verifyPasskeyRegistration(
-  db: Database,
-  beeId: number,
+export async function verifyPasskeyRegistrationCredential(
   expectedChallenge: string,
   response: RegistrationResponseJSON,
-  name: string,
 ) {
   let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
   try {
@@ -163,6 +215,20 @@ export async function verifyPasskeyRegistration(
   if (credential.id !== response.id) {
     throw httpErrors.Forbidden('invalid passkey');
   }
+  return credential;
+}
+
+export async function verifyPasskeyRegistration(
+  db: Database,
+  beeId: number,
+  expectedChallenge: string,
+  response: RegistrationResponseJSON,
+  name: string,
+) {
+  const credential = await verifyPasskeyRegistrationCredential(
+    expectedChallenge,
+    response,
+  );
   const existing = await db
     .selectFrom('webauthn_credentials')
     .select('id')

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { base64urlSchema, jsonDateSchema } from './common.schema.js';
+import { passkeyRegisterBodySchema } from './user.schema.js';
 
 export const appleCallbackSchema = z.object({
   code: z.string(),
@@ -51,7 +52,18 @@ export const registerBodySchema = z.object({
   source: z.string(),
   isOAuth: z.boolean().optional(),
 });
+export const passkeySignUpOptionsBodySchema = registerBodySchema.omit({
+  password: true,
+  isOAuth: true,
+});
 export type RegisterBody = z.infer<typeof registerBodySchema>;
+export type PasskeySignUpOptionsBody = z.infer<
+  typeof passkeySignUpOptionsBodySchema
+>;
+export const passkeySignUpBodySchema = passkeyRegisterBodySchema.extend({
+  challengeId: z.string().uuid(),
+});
+export type PasskeySignUpBody = z.infer<typeof passkeySignUpBodySchema>;
 
 export const loginBodySchema = z.object({
   email: z.email(),
@@ -123,6 +135,12 @@ export const registerResponseSchema = z.object({
   activate: z.string(),
 });
 
+export const passkeySignUpResponseSchema = z.object({
+  email: z.string(),
+  // Available only outside production for E2E activation.
+  activate: z.string().optional(),
+});
+
 export const loginResponseSchema = z.object({
   data: authenticatedUserResponseSchema,
 });
@@ -149,6 +167,19 @@ export const oauthUrlResponseSchema = z.object({
 
 export const statusResponseSchema = z.object({
   status: z.string(),
+});
+
+export const passkeySignUpOptionsResponseSchema = z.object({
+  challengeId: z.string(),
+  options: z.looseObject({
+    challenge: z.string(),
+    rp: z.looseObject({ id: z.string(), name: z.string() }),
+    user: z.looseObject({
+      id: z.string(),
+      name: z.string(),
+      displayName: z.string(),
+    }),
+  }),
 });
 
 export const passkeyAuthenticationOptionsBodySchema = z.object({});

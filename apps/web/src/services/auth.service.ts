@@ -5,9 +5,14 @@ import type {
   AuthLogoutResponse,
   AuthRegisterResponse,
   PasskeyAuthenticationOptions,
+  PasskeySignUpOptions,
+  PasskeySignUpResponse,
   AuthResetRequestResponse
 } from '@/api/types';
-import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
+import type {
+  AuthenticationResponseJSON,
+  RegistrationResponseJSON
+} from '@simplewebauthn/browser';
 import type { RegisterUser, User } from '@/types';
 import { find } from 'lodash-es';
 import { useApiFetch } from '@/composables/useApi';
@@ -37,6 +42,29 @@ class AuthService {
       '/v1/auth/passkey/options',
       {}
     ) as Promise<PasskeyAuthenticationOptions>;
+  }
+
+  passkeySignUpOptions(user: RegisterUser) {
+    const api = useApiFetch();
+    const data = JSON.stringify({
+      email: user.email,
+      name: user.company,
+      source: user.source,
+      lang: user.lang,
+      newsletter: !!user.newsletter
+    });
+    return api.post(
+      '/v1/auth/passkey/register/options',
+      data
+    ) as Promise<PasskeySignUpOptions>;
+  }
+
+  passkeySignUp(challengeId: string, response: RegistrationResponseJSON) {
+    const api = useApiFetch();
+    return api.post('/v1/auth/passkey/register', {
+      challengeId,
+      response
+    }) as Promise<PasskeySignUpResponse>;
   }
 
   passkeyLogin(challengeId: string, response: AuthenticationResponseJSON) {

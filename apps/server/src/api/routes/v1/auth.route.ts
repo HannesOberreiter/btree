@@ -25,6 +25,10 @@ import {
   passkeyAuthenticationOptionsBodySchema,
   passkeyAuthenticationOptionsResponseSchema,
   passkeyAuthenticationVerifyBodySchema,
+  passkeySignUpBodySchema,
+  passkeySignUpOptionsBodySchema,
+  passkeySignUpOptionsResponseSchema,
+  passkeySignUpResponseSchema,
   registerBodySchema,
   registerResponseSchema,
   resetPasswordBodySchema,
@@ -54,6 +58,10 @@ export default function routes(
     max: 10,
     timeWindow: '1 minute',
   });
+  const passkeySignUpRateLimit = instance.rateLimit({
+    max: 10,
+    timeWindow: '1 minute',
+  });
 
   server.post(
     '/register',
@@ -75,6 +83,30 @@ export default function routes(
       },
     },
     AuthController.login,
+  );
+
+  server.post(
+    '/passkey/register/options',
+    {
+      onRequest: passkeySignUpRateLimit,
+      schema: {
+        body: passkeySignUpOptionsBodySchema,
+        response: { 200: passkeySignUpOptionsResponseSchema },
+      },
+    },
+    AuthController.passkeySignUpOptions,
+  );
+
+  server.post(
+    '/passkey/register',
+    {
+      onRequest: passkeySignUpRateLimit,
+      schema: {
+        body: passkeySignUpBodySchema,
+        response: { 200: passkeySignUpResponseSchema },
+      },
+    },
+    AuthController.passkeySignUp,
   );
 
   server.post(
