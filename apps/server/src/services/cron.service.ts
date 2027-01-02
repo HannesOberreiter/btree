@@ -144,14 +144,15 @@ export class Cron {
       label: 'CronJob',
     });
     const db = KyselyServer.getInstance().db;
-    // Before and apart from the big cleanup: an error there stops the run.
+    // Apart from the big cleanup, so that an error there does not keep them.
     await this.timed('deleteOldChatFeedback', () => deleteOldChatFeedback(db))
       .then((res) => this.Logging(res))
       .catch((error) => this.logTaskError('deleteOldChatFeedback', error));
 
-    this.Logging(
-      await this.timed('cleanupDatabase', () => cleanupDatabase(db)),
-    );
+    // A failed cleanup must not stop the reminders and the imports.
+    await this.timed('cleanupDatabase', () => cleanupDatabase(db))
+      .then((res) => this.Logging(res))
+      .catch((error) => this.logTaskError('cleanupDatabase', error));
 
     const deletionReminder = this.timed('reminderDeletion', () =>
       reminderDeletion(db),

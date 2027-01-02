@@ -1,0 +1,149 @@
+import fastifyFormbody from '@fastify/formbody';
+import fastifySwagger from '@fastify/swagger';
+import { jsonSchemaTransform } from 'fastify-type-provider-zod';
+import httpErrors from 'http-errors';
+import { z } from 'zod';
+import { url } from '../../../config/environment.config.js';
+import { KyselyServer } from '../../../servers/kysely.server.js';
+import { mapToolError } from '../../adapters/tool_error.adapter.js';
+import AgentOAuthController from '../../controllers/agent_oauth.controller.js';
+import { chatGptAuthHook } from '../../hooks/chatgpt_auth.hook.js';
+import { executeWizBeeTool, wizBeeToolDefinitions, } from '../../modules/wizbee_tools.module.js';
+import { permissiveJsonResponseSchema, permissiveObjectSchema, permissiveRequestSchema, } from '../../schemas/common.schema.js';
+function buildChatGptToolSpec() {
+    const paths = wizBeeToolDefinitions.reduce((toolPaths, toolDef) => {
+        toolPaths[`/tools/${toolDef.name}`] = {
+            post: {
+                tags: ['Tools'],
+                summary: toolDef.title,
+                description: toolDef.description,
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: z.toJSONSchema(toolDef.parameters),
+                        },
+                    },
+                },
+                responses: {
+                    200: {
+                        description: 'Tool result',
+                    },
+                },
+            },
+        };
+        return toolPaths;
+    }, {});
+    return {
+        openapi: '3.1.0',
+        info: {
+            title: 'b.tree Beekeeping Manager Tool Reference',
+            description: 'Tool reference for the official b.tree Beekeeping Manager Custom GPT. ' +
+                'This document describes available tool names and payload schemas. ' +
+                'Execute tools through the Custom GPT action callBtreeTool, using the same toolName and request body.',
+            version: '1.0.0',
+        },
+        servers: [{ url: `${url}/api/v1/chatgpt` }],
+        paths,
+    };
+}
+export default async function routes(instance, _options) {
+    await instance.register(fastifyFormbody);
+    await instance.register(fastifySwagger, {
+        openapi: {
+            openapi: '3.1.0',
+            info: {
+                title: 'b.tree Beekeeping Manager Custom GPT API',
+                description: 'Official b.tree Beekeeping Manager Custom GPT API. ' +
+                    'OAuth is handled automatically by ChatGPT. ' +
+                    'Use /openapi.json for tool documentation and POST /tools/{toolName} to execute tools.',
+                version: '1.0.0',
+            },
+            servers: [{ url: `${url}/api/v1/chatgpt`, description: 'Production' }],
+            components: {
+                securitySchemes: {
+                    BtreeOAuth: {
+                        type: 'http',
+                        scheme: 'bearer',
+                        description: 'OAuth token for the official b.tree Beekeeping Manager Custom GPT (starts with btree_oauth_)',
+                    },
+                },
+            },
+            security: [{ BtreeOAuth: [] }],
+        },
+        transform: jsonSchemaTransform,
+    });
+    instance.addHook('preHandler', chatGptAuthHook);
+    const chatGptRateLimit = instance.rateLimit({
+        max: 60,
+        timeWindow: '1 minute',
+        keyGenerator: (req) => {
+            const auth = req.headers.authorization || '';
+            return auth.startsWith('Bearer ') ? auth.slice(7, 31) : req.ip;
+        },
+    });
+    instance.addHook('onRequest', chatGptRateLimit);
+    const server = instance.withTypeProvider();
+    server.get('/oauth/authorize', AgentOAuthController.authorize);
+    server.post('/oauth/token', {
+        schema: {
+            body: permissiveRequestSchema,
+            response: { 200: permissiveJsonResponseSchema },
+        },
+    }, AgentOAuthController.token);
+    server.get('/openapi.json', {
+        schema: {
+            querystring: permissiveObjectSchema,
+            description: 'Get the OpenAPI specification for available b.tree Custom GPT tools.',
+            tags: ['Discovery'],
+            response: { 200: permissiveJsonResponseSchema },
+        },
+    }, async () => buildChatGptToolSpec());
+    async function callTool(toolName, body, request) {
+        if (!wizBeeToolDefinitions.some((toolDef) => toolDef.name === toolName)) {
+            throw httpErrors.NotFound(`Unknown tool: ${toolName}`);
+        }
+        const user = request.session?.user;
+        if (!user) {
+            throw httpErrors.Unauthorized();
+        }
+        const result = await executeWizBeeTool(KyselyServer.getInstance().db, toolName, body ?? {}, {
+            userId: user.user_id,
+            beeId: user.bee_id,
+            rank: user.rank,
+        });
+        if (result &&
+            typeof result === 'object' &&
+            result.ok === false) {
+            const error = result.error ?? {};
+            throw mapToolError(error);
+        }
+        return result;
+    }
+    server.post('/tool', {
+        schema: {
+            description: 'Call one b.tree tool by exact name. body must match that tool schema from /openapi.json.',
+            tags: ['Tools'],
+            body: z.object({
+                toolName: z.string().min(1),
+                body: z.record(z.string(), z.unknown()).optional(),
+            }),
+            response: { 200: permissiveJsonResponseSchema },
+        },
+    }, async (request) => {
+        const { toolName, body } = request.body;
+        return callTool(toolName, body ?? {}, request);
+    });
+    server.post('/tools/:toolName', {
+        schema: {
+            description: 'Call one b.tree tool by exact name. Body must match that tool schema from /openapi.json.',
+            tags: ['Tools'],
+            params: z.object({ toolName: z.string().min(1) }),
+            body: z.record(z.string(), z.unknown()).optional(),
+            response: { 200: permissiveJsonResponseSchema },
+        },
+    }, async (request) => {
+        const { toolName } = request.params;
+        return callTool(toolName, request.body ?? {}, request);
+    });
+}

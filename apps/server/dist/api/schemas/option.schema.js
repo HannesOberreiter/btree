@@ -1,0 +1,123 @@
+import { z } from 'zod';
+import { numberSchema } from '../utils/zod.util.js';
+import { jsonDateSchema } from './common.schema.js';
+export const optionTableSchema = z.enum([
+    'charge_types',
+    'hive_sources',
+    'hive_types',
+    'feed_types',
+    'harvest_types',
+    'checkup_types',
+    'queen_matings',
+    'queen_races',
+    'treatment_diseases',
+    'treatment_types',
+    'treatment_vets',
+    'wax_products',
+    'wax_origin_types',
+]);
+export const optionTableParamsSchema = z.object({ table: optionTableSchema });
+export const optionOrderFieldSchema = z.enum([
+    'id',
+    'name',
+    'favorite',
+    'modus',
+    'created_at',
+    'updated_at',
+]);
+export const optionListQuerySchema = z.object({
+    order: z
+        .union([optionOrderFieldSchema, z.array(optionOrderFieldSchema)])
+        .optional(),
+    direction: z
+        .union([z.enum(['asc', 'desc']), z.array(z.enum(['asc', 'desc']))])
+        .optional(),
+    modus: z.boolean().nullable().optional(),
+});
+// Harvest section of the breeding export (BeeBreed TEIL1, TEIL2, TEIL3
+// and VORRAT). Only harvest types have it.
+export const breedingSectionSchema = z.enum([
+    'early',
+    'summer',
+    'late',
+    'stock',
+]);
+export const optionValuesSchema = z.object({
+    name: z.string().min(1).max(45).trim().optional(),
+    modus: z.boolean().optional(),
+    favorite: z.boolean().optional(),
+    unit: z.string().max(45).nullable().optional(),
+    note: z.string().max(2000).nullable().optional(),
+    breeding_section: breedingSectionSchema.nullable().optional(),
+});
+export const patchBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+    data: optionValuesSchema,
+});
+export const postBodySchema = optionValuesSchema.extend({
+    name: z.string().min(1).max(45).trim(),
+});
+export const updateStatusBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+    status: z.boolean(),
+});
+export const updateFavoriteBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+});
+export const batchDeleteBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+});
+export const batchGetBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+});
+const decimalResponseSchema = z.union([z.string(), z.number()]).nullable();
+const chargeStockResponseSchema = z
+    .object({
+    sum: decimalResponseSchema,
+    sum_in: decimalResponseSchema,
+    sum_out: decimalResponseSchema,
+    type_id: z.number().nullable(),
+    user_id: z.number().nullable(),
+})
+    .nullable();
+export const optionResponseSchema = z.object({
+    id: z.number(),
+    name: z.string().nullable(),
+    modus: z.boolean().nullable(),
+    favorite: z.boolean().nullable(),
+    created_at: jsonDateSchema.nullable(),
+    updated_at: jsonDateSchema.nullable(),
+    user_id: z.number().nullable(),
+    unit: z.string().nullable().optional(),
+    note: z.string().nullable().optional(),
+    breeding_section: z.string().nullable().optional(),
+    stock: chargeStockResponseSchema.optional(),
+});
+export const optionListResponseSchema = z.array(optionResponseSchema);
+export const recipeTableSchema = z.enum([
+    'feed_types',
+    'treatment_types',
+    'harvest_types',
+    'checkup_types',
+]);
+export const recipeTableParamsSchema = z.object({ table: recipeTableSchema });
+export const recipeTypeParamsSchema = z.object({
+    table: recipeTableSchema,
+    id: numberSchema,
+});
+const recipeLineFields = {
+    charge_type_id: numberSchema,
+    kind: z.enum(['in', 'out']),
+    mode: z.enum(['per_amount', 'per_hive']),
+    factor: z.number().positive().max(999_999),
+};
+export const recipeBodySchema = z.object({
+    lines: z.array(z.object(recipeLineFields)).max(20),
+});
+export const recipeLineResponseSchema = z.object({
+    ...recipeLineFields,
+    charge_type_id: z.number(),
+    id: z.number(),
+    type_id: z.number(),
+});
+export const recipeListResponseSchema = z.array(recipeLineResponseSchema);

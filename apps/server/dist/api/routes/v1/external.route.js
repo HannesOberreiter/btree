@@ -1,0 +1,39 @@
+import fastifyFormbody from '@fastify/formbody';
+import { KyselyServer } from '../../../servers/kysely.server.js';
+import { ingestExternalScaleReading, ingestTtnUplink, } from '../../adapters/scale_data.adapter.js';
+import ExternalController from '../../controllers/external.controller.js';
+import { Validator } from '../../hooks/validator.hook.js';
+import { permissiveJsonResponseSchema, compatibilityQuerySchema, } from '../../schemas/common.schema.js';
+import { externalCalendarParamsSchema, externalScaleParamsSchema, externalScaleQuerySchema, externalTtnBodySchema, externalTtnParamsSchema, externalTtnResponseSchema, mollieWebhookBodySchema, } from '../../schemas/external.schema.js';
+export default function routes(instance, _options, done) {
+    const server = instance.withTypeProvider();
+    const db = KyselyServer.getInstance().db;
+    server.register(fastifyFormbody);
+    server.get('/ical/:source/:api', {
+        schema: {
+            querystring: compatibilityQuerySchema,
+            params: externalCalendarParamsSchema,
+        },
+        preHandler: Validator.handleSource,
+    }, ExternalController.ical);
+    server.post('/mollie/webhook', {
+        schema: {
+            body: mollieWebhookBodySchema,
+            response: { 200: permissiveJsonResponseSchema },
+        },
+    }, ExternalController.mollieWebhook);
+    server.get('/scale/:ident/:api', {
+        schema: {
+            params: externalScaleParamsSchema,
+            querystring: externalScaleQuerySchema,
+        },
+    }, async (request) => ingestExternalScaleReading(db, request.params, request.query));
+    server.post('/ttn/:api', {
+        schema: {
+            params: externalTtnParamsSchema,
+            body: externalTtnBodySchema,
+            response: { 200: externalTtnResponseSchema },
+        },
+    }, async (request) => ingestTtnUplink(db, request.params, request.body));
+    done();
+}

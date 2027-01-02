@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import { jsonDateSchema } from './common.schema.js';
+// Breeding systems of the breeding mode. Null means the mode is off.
+export const breedingSystemSchema = z.enum(['beebreed']);
+export const companyResponseSchema = z.looseObject({
+    id: z.number(),
+    name: z.string(),
+    paid: jsonDateSchema.nullable().optional(),
+    breeding_system: breedingSystemSchema.nullable().optional(),
+    api_active: z.boolean().optional(),
+    api_key: z.string().nullable().optional(),
+    created_at: jsonDateSchema.nullable().optional(),
+    updated_at: jsonDateSchema.nullable().optional(),
+});
+export const companyPatchResponseSchema = companyResponseSchema.extend({
+    api_active: z.boolean(),
+});
+export const companyApiKeyResponseSchema = z.object({
+    api_key: z.string().nullable(),
+});
+export const companyCountResponseSchema = z.looseObject({
+    user_id: z.number(),
+    count: z.union([z.number(), z.string()]),
+    kind: z.string(),
+});
+export const companyPatchSchema = z.looseObject({
+    name: z.string().min(3).max(45).trim().optional(),
+    password: z.string().optional(),
+    api_active: z.boolean().optional(),
+    api_change: z.boolean().optional(),
+    breeding_system: breedingSystemSchema.nullable().optional(),
+});
+export const companyCreateSchema = z.object({
+    name: z.string().min(3).max(45).trim(),
+});
+export const companyCouponSchema = z.object({
+    coupon: z.string().min(3).max(128).trim(),
+});
+export const companyInvoiceSchema = z.object({
+    amount: z.number().int().min(55).max(10000),
+    quantity: z.number().int().min(1).max(10),
+});
+export const companyPaidResponseSchema = z.object({
+    paid: jsonDateSchema,
+});
+export const companyDeleteParamsSchema = z.object({
+    id: z.string(),
+});
+export const companyChangeResponseSchema = z.looseObject({
+    result: z.number(),
+    data: z.looseObject({}),
+});
+export const companyImportSchema = z.looseObject({
+    upload: z.unknown(),
+});
+export const companyImportResponseSchema = z.object({
+    name: z.string(),
+});
+export const companyPaymentsResponseSchema = z.object({
+    company: z.object({
+        count: z.number(),
+        months: z.number(),
+    }),
+    countCurrentYear: z.union([z.number(), z.string()]),
+    countLastYear: z.union([z.number(), z.string()]),
+});

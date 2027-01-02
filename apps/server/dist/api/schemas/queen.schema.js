@@ -1,0 +1,93 @@
+import { z } from 'zod';
+import { numberSchema } from '../utils/zod.util.js';
+import { actorResponseSchema, jsonDateSchema } from './common.schema.js';
+import { tagIdsInputSchema, tagSummarySchema } from './tag.schema.js';
+const nullableNumber = z.number().nullable().optional();
+const nullableString = z.string().nullable().optional();
+export const queenResponseSchema = z.looseObject({
+    id: z.number(),
+    name: nullableString,
+    mark_colour: nullableString,
+    mother: nullableString,
+    date: jsonDateSchema.nullable().optional(),
+    move_date: jsonDateSchema.nullable().optional(),
+    url: nullableString,
+    note: nullableString,
+    modus: z.boolean().nullable().optional(),
+    modus_date: jsonDateSchema.nullable().optional(),
+    deleted: z.boolean().nullable().optional(),
+    deleted_at: jsonDateSchema.nullable().optional(),
+    created_at: jsonDateSchema.nullable().optional(),
+    updated_at: jsonDateSchema.nullable().optional(),
+    hive_id: nullableNumber,
+    race_id: nullableNumber,
+    mating_id: nullableNumber,
+    mother_id: nullableNumber,
+    user_id: nullableNumber,
+    bee_id: nullableNumber,
+    edit_id: nullableNumber,
+    hive_location: z.looseObject({}).nullable().optional(),
+    queen_location: z.looseObject({}).nullable().optional(),
+    race: z.looseObject({}).nullable().optional(),
+    mating: z.looseObject({}).nullable().optional(),
+    own_mother: z.looseObject({}).nullable().optional(),
+    tags: z.array(tagSummarySchema).optional(),
+    creator: actorResponseSchema.optional(),
+    editor: actorResponseSchema.optional(),
+});
+export const queenPaginatedResponseSchema = z.object({
+    results: z.array(queenResponseSchema),
+    total: z.number(),
+});
+export const queenStatsResponseSchema = z.object({
+    results: z.array(z.looseObject({ id: z.number() })),
+    total: z.number(),
+});
+export const queenPedigreeResponseSchema = z.array(z.looseObject({ id: z.number(), name: nullableString }));
+export const getPedigreeParamsSchema = z.object({ id: numberSchema });
+const queenDataSchema = z.object({
+    name: z.string().min(1).max(36).optional(),
+    mark_colour: z.string().max(24).nullable().optional(),
+    mother: z.string().max(36).nullable().optional(),
+    date: z.string().nullable().optional(),
+    move_date: z.string().nullable().optional(),
+    url: z.string().max(512).nullable().optional(),
+    note: z.string().max(2000).nullable().optional(),
+    modus: z.boolean().optional(),
+    modus_date: z.string().nullable().optional(),
+    hive_id: z.union([z.null(), z.literal('empty'), numberSchema]).optional(),
+    race_id: numberSchema.nullable().optional(),
+    mating_id: numberSchema.nullable().optional(),
+    mother_id: numberSchema.nullable().optional(),
+    tag_ids: tagIdsInputSchema,
+});
+export const postBodySchema = queenDataSchema.extend({
+    name: z.string().min(1).max(36),
+    hive_id: z.union([z.null(), numberSchema, z.array(numberSchema)]).optional(),
+    start: z.number().int().min(0).max(10000).optional(),
+    repeat: z.number().int().min(0).max(100).optional(),
+});
+export const patchBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+    data: queenDataSchema.partial().extend({
+        date: z.string().min(1).optional(),
+    }),
+});
+export const updateStatusBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+    status: z.boolean(),
+    /**
+     * Day of the status change (`YYYY-MM-DD`), the local day of the client.
+     * Without it, the server uses its own day.
+     */
+    modus_date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+});
+export const batchDeleteBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+});
+export const batchGetBodySchema = z.object({
+    ids: z.array(numberSchema).min(1),
+});

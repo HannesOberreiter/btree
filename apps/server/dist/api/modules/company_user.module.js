@@ -1,0 +1,145 @@
+import { randomBytes } from 'node:crypto';
+import httpErrors from 'http-errors';
+import { sql } from 'kysely';
+import { DEMO_EMAILS, ROLES } from '../../config/constants.config.js';
+export async function updateCompanyUserRank(db, companyId, beeId, rank) {
+    const validRanks = Object.values(ROLES);
+    if (!validRanks.includes(rank)) {
+        throw httpErrors.BadRequest(`Invalid rank: ${rank}. Must be one of: ${validRanks.join(', ')}`);
+    }
+    const result = await db
+        .updateTable('company_bee')
+        .set({ rank })
+        .where('bee_id', '=', beeId)
+        .where('user_id', '=', companyId)
+        .executeTakeFirst();
+    return Number(result.numUpdatedRows);
+}
+/**
+ * Lists the members of a company. A read-only member (rank 3) gets only
+ * the own entry, so that it does not see the emails of the other members.
+ */
+export function listCompanyUsers(db, companyId, beeId, rank) {
+    return db
+        .selectFrom('company_bee')
+        .innerJoin('bees', 'bees.id', 'company_bee.bee_id')
+        .innerJoin('companies', 'companies.id', 'company_bee.user_id')
+        .selectAll('company_bee')
+        .select([
+        sql `JSON_OBJECT('id', bees.id, 'email', bees.email, 'username', bees.username, 'last_visit', bees.last_visit)`.as('user'),
+        sql `JSON_OBJECT('id', companies.id, 'name', companies.name, 'paid', companies.paid, 'api_active', IF(companies.api_active = 1, TRUE, FALSE))`.as('company'),
+    ])
+        .where('company_bee.user_id', '=', companyId)
+        .$if(rank === ROLES.read, (query) => query.where('company_bee.bee_id', '=', beeId))
+        .execute();
+}
+function isDuplicateEntry(error) {
+    return (typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'ER_DUP_ENTRY');
+}
+async function addMembership(db, companyId, beeId) {
+    try {
+        await db
+            .insertInto('company_bee')
+            .values({ bee_id: beeId, user_id: companyId, rank: 3 })
+            .execute();
+    }
+    catch (error) {
+        if (!isDuplicateEntry(error))
+            throw error;
+    }
+}
+export async function addCompanyUser(db, companyId, inviterBeeId, email) {
+    // All visitors of the demo share the demo accounts. In another company,
+    // the visitors would see that company.
+    if (DEMO_EMAILS.includes(email.trim().toLowerCase()))
+        throw httpErrors.Forbidden('Demo accounts cannot be added to a company');
+    const user = await db
+        .selectFrom('bees')
+        .select('id')
+        .where('email', '=', email)
+        .executeTakeFirst();
+    if (user) {
+        await addMembership(db, companyId, user.id);
+        return { userExists: user, created: false };
+    }
+    try {
+        await db.transaction().execute(async (transaction) => {
+            const inviter = await transaction
+                .selectFrom('bees')
+                .select('lang')
+                .where('id', '=', inviterBeeId)
+                .executeTakeFirstOrThrow();
+            const insert = await transaction
+                .insertInto('bees')
+                .values({
+                email,
+                lang: inviter.lang,
+                password: randomBytes(40).toString('hex'),
+                salt: randomBytes(40).toString('hex'),
+                last_visit: new Date('1989-01-05'),
+            })
+                .executeTakeFirstOrThrow();
+            await transaction
+                .insertInto('company_bee')
+                .values({
+                bee_id: Number(insert.insertId),
+                user_id: companyId,
+                rank: 3,
+            })
+                .execute();
+        });
+        return { userExists: undefined, created: true };
+    }
+    catch (error) {
+        if (!isDuplicateEntry(error))
+            throw error;
+        const concurrentUser = await db
+            .selectFrom('bees')
+            .select('id')
+            .where('email', '=', email)
+            .executeTakeFirst();
+        if (!concurrentUser)
+            throw error;
+        await addMembership(db, companyId, concurrentUser.id);
+        return { userExists: concurrentUser, created: false };
+    }
+}
+export async function removeCompanyUser(db, companyId, beeId) {
+    const result = await db
+        .deleteFrom('company_bee')
+        .where('bee_id', '=', beeId)
+        .where('user_id', '=', companyId)
+        .executeTakeFirst();
+    return Number(result.numDeletedRows);
+}
+export async function leaveCompany(db, beeId, companyId) {
+    const otherUser = await db
+        .selectFrom('company_bee')
+        .select('bee_id')
+        .where('user_id', '=', companyId)
+        .where('bee_id', '!=', beeId)
+        .executeTakeFirst();
+    if (!otherUser) {
+        throw httpErrors(403, 'No other users found, cannot remove your access.', {
+            code: 'COMPANY_HAS_NO_OTHER_USERS',
+        });
+    }
+    const otherCompany = await db
+        .selectFrom('company_bee')
+        .select('user_id')
+        .where('bee_id', '=', beeId)
+        .where('user_id', '!=', companyId)
+        .executeTakeFirst();
+    if (!otherCompany?.user_id) {
+        throw httpErrors(403, 'This is your last company, you cannot remove access to it.', { code: 'LAST_COMPANY' });
+    }
+    await db
+        .deleteFrom('company_bee')
+        .where('user_id', '=', companyId)
+        .where('bee_id', '=', beeId)
+        .execute();
+    return otherCompany.user_id;
+}
