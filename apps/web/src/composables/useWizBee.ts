@@ -2,6 +2,7 @@ import { uid } from 'quasar';
 import { useEventListener } from '@vueuse/core';
 import { computed, onScopeDispose, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { WizBeeChatListItem, WizBeeChatResponse } from '@/api/types';
 import { useAuthUserStore } from '@/stores/auth';
 import { useApiFetch } from '@/composables/useApi';
 
@@ -24,20 +25,6 @@ export interface ChatMessage {
   toolInput?: string;
   /** Short summary to read aloud. Only for answers with voice output. */
   speech?: string;
-}
-
-/** A saved chat in the list. */
-export interface SavedChat {
-  id: string;
-  title: string;
-  /** Unix time in seconds. */
-  lastActivity: number;
-}
-
-interface SavedChatDetail extends SavedChat {
-  /** Request ID of the answer that runs on the server now. */
-  runningRequestId: string | null;
-  messages: ChatMessage[];
 }
 
 /** Open the last chat again when it is not older than this. */
@@ -78,12 +65,14 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
   let isStopRequested = false;
 
   /** The chats of this account on all devices, newest first. */
-  const savedChats = ref<SavedChat[]>([]);
+  const savedChats = ref<WizBeeChatListItem[]>([]);
   /** ID of the open chat, null before its first question. */
   const chatId = ref<string | null>(null);
   /** Last activity of the open chat that this device knows. */
   let knownActivity = 0;
   let isDisposed = false;
+  /** Changes when the user goes to another chat or asks a question. */
+  let navigation = 0;
 
   const isPremium = computed(() => authStore.isPremium);
   const isDisabled = computed(
@@ -146,6 +135,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
 
   /** Start a new chat. A running answer continues and is saved. */
   function clearChat() {
+    navigation++;
     closeStream();
     chatId.value = null;
     chatHistory.value = [];
@@ -174,6 +164,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       return;
     }
 
+    navigation++;
     discardAnswer();
     chatId.value ??= uid();
 
@@ -376,7 +367,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     }
   }
 
-  async function fetchChat(id: string): Promise<SavedChatDetail> {
+  async function fetchChat(id: string): Promise<WizBeeChatResponse> {
     const chat = await api.get(`/v1/wizbee/chats/${id}`, '', false);
     if (!Array.isArray(chat?.messages)) {
       throw new TypeError('Invalid chat');
@@ -384,7 +375,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     return chat;
   }
 
-  function showChat(chat: SavedChatDetail) {
+  function showChat(chat: WizBeeChatResponse) {
     closeStream();
     error.value = undefined;
     chatId.value = chat.id;
@@ -443,7 +434,11 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
   }
 
   async function openChat(id: string) {
-    showChat(await fetchChat(id));
+    const current = ++navigation;
+    const chat = await fetchChat(id);
+    if (navigation === current && !isDisposed) {
+      showChat(chat);
+    }
   }
 
   /** Continue the last chat, also from another device. */

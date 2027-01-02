@@ -142,8 +142,15 @@ test('starts empty after an old chat, and opens it from the list', async ({
   dataCy
 }) => {
   chats = [chat('old', 13, 'Old question'), chat('older', 50, 'Older one')];
+  let opened = 0;
+  page.on('request', request => {
+    if (request.url().includes('/wizbee/chats/')) {
+      opened++;
+    }
+  });
   await page.goto('/wizbee');
   await dataCy('wizbee-chats').click();
+  expect(opened).toBe(0);
   await expect(dataCy('wizbee-answer')).toHaveCount(0);
   await expect(dataCy('wizbee-chat-item')).toHaveCount(2);
   await dataCy('wizbee-chat-item').nth(1).click();
@@ -161,7 +168,7 @@ test('new starts another chat and keeps the last one', async ({
   chats = [chat('recent', 1, 'Recent question')];
   await page.goto('/wizbee');
   await expect(dataCy('wizbee-answer')).toHaveCount(1);
-  await page.getByTitle(t('new'), { exact: true }).click();
+  await dataCy('wizbee-new').click();
   await expect(dataCy('wizbee-answer')).toHaveCount(0);
   await ask(page, 'Other topic');
   await expect(dataCy('wizbee-answer')).toHaveText('Answer to Other topic');
@@ -170,6 +177,31 @@ test('new starts another chat and keeps the last one', async ({
   expect(asked[0].history).toEqual([]);
   await dataCy('wizbee-chats').click();
   await expect(dataCy('wizbee-chat-item')).toHaveCount(2);
+});
+
+test('ignores a slow chat when the user opened another one', async ({
+  page,
+  dataCy
+}) => {
+  chats = [chat('slow', 20, 'Slow one'), chat('fast', 30, 'Fast one')];
+  let release = () => {};
+  const released = new Promise<void>(resolve => (release = resolve));
+  await page.route('**/wizbee/chats/slow', async route => {
+    await released;
+    await route.fallback();
+  });
+  await page.goto('/wizbee');
+  await dataCy('wizbee-chats').click();
+  await dataCy('wizbee-chat-item').first().click();
+  await dataCy('wizbee-chats').click();
+  await dataCy('wizbee-chat-item').last().click();
+  await expect(dataCy('wizbee-answer')).toHaveText('Answer to Fast one');
+
+  const late = page.waitForResponse('**/wizbee/chats/slow');
+  release();
+  await late;
+  await page.waitForTimeout(200);
+  await expect(dataCy('wizbee-answer')).toHaveText('Answer to Fast one');
 });
 
 test('deletes a chat only after the confirmation', async ({ page, dataCy }) => {
@@ -229,7 +261,11 @@ test('keeps the question on the screen when the server did not get it', async ({
   await page.goto('/wizbee');
   await expect(dataCy('wizbee-answer')).toHaveCount(1);
   await page.route('**/api/v1/wizbee/ask/stream', route => route.abort());
+  const recovery = page.waitForResponse('**/wizbee/chats/recent');
   await ask(page, 'Lost question');
+  await recovery;
+  // Time for a wrong replacement of the chat.
+  await page.waitForTimeout(200);
   await expect(dataCy('wizbee-error')).toContainText(t('error.unknown'));
   await expect(dataCy('wizbee-messages')).toContainText('Lost question');
 });

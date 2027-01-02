@@ -35,15 +35,22 @@ const { leaveCompany, removeCompanyUser } =
   await import('../../src/api/modules/company_user.module.js');
 const { cleanupDatabase } =
   await import('../../src/api/modules/maintenance.module.js');
-const { deleteChat, getChat, listChats, saveAnswer, saveQuestion } =
-  await import('../../src/api/modules/wizbee_chat.module.js');
+const {
+  AnswerRecorder,
+  deleteChat,
+  getChat,
+  listChats,
+  saveAnswer,
+  saveQuestion,
+} = await import('../../src/api/modules/wizbee_chat.module.js');
 const { KyselyServer } = await import('../../src/servers/kysely.server.js');
 const {
+  cancelChatRuns,
   cancelWizBeeRun,
   finishWizBeeRun,
   registerWizBeeRun,
   runningRequestId,
-  waitForChat,
+  waitForTurn,
 } = await import('../../src/services/wizbee.run.service.js');
 const { demoUser, TestAgent } = await import('../utils.js');
 
@@ -160,6 +167,7 @@ describe('WizBee chat of an answer', () => {
             pending.push(Promise.resolve(onChunk(JSON.parse(line))));
           },
         },
+        type: () => ({ send: vi.fn() }),
       } as unknown as FastifyReply,
     );
     await Promise.all(pending);
@@ -237,6 +245,49 @@ describe('WizBee chat of an answer', () => {
     ]);
   });
 
+  it('answers a second question after the first one, or not when stopped', async () => {
+    const chatId = randomUUID();
+    let finishFirst = () => {};
+    const firstAnswer = new Promise<void>((resolve) => {
+      finishFirst = resolve;
+    });
+    mistral.stream
+      .mockResolvedValueOnce(
+        (async function* () {
+          await firstAnswer;
+          yield textEvent('Answer 1');
+        })(),
+      )
+      .mockResolvedValueOnce(events(textEvent('Answer 2')));
+
+    const first = ask({ chatId, question: 'Question 1' });
+    const second = ask({ chatId, question: 'Question 2' });
+    const stoppedId = randomUUID();
+    const stopped = ask({
+      chatId,
+      requestId: stoppedId,
+      question: 'Question 3',
+    });
+    expect(cancelWizBeeRun(owner.beeId, stoppedId)).toBe(true);
+    await stopped;
+    finishFirst();
+    await Promise.all([first, second]);
+
+    expect(
+      (await getChat(db, owner, chatId)).messages.map((m) => m.content),
+    ).toEqual(['Question 1', 'Answer 1', 'Question 2', 'Answer 2']);
+    expect(mistral.stream).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves the spoken summary with the answer', () => {
+    const recorder = new AnswerRecorder();
+    recorder.add({ type: 'text', content: 'You have 3 hives.' });
+    recorder.add({ type: 'speech', content: 'Three hives.' });
+    expect(recorder.messages).toEqual([
+      { role: 'model', content: 'You have 3 hives.', speech: 'Three hives.' },
+    ]);
+  });
+
   it('keeps a chat deleted that is deleted during the answer', async () => {
     const chatId = randomUUID();
     mistral.stream.mockResolvedValueOnce(
@@ -291,16 +342,60 @@ describe('WizBee chat of an answer', () => {
 });
 
 describe('WizBee turns in one chat', () => {
-  it('waits for the running answer, with a time limit', async () => {
-    const chatId = randomUUID();
-    registerWizBeeRun(owner.beeId, 'first', new AbortController(), chatId);
-    expect(await waitForChat(owner.beeId, chatId, 20)).toBe(false);
-    // Another account with the same ID does not wait.
-    expect(await waitForChat(owner.beeId + 1, chatId, 20)).toBe(true);
+  const register = (requestId: string, chatId: string, beeId = owner.beeId) => {
+    const controller = new AbortController();
+    registerWizBeeRun(beeId, requestId, controller, chatId);
+    return controller;
+  };
 
-    const waiting = waitForChat(owner.beeId, chatId, 5_000);
+  it('runs the waiting questions one after the other', async () => {
+    const chatId = randomUUID();
+    const order: string[] = [];
+    const turn = async (id: string) => {
+      register(id, chatId);
+      expect(await waitForTurn(owner.beeId, id)).toBe('ready');
+      expect(runningRequestId(owner.beeId, chatId)).toBe(id);
+      order.push(`start ${id}`);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
+      order.push(`end ${id}`);
+      finishWizBeeRun(owner.beeId, id);
+    };
+    await Promise.all([turn('a'), turn('b'), turn('c')]);
+
+    expect(order).toEqual([
+      'start a',
+      'end a',
+      'start b',
+      'end b',
+      'start c',
+      'end c',
+    ]);
+  });
+
+  it('stops a waiting question, and gives up after the time limit', async () => {
+    const chatId = randomUUID();
+    register('first', chatId);
+    register('second', chatId);
+    expect(await waitForTurn(owner.beeId, 'second', 20)).toBe('busy');
+
+    const waiting = waitForTurn(owner.beeId, 'second', 5_000);
+    expect(cancelWizBeeRun(owner.beeId, 'second')).toBe(true);
+    expect(await waiting).toBe('stopped');
     finishWizBeeRun(owner.beeId, 'first');
-    expect(await waiting).toBe(true);
+    finishWizBeeRun(owner.beeId, 'second');
+  });
+
+  it('does not wait for another account with the same chat ID', async () => {
+    const chatId = randomUUID();
+    register('first', chatId);
+    register('other', chatId, owner.beeId + 1);
+    expect(await waitForTurn(owner.beeId + 1, 'other', 20)).toBe('ready');
+    cancelChatRuns(owner.beeId + 1, chatId);
+    expect(cancelWizBeeRun(owner.beeId, 'first')).toBe(true);
+    finishWizBeeRun(owner.beeId, 'first');
+    finishWizBeeRun(owner.beeId + 1, 'other');
   });
 });
 

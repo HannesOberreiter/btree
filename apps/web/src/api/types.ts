@@ -152,3 +152,8 @@ export type TodoResponse = TodoPaginatedResponse['results'][number];
 export type BreedingExportResponse =
   paths['/v1/breeding/export']['get']['responses'][200]['content']['application/json'];
 export type BreedingExportRow = BreedingExportResponse['results'][number];
+
+export type WizBeeChatListItem =
+  paths['/v1/wizbee/chats']['get']['responses'][200]['content']['application/json'][number];
+export type WizBeeChatResponse =
+  paths['/v1/wizbee/chats/{chatId}']['get']['responses'][200]['content']['application/json'];

@@ -13,7 +13,7 @@ export interface ChatOwner {
   companyId: number;
 }
 
-const MAX_LISTED_CHATS = 100;
+const MAX_LISTED_CHATS = 1000;
 const MAX_STORED_MESSAGES = 500;
 const MAX_TITLE_CHARS = 80;
 export const CHAT_RETENTION_MONTHS = 12;

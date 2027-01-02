@@ -5,15 +5,12 @@ import { marked } from 'marked';
 import { useQuasar } from 'quasar';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { WizBeeChatListItem } from '@/api/types';
 import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
 import { useSpeechPlayback } from '@/composables/useSpeechPlayback';
 import { useVoiceRecording } from '@/composables/useVoiceRecording';
-import {
-  type ChatMessage,
-  type SavedChat,
-  useWizBee
-} from '@/composables/useWizBee';
+import { type ChatMessage, useWizBee } from '@/composables/useWizBee';
 import { useAuthUserStore } from '@/stores/auth';
 
 const props = defineProps<{
@@ -269,14 +266,14 @@ function onClear() {
 
 const { displayFormat } = useDateFormat();
 
-function chatDate(chat: SavedChat): string {
+function chatDate(chat: WizBeeChatListItem): string {
   return displayFormat(
     new Date(chat.lastActivity * 1000).toISOString(),
     'date-time'
   );
 }
 
-async function onOpenChat(chat: SavedChat) {
+async function onOpenChat(chat: WizBeeChatListItem) {
   speech.clear();
   try {
     await openChat(chat.id);
@@ -285,7 +282,7 @@ async function onOpenChat(chat: SavedChat) {
   }
 }
 
-function onDeleteChat(chat: SavedChat) {
+function onDeleteChat(chat: WizBeeChatListItem) {
   $q.dialog({
     title: t('delete'),
     message: t('wizbeeChats.confirmDelete', { title: chat.title }),
@@ -562,6 +559,7 @@ function onDeleteChat(chat: SavedChat) {
               icon="fas fa-plus"
               color="grey-6"
               :title="$t('new')"
+              data-cy="wizbee-new"
               @click="onClear"
             />
           </template>

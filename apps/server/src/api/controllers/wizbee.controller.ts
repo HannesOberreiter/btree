@@ -10,7 +10,7 @@ import { KyselyServer } from '../../servers/kysely.server.js';
 import {
   finishWizBeeRun,
   registerWizBeeRun,
-  waitForChat,
+  waitForTurn,
 } from '../../services/wizbee.run.service.js';
 import type { ChatMessage } from '../../services/wizbee.service.js';
 import { WizBeeAI } from '../../services/wizbee.service.js';
@@ -208,26 +208,32 @@ export default class WizBeeController {
 
     req.log.info('Received WizBee stream request');
 
-    if (chatId && !(await waitForChat(beeId, chatId))) {
-      throw httpErrors.Conflict('WizBee still answers in this chat');
-    }
-
-    /* Safety timeout if stream hangs */
     const controller = new AbortController();
-    const timeout = setTimeout(() => {
-      controller.abort();
-      // No request body in the log: it has the chat of the user.
-      req.log.error({ user_id: req.session.user.user_id }, 'WizBee timeout');
-    }, 120 * 1000);
-    timeout.unref();
-
     if (!registerWizBeeRun(beeId, requestId, controller, chatId)) {
-      clearTimeout(timeout);
       throw httpErrors.Conflict('This WizBee request is already running');
     }
 
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     // A lost connection does not abort: the answer may already write records.
     try {
+      const turn = await waitForTurn(beeId, requestId);
+      if (turn === 'busy') {
+        throw httpErrors.Conflict('WizBee still answers in this chat');
+      }
+      if (turn === 'stopped') {
+        return await reply
+          .type('application/x-ndjson')
+          .send(`${JSON.stringify({ type: 'done' })}\n`);
+      }
+
+      /* Safety timeout if stream hangs */
+      timeout = setTimeout(() => {
+        controller.abort();
+        // No request body in the log: it has the chat of the user.
+        req.log.error({ user_id: req.session.user.user_id }, 'WizBee timeout');
+      }, 120 * 1000);
+      timeout.unref();
+
       return await WizBeeController.streamAnswer(req, reply, controller.signal);
     } finally {
       clearTimeout(timeout);
@@ -275,7 +281,8 @@ export default class WizBeeController {
     };
     const { chatId } = body;
     let history: ChatMessage[] = body.history ?? [];
-    if (chatId) {
+    // Not for a stopped question: its chat can be deleted already.
+    if (chatId && !signal.aborted) {
       try {
         history = await saveQuestion(db, owner, chatId, question, history);
       } catch (error) {
