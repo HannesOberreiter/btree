@@ -14,6 +14,7 @@ import {
   buildUserAgent,
   createHashedPassword,
 } from '../modules/auth.module.js';
+import { requireMembership } from '../modules/company_user.module.js';
 import {
   fetchUser,
   getPaidRank,
@@ -269,27 +270,32 @@ export default class UserController {
         credentials = await createHashedPassword(body.newPassword);
     }
 
-    await db
-      .updateTable('bees')
-      .set({
-        ...(emailChanged && { email: body.email }),
-        ...(body.username !== undefined && { username: body.username }),
-        ...(body.lang !== undefined && { lang: body.lang }),
-        ...(body.format !== undefined && { format: body.format }),
-        ...(body.saved_company !== undefined && {
-          saved_company: body.saved_company,
-        }),
-        ...(body.sound !== undefined && { sound: body.sound }),
-        ...(body.todo !== undefined && { todo: body.todo }),
-        ...(body.acdate !== undefined && { acdate: body.acdate }),
-        ...(body.newsletter !== undefined && { newsletter: body.newsletter }),
-        ...(credentials && {
-          password: credentials.password,
-          salt: credentials.salt,
-        }),
-      })
-      .where('id', '=', req.session.user.bee_id)
-      .execute();
+    await db.transaction().execute(async (trx) => {
+      if (body.saved_company !== undefined) {
+        await requireMembership(trx, bee_id, body.saved_company);
+      }
+      await trx
+        .updateTable('bees')
+        .set({
+          ...(emailChanged && { email: body.email }),
+          ...(body.username !== undefined && { username: body.username }),
+          ...(body.lang !== undefined && { lang: body.lang }),
+          ...(body.format !== undefined && { format: body.format }),
+          ...(body.saved_company !== undefined && {
+            saved_company: body.saved_company,
+          }),
+          ...(body.sound !== undefined && { sound: body.sound }),
+          ...(body.todo !== undefined && { todo: body.todo }),
+          ...(body.acdate !== undefined && { acdate: body.acdate }),
+          ...(body.newsletter !== undefined && { newsletter: body.newsletter }),
+          ...(credentials && {
+            password: credentials.password,
+            salt: credentials.salt,
+          }),
+        })
+        .where('id', '=', req.session.user.bee_id)
+        .execute();
+    });
 
     const user = await fetchUser(db, '', req.session.user.bee_id);
     if (!user) throw httpErrors.NotFound();
@@ -310,13 +316,7 @@ export default class UserController {
     const body = req.body as ChangeCompanyBody;
     const db = KyselyServer.getInstance().db;
     const result = await db.transaction().execute(async (trx) => {
-      const relation = await trx
-        .selectFrom('company_bee')
-        .select('id')
-        .where('bee_id', '=', req.session.user.bee_id)
-        .where('user_id', '=', body.saved_company)
-        .executeTakeFirst();
-      if (!relation) throw httpErrors.NotFound();
+      await requireMembership(trx, req.session.user.bee_id, body.saved_company);
       const update = await trx
         .updateTable('bees')
         .set({ saved_company: body.saved_company })

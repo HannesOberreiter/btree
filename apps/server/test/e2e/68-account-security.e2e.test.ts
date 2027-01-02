@@ -1,11 +1,11 @@
 /**
  * Account security: password length for new passwords, the password check
- * for an e-mail or password change, and the end of the other sessions after
- * a password change or reset.
+ * for an e-mail or password change, the membership check for saved_company,
+ * and the end of the other sessions after a password change or reset.
  */
 import type { Knex } from 'knex';
 import knex from 'knex';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   deleteCompany,
@@ -230,6 +230,146 @@ describe('account security', () => {
       expect(res.statusCode).toEqual(200);
       expect(res.body.email).toEqual(email);
       user.email = email;
+    });
+  });
+
+  describe('saved_company needs a membership', () => {
+    const suffix = Date.now();
+    const user = { ...newUser('savedown'), name: `SavedOwn${suffix}` };
+    const other = { ...newUser('savedother'), name: `SavedOther${suffix}` };
+    let agent: TestAgent;
+    let beeId: number;
+    let otherBeeId: number;
+    let ownCompanyId: number;
+    let secondCompanyId: number;
+    let foreignCompanyId: number;
+
+    async function fixture(email: string) {
+      const bee = await db('bees').where('email', email).first('id');
+      const membership = await db('company_bee')
+        .where('bee_id', bee.id)
+        .first('user_id');
+      return [bee.id, membership.user_id];
+    }
+
+    function readBee() {
+      return db('bees').where('id', beeId).first();
+    }
+
+    /** The member list shows the active company of the session. */
+    async function expectActiveCompany(session: TestAgent, companyId: number) {
+      const res = await doQueryRequest(
+        session,
+        '/api/v1/company_user/user',
+        null,
+        null,
+        null,
+      );
+      expect(res.statusCode).toEqual(200);
+      expect(
+        res.body.map((row: { bee_id: number; user_id: number }) => [
+          row.bee_id,
+          row.user_id,
+        ]),
+      ).toEqual([[beeId, companyId]]);
+    }
+
+    beforeAll(async () => {
+      await register(user);
+      await register(other);
+      [beeId, ownCompanyId] = await fixture(user.email);
+      [otherBeeId, foreignCompanyId] = await fixture(other.email);
+      [secondCompanyId] = await db('companies').insert({
+        name: `SavedSecond${suffix}`,
+      });
+      await db('company_bee').insert({
+        bee_id: beeId,
+        user_id: secondCompanyId,
+        rank: ROLES.admin,
+      });
+    });
+
+    beforeEach(async () => {
+      await db('bees')
+        .where('id', beeId)
+        .update({ saved_company: ownCompanyId });
+      agent = await login(user.email, PASSWORD);
+    });
+
+    afterAll(async () => {
+      const kysely = KyselyServer.getInstance().db;
+      for (const id of [beeId, otherBeeId]) {
+        await deleteSessions(id);
+        await deleteUser(kysely, id);
+      }
+      for (const id of [ownCompanyId, secondCompanyId, foreignCompanyId]) {
+        await deleteCompany(kysely, id);
+      }
+    });
+
+    describe.each(['/api/v1/user', '/api/v1/user/company'])(
+      'PATCH %s',
+      (route) => {
+        it.each(['foreign', 'unknown'])('404 - %s company', async (kind) => {
+          const before = await readBee();
+          const res = await doRequest(agent, 'patch', route, null, null, {
+            saved_company: kind === 'foreign' ? foreignCompanyId : 4294967295,
+            username: 'Not saved',
+          });
+          expect(res.statusCode).toEqual(404);
+
+          const after = await readBee();
+          expect(after.saved_company).toEqual(ownCompanyId);
+          expect(after.username).toEqual(before.username);
+          await expectActiveCompany(agent, ownCompanyId);
+          await expectActiveCompany(
+            await login(user.email, PASSWORD),
+            ownCompanyId,
+          );
+        });
+
+        it('200 - other company of the account', async () => {
+          const res = await doRequest(agent, 'patch', route, null, null, {
+            saved_company: secondCompanyId,
+          });
+          expect(res.statusCode).toEqual(200);
+          expect((await readBee()).saved_company).toEqual(secondCompanyId);
+          await expectActiveCompany(
+            await login(user.email, PASSWORD),
+            secondCompanyId,
+          );
+        });
+      },
+    );
+
+    it('404 - foreign company does not change the password', async () => {
+      const res = await doRequest(agent, 'patch', '/api/v1/user', null, null, {
+        saved_company: foreignCompanyId,
+        password: PASSWORD,
+        newPassword: 'second_password',
+      });
+      expect(res.statusCode).toEqual(404);
+      await login(user.email, PASSWORD);
+    });
+
+    it('200 - rank and state have no effect', async () => {
+      await db('company_bee')
+        .where({ bee_id: beeId, user_id: ownCompanyId })
+        .update({ rank: ROLES.read });
+      const before = await readBee();
+      const res = await doRequest(agent, 'patch', '/api/v1/user', null, null, {
+        username: 'Mass assignment',
+        rank: ROLES.admin,
+        state: 0,
+      });
+      expect(res.statusCode).toEqual(200);
+      const after = await readBee();
+      expect(after.username).toEqual('Mass assignment');
+      expect(after.state).toEqual(before.state);
+      const membership = await db('company_bee')
+        .where({ bee_id: beeId, user_id: ownCompanyId })
+        .first('rank');
+      expect(membership.rank).toEqual(ROLES.read);
     });
   });
 

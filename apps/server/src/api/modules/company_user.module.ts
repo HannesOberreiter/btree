@@ -67,6 +67,21 @@ export function listCompanyUsers(
     .execute();
 }
 
+/** Throws 404 when the account is not a member of the company. */
+export async function requireMembership(
+  db: Database,
+  beeId: number,
+  companyId: number,
+) {
+  const membership = await db
+    .selectFrom('company_bee')
+    .select('id')
+    .where('bee_id', '=', beeId)
+    .where('user_id', '=', companyId)
+    .executeTakeFirst();
+  if (!membership) throw httpErrors.NotFound();
+}
+
 function isDuplicateEntry(error: unknown) {
   return (
     typeof error === 'object' &&
