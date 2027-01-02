@@ -31,6 +31,10 @@ import {
 import { autoFill } from '../modules/company_defaults.module.js';
 import { demoLogin } from '../modules/demo.module.js';
 import { loginCheck } from '../modules/login.module.js';
+import {
+  createAuthenticationOptions,
+  verifyPasskeyAuthentication,
+} from '../modules/passkey.module.js';
 import { deleteSessions } from '../modules/session.module.js';
 import {
   appleCallbackGetSchema,
@@ -44,6 +48,7 @@ import type {
   EmailBody,
   GoogleCallbackQuery,
   LoginBody,
+  PasskeyAuthenticationVerifyBody,
   RegisterBody,
   ResetPasswordBody,
 } from '../schemas/auth.schema.js';
@@ -65,6 +70,7 @@ async function startSession(
   (req as FastifyRequest & { bee_id: number }).bee_id = login.bee_id;
   try {
     await req.session.regenerate();
+    req.session.login_at = new Date().toISOString();
     req.session.user = {
       bee_id: login.bee_id,
       user_id: login.user_id,
@@ -261,6 +267,20 @@ export default class AuthController {
       reply.status(200).send(true);
       return reply;
     });
+  }
+
+  static async passkeyOptions(_req: FastifyRequest, _reply: FastifyReply) {
+    return createAuthenticationOptions();
+  }
+
+  static async passkeyVerify(req: FastifyRequest, _reply: FastifyReply) {
+    const { challengeId, response } =
+      req.body as PasskeyAuthenticationVerifyBody;
+    const db = KyselyServer.getInstance().db;
+    const beeId = await verifyPasskeyAuthentication(db, challengeId, response);
+    const login = await loginCheck(db, '', '', beeId);
+    const demo = await startSession(req, login);
+    return { data: { ...login.data, demo } };
   }
 
   static async login(req: FastifyRequest, _reply: FastifyReply) {

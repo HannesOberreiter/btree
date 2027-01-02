@@ -92,6 +92,9 @@ export type CompanyPaymentsResponse =
 export type CompanyUserResponse =
   paths['/v1/company_user/user']['get']['responses'][200]['content']['application/json'];
 
+export type PasskeyResponse =
+  paths['/v1/user/passkeys']['get']['responses'][200]['content']['application/json'][number];
+
 export type AuthLoginResponse =
   paths['/v1/auth/login']['post']['responses'][200]['content']['application/json'];
 export type AuthDemoResponse =

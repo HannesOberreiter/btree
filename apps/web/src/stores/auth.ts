@@ -1,3 +1,4 @@
+import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
 import type { Company, User } from '@/types';
 import { usePreferredLanguages, useStorage } from '@vueuse/core';
 import dayjs from 'dayjs';
@@ -108,6 +109,22 @@ export const useAuthUserStore = defineStore('auth/user', {
           return Promise.reject(error);
         }
       );
+    },
+    async passkeyLogin(
+      challengeId: string,
+      response: AuthenticationResponseJSON
+    ) {
+      try {
+        const res = await AuthService.passkeyLogin(challengeId, response);
+        this.refresh(res.data);
+        this.markSessionRenewed();
+        return res;
+      } catch (error) {
+        console.error(error);
+        this.user = {};
+        this.company = {};
+        throw error;
+      }
     },
     /**
      * Starts a demo session. A demo session cannot log in again, so the

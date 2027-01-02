@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { AuthOauthUrlResponse } from '@/api/types';
-import type { User } from '@/types';
+import type { PasskeyAuthenticationOptions, User } from '@/types';
+import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
+import { startAuthentication } from '@simplewebauthn/browser';
 import useVuelidate from '@vuelidate/core';
 import { truncate } from 'lodash-es';
 import { storeToRefs } from 'pinia';
@@ -14,6 +16,8 @@ import FormUserPassword from '@/components/FormUserPassword.vue';
 import { useApiFetch } from '@/composables/useApi';
 import { useBackend } from '@/composables/useBackend';
 import { useNotification } from '@/composables/useNotification';
+import { passkeyErrorKey } from '@/helpers/passkey';
+import AuthService from '@/services/auth.service';
 import { useAuthUserStore } from '@/stores/auth';
 
 const router = useRouter();
@@ -26,6 +30,17 @@ const forceDashboardRedirect = ref(false);
 const store = useAuthUserStore();
 const api = useApiFetch();
 const backend = useBackend();
+
+const passkeySupported =
+  typeof window !== 'undefined' &&
+  typeof window.PublicKeyCredential !== 'undefined';
+const passkeyOptions = ref<PasskeyAuthenticationOptions | null>(null);
+const passkeyOptionsLoading = ref(false);
+const passkeySubmitting = ref(false);
+const PASSKEY_OPTIONS_REFRESH_MS = 4 * 60 * 1000;
+let passkeyOptionsRequest = 0;
+let passkeyOptionsFetchedAt = 0;
+let passkeyOptionsRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
 const { activate } = storeToRefs(store);
 const state = reactive({
@@ -145,7 +160,103 @@ async function onLoginApple() {
   });
 }
 
+function schedulePasskeyOptionsRefresh() {
+  if (passkeyOptionsRefreshTimer) {
+    clearTimeout(passkeyOptionsRefreshTimer);
+  }
+  passkeyOptionsRefreshTimer = setTimeout(() => {
+    if (document.visibilityState === 'visible') {
+      void fetchPasskeyOptions();
+    }
+  }, PASSKEY_OPTIONS_REFRESH_MS);
+}
+
+function refreshPasskeyOptionsIfStale() {
+  if (
+    document.visibilityState === 'visible' &&
+    !passkeyOptionsLoading.value &&
+    Date.now() - passkeyOptionsFetchedAt >= PASSKEY_OPTIONS_REFRESH_MS
+  ) {
+    void fetchPasskeyOptions();
+  }
+}
+
+async function fetchPasskeyOptions() {
+  if (!passkeySupported) {
+    return;
+  }
+  if (passkeyOptionsRefreshTimer) {
+    clearTimeout(passkeyOptionsRefreshTimer);
+    passkeyOptionsRefreshTimer = undefined;
+  }
+  const request = ++passkeyOptionsRequest;
+  passkeyOptionsLoading.value = true;
+  try {
+    const options = await AuthService.passkeyOptions();
+    if (request === passkeyOptionsRequest) {
+      passkeyOptions.value = options;
+      passkeyOptionsFetchedAt = Date.now();
+    }
+  } catch (error) {
+    if (request === passkeyOptionsRequest) {
+      passkeyOptions.value = null;
+      console.error(error);
+    }
+  } finally {
+    if (request === passkeyOptionsRequest) {
+      passkeyOptionsLoading.value = false;
+      schedulePasskeyOptionsRefresh();
+    }
+  }
+}
+
+function notifyPasskeyError(error: unknown) {
+  const key = passkeyErrorKey(error);
+  if (key) {
+    notification.open('negative', key, false);
+  } else {
+    notification.open('negative', error);
+  }
+}
+
+async function onLoginPasskey() {
+  const current = passkeyOptions.value;
+  if (!current || passkeySubmitting.value) {
+    return;
+  }
+
+  passkeySubmitting.value = true;
+  let authenticated = false;
+  try {
+    // Keep the authenticator call in the click gesture for WebKit.
+    const response: AuthenticationResponseJSON = await startAuthentication({
+      optionsJSON: current.options
+    });
+    await store.passkeyLogin(current.challengeId, response);
+    authenticated = true;
+    notification.open('positive', '');
+    await redirect();
+  } catch (error) {
+    notifyPasskeyError(error);
+  } finally {
+    passkeySubmitting.value = false;
+    if (!authenticated) {
+      await fetchPasskeyOptions();
+    }
+  }
+}
+
+watch(
+  () => backend.state.value,
+  () => {
+    passkeyOptions.value = null;
+    void fetchPasskeyOptions();
+  }
+);
+
 onMounted(() => {
+  document.addEventListener('visibilitychange', refreshPasskeyOptionsIfStale);
+  void fetchPasskeyOptions();
   store
     .checkLoginStatus()
     .then(status => {
@@ -161,7 +272,17 @@ onMounted(() => {
     });
 });
 
-onUnmounted(() => (isSubmitting.value = false));
+onUnmounted(() => {
+  isSubmitting.value = false;
+  passkeyOptionsRequest++;
+  document.removeEventListener(
+    'visibilitychange',
+    refreshPasskeyOptionsIfStale
+  );
+  if (passkeyOptionsRefreshTimer) {
+    clearTimeout(passkeyOptionsRefreshTimer);
+  }
+});
 
 async function redirect() {
   const lastUrl = validLastUrl();
@@ -211,6 +332,22 @@ async function redirect() {
           :disable="isSubmitting"
           :loading="isSubmitting"
           @click="forceDashboardRedirect = true"
+        />
+        <q-btn
+          v-if="passkeySupported && !oauthLogin"
+          type="button"
+          class="full-width q-mt-xs"
+          color="primary"
+          :label="$t('profile.passkeyLogin')"
+          icon="fas fa-key"
+          no-caps
+          outline
+          data-cy="btn-login-passkey"
+          :disable="
+            passkeyOptionsLoading || passkeySubmitting || !passkeyOptions
+          "
+          :loading="passkeySubmitting"
+          @click="onLoginPasskey"
         />
         <div class="q-mt-md full-width">
           <q-btn

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { base64urlSchema, jsonDateSchema } from './common.schema.js';
+
 export const patchBodySchema = z.object({
   password: z.string().trim().optional(),
   newPassword: z.string().trim().min(8).max(128).optional(),
@@ -56,3 +58,62 @@ export type DeleteRedisSessionParams = z.infer<
 
 /** Number of deleted sessions. */
 export const deleteOtherSessionsResponseSchema = z.number().int();
+
+export const passkeyDeleteParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+export type PasskeyDeleteParams = z.infer<typeof passkeyDeleteParamsSchema>;
+export const passkeyDeleteResponseSchema = z.number().int();
+
+export const passkeyResponseSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  created_at: jsonDateSchema.nullable(),
+  last_used_at: jsonDateSchema.nullable(),
+});
+export const passkeyListResponseSchema = z.array(passkeyResponseSchema);
+
+export const passkeyRegisterBodySchema = z.object({
+  response: z.looseObject({
+    id: base64urlSchema.max(1364),
+    rawId: base64urlSchema.max(1364),
+    response: z.looseObject({
+      clientDataJSON: base64urlSchema.max(16_384),
+      attestationObject: base64urlSchema.max(16_384),
+      authenticatorData: base64urlSchema.max(4096).optional(),
+      transports: z.array(z.string().max(32)).max(16).optional(),
+      publicKeyAlgorithm: z.number().optional(),
+      publicKey: base64urlSchema.max(8192).optional(),
+    }),
+    authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional(),
+    clientExtensionResults: z.looseObject({}),
+    type: z.literal('public-key'),
+  }),
+  name: z.string().trim().max(64).optional(),
+});
+export type PasskeyRegisterBody = z.infer<typeof passkeyRegisterBodySchema>;
+
+export const passkeyRegistrationOptionsBodySchema = z.object({});
+
+export const passkeyRegistrationOptionsResponseSchema = z.looseObject({
+  challenge: z.string(),
+  rp: z.looseObject({ id: z.string(), name: z.string() }),
+  user: z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    displayName: z.string(),
+  }),
+  pubKeyCredParams: z.array(
+    z.looseObject({ alg: z.number(), type: z.string() }),
+  ),
+  excludeCredentials: z
+    .array(z.looseObject({ id: z.string(), type: z.string() }))
+    .optional(),
+  authenticatorSelection: z
+    .looseObject({
+      residentKey: z.string().optional(),
+      userVerification: z.string().optional(),
+    })
+    .optional(),
+  attestation: z.string().optional(),
+});

@@ -1194,6 +1194,150 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/passkey/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              challengeId: string;
+              options: {
+                allowCredentials?: ({
+                  id: string;
+                  type: string;
+                } & {
+                  [key: string]: unknown;
+                })[];
+                challenge: string;
+                rpId?: string;
+                /** @enum {string} */
+                userVerification?: 'required' | 'preferred' | 'discouraged';
+              } & {
+                [key: string]: unknown;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/passkey/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            challengeId: string;
+            response: {
+              /** @enum {string} */
+              authenticatorAttachment?: 'platform' | 'cross-platform';
+              clientExtensionResults: {
+                [key: string]: unknown;
+              };
+              id: string;
+              rawId: string;
+              response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+              } & {
+                [key: string]: unknown;
+              };
+              /** @enum {string} */
+              type: 'public-key';
+            } & {
+              [key: string]: unknown;
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              data: {
+                acdate?: boolean;
+                company: ({
+                  api_active?: boolean;
+                  id: number;
+                  name: string;
+                  paid?: string | null;
+                  rank?: number | null;
+                } & {
+                  [key: string]: unknown;
+                })[];
+                demo: boolean;
+                email: string;
+                format?: string | null;
+                id: number;
+                lang: string;
+                newsletter?: boolean;
+                saved_company?: number | null;
+                sound?: boolean;
+                state: number;
+                todo?: boolean;
+                username?: string | null;
+              } & {
+                [key: string]: unknown;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/auth/ping': {
     parameters: {
       query?: never;
@@ -13977,6 +14121,279 @@ export interface paths {
         };
       };
     };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/user/passkeys': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          action?: string | null;
+          apiary?: number | null;
+          date?: string | null;
+          datetime?: string | null;
+          deleted?: boolean | null;
+          details?: boolean | null;
+          direction?: (('asc' | 'desc') | ('asc' | 'desc')[]) | null;
+          done?: boolean | null;
+          end?: string | null;
+          end_date?: string | null;
+          filters?: string | null;
+          from?: string | null;
+          hard?: boolean | null;
+          hum?: string | null;
+          latest?: boolean | null;
+          latitude?: string | null;
+          limit?: number | null;
+          longitude?: string | null;
+          modus?: boolean | null;
+          note?: string | null;
+          offset?: number | null;
+          order?: (string | string[]) | null;
+          q?: string | null;
+          rain?: string | null;
+          restore?: boolean | null;
+          start?: string | null;
+          start_date?: string | null;
+          temp1?: string | null;
+          temp2?: string | null;
+          to?: string | null;
+          type?: number | null;
+          weight?: string | null;
+          year?: number | null;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              created_at: string | null;
+              id: number;
+              last_used_at: string | null;
+              name: string;
+            }[];
+          };
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name?: string;
+            response: {
+              /** @enum {string} */
+              authenticatorAttachment?: 'platform' | 'cross-platform';
+              clientExtensionResults: {
+                [key: string]: unknown;
+              };
+              id: string;
+              rawId: string;
+              response: {
+                attestationObject: string;
+                authenticatorData?: string;
+                clientDataJSON: string;
+                publicKey?: string;
+                publicKeyAlgorithm?: number;
+                transports?: string[];
+              } & {
+                [key: string]: unknown;
+              };
+              /** @enum {string} */
+              type: 'public-key';
+            } & {
+              [key: string]: unknown;
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              created_at: string | null;
+              id: number;
+              last_used_at: string | null;
+              name: string;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/user/passkeys/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          action?: string | null;
+          apiary?: number | null;
+          date?: string | null;
+          datetime?: string | null;
+          deleted?: boolean | null;
+          details?: boolean | null;
+          direction?: (('asc' | 'desc') | ('asc' | 'desc')[]) | null;
+          done?: boolean | null;
+          end?: string | null;
+          end_date?: string | null;
+          filters?: string | null;
+          from?: string | null;
+          hard?: boolean | null;
+          hum?: string | null;
+          latest?: boolean | null;
+          latitude?: string | null;
+          limit?: number | null;
+          longitude?: string | null;
+          modus?: boolean | null;
+          note?: string | null;
+          offset?: number | null;
+          order?: (string | string[]) | null;
+          q?: string | null;
+          rain?: string | null;
+          restore?: boolean | null;
+          start?: string | null;
+          start_date?: string | null;
+          temp1?: string | null;
+          temp2?: string | null;
+          to?: string | null;
+          type?: number | null;
+          weight?: string | null;
+          year?: number | null;
+        };
+        header?: never;
+        path: {
+          id: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': number;
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/user/passkeys/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              attestation?: string;
+              authenticatorSelection?: {
+                residentKey?: string;
+                userVerification?: string;
+              } & {
+                [key: string]: unknown;
+              };
+              challenge: string;
+              excludeCredentials?: ({
+                id: string;
+                type: string;
+              } & {
+                [key: string]: unknown;
+              })[];
+              pubKeyCredParams: ({
+                alg: number;
+                type: string;
+              } & {
+                [key: string]: unknown;
+              })[];
+              rp: {
+                id: string;
+                name: string;
+              } & {
+                [key: string]: unknown;
+              };
+              user: {
+                displayName: string;
+                id: string;
+                name: string;
+              } & {
+                [key: string]: unknown;
+              };
+            } & {
+              [key: string]: unknown;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;

@@ -77,7 +77,20 @@ const test = base.extend<{ authenticated: boolean; requests: Requests }>({
       const request = route.request();
       const url = new URL(request.url());
       const path = url.pathname;
-      if (path.endsWith('/auth/login')) {
+      if (path.endsWith('/auth/passkey/options')) {
+        expect(request.method()).toBe('POST');
+        await route.fulfill({
+          json: {
+            challengeId: '00000000-0000-4000-8000-000000000000',
+            options: {
+              challenge: 'test-challenge',
+              rpId: 'localhost',
+              allowCredentials: [],
+              userVerification: 'preferred'
+            }
+          }
+        });
+      } else if (path.endsWith('/auth/login')) {
         expect(request.method()).toBe('POST');
         requests.logins.push(request.postDataJSON());
         loggedIn = true;

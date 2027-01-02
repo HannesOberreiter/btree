@@ -19,6 +19,11 @@ import {
   getPaidRank,
   reviewPassword,
 } from '../modules/login.module.js';
+import {
+  createPasskeyRegistrationOptions,
+  requireFreshPasskeyLogin,
+  verifyPasskeyRegistration,
+} from '../modules/passkey.module.js';
 import { deleteSessions, listSessionKeys } from '../modules/session.module.js';
 import type {
   PatchBody,
@@ -28,6 +33,8 @@ import type {
   DeleteFederatedCredentialsParams,
   AddFederatedCredentialsBody,
   DeleteRedisSessionParams,
+  PasskeyDeleteParams,
+  PasskeyRegisterBody,
 } from '../schemas/user.schema.js';
 import { redisValueToString } from '../utils/redis.util.js';
 
@@ -82,6 +89,76 @@ export default class UserController {
       .where('id', '=', Number(insert.insertId))
       .executeTakeFirstOrThrow();
     return { data };
+  }
+
+  static async registerPasskey(req: FastifyRequest, _reply: FastifyReply) {
+    requireFreshPasskeyLogin(req);
+    const body = req.body as PasskeyRegisterBody;
+    const expectedChallenge = req.session.passkeyChallenge;
+    if (!expectedChallenge) throw httpErrors.Forbidden('invalid passkey');
+    delete req.session.passkeyChallenge;
+    await req.session.save();
+
+    const db = KyselyServer.getInstance().db;
+    const beeId = req.session.user.bee_id;
+    const id = await verifyPasskeyRegistration(
+      db,
+      beeId,
+      expectedChallenge,
+      body.response,
+      body.name || buildUserAgent(req),
+    );
+    const passkey = await db
+      .selectFrom('webauthn_credentials')
+      .select(['id', 'name', 'created_at', 'last_used_at'])
+      .where('id', '=', id)
+      .where('bee_id', '=', beeId)
+      .executeTakeFirstOrThrow();
+    const user = await db
+      .selectFrom('bees')
+      .select(['email', 'lang', 'username'])
+      .where('id', '=', beeId)
+      .executeTakeFirstOrThrow();
+    await MailService.getInstance().sendMail({
+      to: user.email,
+      lang: user.lang,
+      subject: 'passkey_added',
+      name: user.username,
+      replacements: { passkey_name: passkey.name },
+    });
+    return passkey;
+  }
+
+  static async deletePasskey(req: FastifyRequest, _reply: FastifyReply) {
+    const { id } = req.params as PasskeyDeleteParams;
+    const result = await KyselyServer.getInstance()
+      .db.deleteFrom('webauthn_credentials')
+      .where('id', '=', id)
+      .where('bee_id', '=', req.session.user.bee_id)
+      .executeTakeFirst();
+    const deleted = Number(result.numDeletedRows);
+    if (deleted === 0) throw httpErrors.NotFound();
+    return deleted;
+  }
+
+  static async passkeys(req: FastifyRequest, _reply: FastifyReply) {
+    return KyselyServer.getInstance()
+      .db.selectFrom('webauthn_credentials')
+      .select(['id', 'name', 'created_at', 'last_used_at'])
+      .where('bee_id', '=', req.session.user.bee_id)
+      .orderBy('created_at', 'asc')
+      .execute();
+  }
+
+  static async passkeyOptions(req: FastifyRequest, _reply: FastifyReply) {
+    requireFreshPasskeyLogin(req);
+    const options = await createPasskeyRegistrationOptions(
+      KyselyServer.getInstance().db,
+      req.session.user.bee_id,
+    );
+    req.session.passkeyChallenge = options.challenge;
+    await req.session.save();
+    return options;
   }
 
   static async get(req: FastifyRequest, _reply: FastifyReply) {
@@ -248,7 +325,9 @@ export default class UserController {
 
     (req as FastifyRequest & { bee_id: number }).bee_id =
       req.session.user.bee_id;
+    const loginAt = req.session.login_at;
     await req.session.regenerate();
+    req.session.login_at = loginAt;
     req.session.user = {
       bee_id: data.id,
       user_id: body.saved_company,

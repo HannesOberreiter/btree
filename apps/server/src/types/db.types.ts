@@ -186,6 +186,7 @@ export interface Bees {
   > | null>;
   updated_at: Generated<Date | null>;
   username: Generated<string | null>;
+  webauthn_user_id: Generated<string | null>;
 }
 
 export interface CalendarCheckups {
@@ -801,7 +802,7 @@ export interface Hives {
 export interface HivesCounts {
   apiary_name: Generated<string | null>;
   count: Generated<number>;
-  grouphivescount: Generated<Decimal | null>;
+  grouphivescount: Generated<Decimal>;
   id: Generated<number>;
 }
 
@@ -869,7 +870,7 @@ export interface HiveTypes {
 export interface KnexMigrations {
   batch: Generated<number | null>;
   id: Generated<number>;
-  migration_time: Generated<Date>;
+  migration_time: Generated<Date | null>;
   name: Generated<string | null>;
 }
 
@@ -1146,7 +1147,7 @@ export interface RearingTypes {
 
 export interface RefreshTokens {
   bee_id: Generated<number | null>;
-  expires: Generated<Date>;
+  expires: Generated<Date | null>;
   id: Generated<number>;
   token: Generated<string | null>;
   user_id: Generated<number | null>;
@@ -1501,6 +1502,18 @@ export interface WaxProducts {
   user_id: Generated<number | null>;
 }
 
+export interface WebauthnCredentials {
+  bee_id: number;
+  counter: Generated<number>;
+  created_at: Generated<Date | null>;
+  credential_id: string;
+  id: Generated<number>;
+  last_used_at: Generated<Date | null>;
+  name: string;
+  public_key: Buffer;
+  transports: Generated<string | null>;
+}
+
 export interface WizbeeRequests {
   bee_id: Generated<number | null>;
   cost_eur: Generated<Decimal | null>;
@@ -1589,5 +1602,6 @@ export interface DB {
   wax_operations: WaxOperations;
   wax_origin_types: WaxOriginTypes;
   wax_products: WaxProducts;
+  webauthn_credentials: WebauthnCredentials;
   wizbee_requests: WizbeeRequests;
 }

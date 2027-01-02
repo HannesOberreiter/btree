@@ -17,6 +17,13 @@ import {
   addFederatedCredentialsBodySchema,
   deleteRedisSessionParamsSchema,
   deleteOtherSessionsResponseSchema,
+  passkeyDeleteParamsSchema,
+  passkeyDeleteResponseSchema,
+  passkeyListResponseSchema,
+  passkeyRegisterBodySchema,
+  passkeyRegistrationOptionsBodySchema,
+  passkeyRegistrationOptionsResponseSchema,
+  passkeyResponseSchema,
 } from '../../schemas/user.schema.js';
 
 export default function routes(
@@ -118,6 +125,55 @@ export default function routes(
       },
     },
     UserController.addFederatedCredentials,
+  );
+
+  server.get(
+    '/passkeys',
+    {
+      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      schema: {
+        querystring: compatibilityQuerySchema,
+        response: { 200: passkeyListResponseSchema },
+      },
+    },
+    UserController.passkeys,
+  );
+
+  server.post(
+    '/passkeys',
+    {
+      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      schema: {
+        body: passkeyRegisterBodySchema,
+        response: { 200: passkeyResponseSchema },
+      },
+    },
+    UserController.registerPasskey,
+  );
+
+  server.delete(
+    '/passkeys/:id',
+    {
+      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      schema: {
+        querystring: compatibilityQuerySchema,
+        params: passkeyDeleteParamsSchema,
+        response: { 200: passkeyDeleteResponseSchema },
+      },
+    },
+    UserController.deletePasskey,
+  );
+
+  server.post(
+    '/passkeys/options',
+    {
+      preHandler: Guard.authorize([ROLES.read, ROLES.admin, ROLES.user]),
+      schema: {
+        body: passkeyRegistrationOptionsBodySchema,
+        response: { 200: passkeyRegistrationOptionsResponseSchema },
+      },
+    },
+    UserController.passkeyOptions,
   );
 
   server.get(

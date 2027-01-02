@@ -1,3 +1,4 @@
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import type { TagEntityType, TaskStockLine } from '@/api/types';
 import type { KINDS, KINDS_APIARY, STATUS } from '@/constants';
 import type { BreedingSystem } from '@/helpers/breeding';
@@ -32,6 +33,11 @@ export declare interface User {
   /** The session is a read-only demo session. */
   demo?: boolean;
   company: Company[];
+}
+
+export interface PasskeyAuthenticationOptions {
+  challengeId: string;
+  options: PublicKeyCredentialRequestOptionsJSON;
 }
 
 export declare interface RegisterUser {
