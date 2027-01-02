@@ -39,6 +39,18 @@ export function useWizBee() {
   const isDisabled = computed(
     () => !isPremium.value || (monthlyUsage.value?.isOverBudget ?? false)
   );
+  // The budget is shown as a percentage: the EUR amounts include a safety
+  // margin and do not match the real cost, a ratio is easier to understand.
+  const usagePercent = computed(() => {
+    const usage = monthlyUsage.value;
+    if (!usage || usage.monthlyLimitEUR <= 0) {
+      return 0;
+    }
+    return Math.round((usage.estimatedCostEUR / usage.monthlyLimitEUR) * 100);
+  });
+  const remainingPercent = computed(() =>
+    Math.max(0, 100 - usagePercent.value)
+  );
 
   async function fetchMonthlyUsage() {
     try {
@@ -254,6 +266,8 @@ export function useWizBee() {
     monthlyUsage,
     isPremium,
     isDisabled,
+    usagePercent,
+    remainingPercent,
     fetchMonthlyUsage,
     transcribeAudio,
     sendQuestion,

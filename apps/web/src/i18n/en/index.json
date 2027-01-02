@@ -175,6 +175,8 @@
     "warningFormat": "Breeding mode: \"{name}\" is not a valid queen code. Example: {example}",
     "warningYear": "Breeding mode: the year in \"{name}\" is not the birth year of the queen."
   },
+  "budget": "Budget",
+  "budgetLeft": "Monthly budget left",
   "calculate": "Calculate",
   "calculateVarroa": "Varroa count per day",
   "calculator": "Calculator",
@@ -218,7 +220,6 @@
   "copiedToClipboard": "Copied to the clipboard.",
   "copy": "Copy",
   "count": "Count",
-  "countTokensLeft": "Monthly tokens left",
   "coupon": "Coupon",
   "created": "Created",
   "credentials": "Credentials",

@@ -41,6 +41,8 @@ const {
   monthlyUsage,
   isPremium,
   isDisabled,
+  usagePercent,
+  remainingPercent,
   fetchMonthlyUsage,
   transcribeAudio,
   sendQuestion,
@@ -245,19 +247,13 @@ function onClear() {
       <div v-if="monthlyUsage" class="q-px-sm q-pb-xs">
         <div class="text-caption text-grey-6 row items-center q-gutter-x-sm">
           <span>
-            <b>Budget:</b>
-            €{{ monthlyUsage.estimatedCostEUR.toFixed(2) }} / €{{
-              monthlyUsage.monthlyLimitEUR.toFixed(2)
-            }}
+            <b>{{ $t('budget') }}:</b>
+            {{ usagePercent }}%
           </span>
           <span v-if="monthlyUsage.isOverBudget" class="text-red text-bold"
             >({{ $t('error.tokenLimit') }})</span
           >
-          <span v-else
-            >({{ $t('countTokensLeft') }}: €{{
-              monthlyUsage.remainingBudgetEUR.toFixed(2)
-            }})</span
-          >
+          <span v-else>({{ $t('budgetLeft') }}: {{ remainingPercent }}%)</span>
           <span>|</span>
           <span>{{ monthlyUsage.totalRequests }} {{ $t('requests') }}</span>
         </div>
