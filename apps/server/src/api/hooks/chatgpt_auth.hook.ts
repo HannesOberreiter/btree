@@ -7,6 +7,33 @@ import {
   verifyAgentOAuthAccessToken,
 } from '../modules/agent_oauth.module.js';
 
+function getBearerToken(request: FastifyRequest) {
+  const [scheme, ...credentialParts] =
+    request.headers.authorization?.split(' ') ?? [];
+  if (scheme?.toLowerCase() !== 'bearer') {
+    return undefined;
+  }
+  return credentialParts.join(' ').trim();
+}
+
+/**
+ * Rate limit key per connected b.tree account and company. Requests without a
+ * valid token count per IP, so made-up tokens do not get their own limit.
+ */
+export function chatGptRateLimitKey(request: FastifyRequest) {
+  const token = getBearerToken(request);
+  if (!token) {
+    return request.ip;
+  }
+
+  try {
+    const { userId, beeId } = verifyAgentOAuthAccessToken(token);
+    return `oauth:${userId}:${beeId}`;
+  } catch {
+    return request.ip;
+  }
+}
+
 export async function chatGptAuthHook(
   request: FastifyRequest,
   _reply: FastifyReply,
@@ -16,15 +43,13 @@ export async function chatGptAuthHook(
     return;
   }
 
-  const authHeader = request.headers.authorization;
-  const [scheme, ...credentialParts] = authHeader?.split(' ') ?? [];
-  if (!authHeader || scheme.toLowerCase() !== 'bearer') {
+  const token = getBearerToken(request);
+  if (token === undefined) {
     throw httpErrors.Unauthorized(
       'Missing or invalid Authorization header. Expected OAuth bearer token',
     );
   }
 
-  const token = credentialParts.join(' ').trim();
   if (!token.startsWith('btree_oauth_')) {
     throw httpErrors.Unauthorized(
       'Invalid OAuth token. Reconnect your b.tree account in ChatGPT.',

@@ -46,6 +46,8 @@ jobs:
               - 'integrations/agent-plugin/skills/**'
               - 'infra/test/compose.yml'
               - 'scripts/e2e.sh'
+              - 'scripts/lab.sh'
+              - 'scripts/lab-proxy.mjs'
               - '.github/workflows/ci.yml'
             api:
               - 'apps/web/src/api/generated/**'
@@ -89,6 +91,8 @@ jobs:
         run: pnpm typecheck
       - name: Test the Bunny upload script
         run: node --test scripts/upload-bunny.test.mjs
+      - name: Test the disposable lab scripts
+        run: node --test scripts/lab.test.mjs
       - name: Build PWA
         run: pnpm build:pwa
 

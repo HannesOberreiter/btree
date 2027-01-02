@@ -26,6 +26,11 @@ export default defineConfig(ctx => {
     import.meta.env.BRANCH === 'dev'
       ? ['ws://localhost:*', 'http://localhost:*', 'https://localhost:*']
       : [];
+  // The disposable lab may use one specific LAN API origin in dev builds only.
+  const labConnectPolicySrc =
+    import.meta.env.BRANCH === 'dev' && import.meta.env.LAB_API_ORIGIN
+      ? [import.meta.env.LAB_API_ORIGIN]
+      : [];
 
   return {
     // https://quasar.dev/quasar-cli-vite/prefetch-feature
@@ -184,7 +189,8 @@ export default defineConfig(ctx => {
                 'https://*.openstreetmap.org',
                 'https://*.arcgisonline.com',
                 'https://*.openweathermap.org',
-                ...devContentPolicySrc
+                ...devContentPolicySrc,
+                ...labConnectPolicySrc
               ],
               'script-src-elem': [
                 "'self'",
