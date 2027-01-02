@@ -68,6 +68,11 @@ function formatToolName(name: string): string {
     .toLowerCase();
 }
 
+const { t, locale } = useI18n();
+const $q = useQuasar();
+const notify = useNotification();
+const authStore = useAuthUserStore();
+
 /**
  * Format a message timestamp for the chat footer.
  * Today: short time (14:32). Older: locale date (Dec 25, 2024).
@@ -80,22 +85,17 @@ function formatTimestamp(timestamp: number): string {
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear();
   if (isToday) {
-    return date.toLocaleTimeString([], {
+    return date.toLocaleTimeString(locale.value, {
       hour: '2-digit',
       minute: '2-digit'
     });
   }
-  return date.toLocaleDateString([], {
+  return date.toLocaleDateString(locale.value, {
     day: 'numeric',
     month: 'short',
     year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
   });
 }
-
-const { t } = useI18n();
-const $q = useQuasar();
-const notify = useNotification();
-const authStore = useAuthUserStore();
 
 /** Read a short summary of each answer aloud. */
 const voiceOutput = useLocalStorage('wizbee-voice-output', false);
