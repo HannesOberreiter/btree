@@ -1,3 +1,4 @@
+import { uid } from 'quasar';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthUserStore } from '@/stores/auth';
@@ -42,7 +43,13 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
   const isFetching = ref(false);
   const isStreaming = ref(false);
   const monthlyUsage = ref<MonthlyUsage | null>(null);
+  /** Stop was pressed, and the server completes its running step. */
+  const isStopping = ref(false);
+  /** Connection and request ID of the running answer. */
   let abortController: AbortController | null = null;
+  let requestId: string | null = null;
+  /** The user pressed Stop for the running answer, so do not read it aloud. */
+  let isStopRequested = false;
 
   const isPremium = computed(() => authStore.isPremium);
   const isDisabled = computed(
@@ -104,6 +111,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
   }
 
   function clearChat() {
+    discardAnswer();
     chatHistory.value = [];
     error.value = undefined;
     question.value = '';
@@ -122,10 +130,6 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     const raw = input ?? question.value;
     error.value = undefined;
 
-    if (isStreaming.value || isFetching.value) {
-      abortStream();
-    }
-
     const userQuestions = raw
       .split(/\n+/)
       .map(q => q.trim())
@@ -134,16 +138,22 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       return;
     }
 
+    discardAnswer();
+
     userQuestions.forEach(q =>
       chatHistory.value.push({ role: 'user', content: q })
     );
     question.value = '';
 
     isFetching.value = true;
-    abortController = new AbortController();
+    const controller = new AbortController();
+    abortController = controller;
+    requestId = uid();
+    isStopRequested = false;
 
     const body = {
       question: userQuestions.join('\n'),
+      requestId,
       history: chatHistory.value.slice(0, -userQuestions.length),
       ...(options.voice?.() ? { voice: authStore.getLanguage } : {})
     };
@@ -152,8 +162,11 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       const response = await api.stream(
         '/v1/wizbee/ask/stream',
         body,
-        abortController.signal
+        controller.signal
       );
+      if (abortController !== controller) {
+        return;
+      }
       const responseStream = response.body!;
       isStreaming.value = true;
       isFetching.value = false;
@@ -162,10 +175,16 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       let accumulated = '';
       let modelText = '';
 
-      void reader.read().then(function processStream({ done, value }): any {
+      const reading = reader.read().then(function processStream({
+        done,
+        value
+      }): any {
+        // Another answer runs already, or the chat is empty again.
+        if (abortController !== controller) {
+          return;
+        }
         if (done) {
-          isStreaming.value = false;
-          abortController = null;
+          closeStream();
           if (modelText) {
             upsertLastModelMessage(modelText);
           }
@@ -205,14 +224,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
             // UI doesn't keep a spinner forever, and fully reset streaming
             // state — the server may still send a `done` frame, but we treat
             // the request as terminated from the client's point of view.
-            chatHistory.value
-              .filter(m => m.role === 'tool' && !m.toolDone)
-              .forEach(m => {
-                m.toolDone = true;
-              });
-            isFetching.value = false;
-            isStreaming.value = false;
-            abortStream();
+            closeStream();
             void fetchMonthlyUsage();
             aborted = true;
             break;
@@ -254,7 +266,9 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
             const answer = chatHistory.value.at(-1);
             if (answer?.role === 'model') {
               answer.speech = json.content;
-              options.onSpeech?.(answer);
+              if (!isStopRequested) {
+                options.onSpeech?.(answer);
+              }
             }
           }
         }
@@ -265,30 +279,78 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
         }
         return reader.read().then(processStream);
       });
+      reading.catch(e => onConnectionError(e, controller));
     } catch (e) {
-      // Abort is expected, not an error
-      if (e instanceof DOMException && e.name === 'AbortError') {
-        isFetching.value = false;
-        isStreaming.value = false;
-        abortController = null;
-        return;
-      }
-      console.error(e);
-      isFetching.value = false;
-      isStreaming.value = false;
-      abortController = null;
-      error.value = t('error.unknown');
-      void fetchMonthlyUsage();
+      onConnectionError(e, controller);
     }
   }
 
-  function abortStream() {
-    if (abortController) {
-      abortController.abort();
-      abortController = null;
+  function onConnectionError(e: unknown, controller: AbortController) {
+    // The app closed this connection itself, this is not an error.
+    if (abortController !== controller) {
+      return;
     }
+    console.error(e);
+    closeStream();
+    error.value = t('error.unknown');
+    void fetchMonthlyUsage();
+  }
+
+  /** End the answer in the app. This does not stop the work on the server. */
+  function closeStream() {
+    const controller = abortController;
+    abortController = null;
+    requestId = null;
+    controller?.abort();
     isFetching.value = false;
     isStreaming.value = false;
+    isStopping.value = false;
+    // No spinner forever. Without a toolOutput, the server tells WizBee that
+    // the result is unknown.
+    chatHistory.value
+      .filter(m => m.role === 'tool' && !m.toolDone)
+      .forEach(m => {
+        m.toolDone = true;
+      });
+  }
+
+  async function cancelOnServer(id: string): Promise<boolean> {
+    const res = await api.post('/v1/wizbee/ask/cancel', { requestId: id });
+    return res?.cancelled === true;
+  }
+
+  /** Stop the running answer and do not wait for its last step. */
+  function discardAnswer() {
+    if (requestId) {
+      cancelOnServer(requestId).catch(e => console.error(e));
+    }
+    closeStream();
+  }
+
+  /**
+   * Stop the running answer. The connection stays open until the server ends
+   * it, so that the result of a tool that already runs is still shown.
+   */
+  async function abortStream() {
+    const id = requestId;
+    if (!id || isStopping.value) {
+      return;
+    }
+    isStopping.value = true;
+    isStopRequested = true;
+    try {
+      const cancelled = await cancelOnServer(id);
+      // Not running: the end of the answer is already on its way.
+      if (!cancelled && requestId === id) {
+        isStopping.value = false;
+      }
+    } catch (e) {
+      console.error(e);
+      if (requestId === id) {
+        isStopping.value = false;
+        error.value = t('error.wizbeeStop');
+      }
+    }
   }
 
   return {
@@ -297,6 +359,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     error,
     isFetching,
     isStreaming,
+    isStopping,
     monthlyUsage,
     isPremium,
     isDisabled,

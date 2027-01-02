@@ -310,6 +310,7 @@
     "voiceOutput": "Voice output failed. Please try again.",
     "voicePermission": "Microphone access denied. Please allow microphone use in your browser settings.",
     "voiceUnsupported": "Voice input is not supported by this browser.",
+    "wizbeeStop": "WizBee could not be stopped. Please check if it still saved any records.",
     "queenPlacementOverlap": "The period overlaps with another queen in this hive, or with another hive of this queen.",
     "queenPlacementRange": "The end date must be after the date of introduction.",
     "queenPlacementHiveTwice": "Only one queen at a time can move into a hive.",

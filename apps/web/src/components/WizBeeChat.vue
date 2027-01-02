@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from '@vueuse/core';
+import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { useQuasar } from 'quasar';
 import { nextTick, onMounted, ref, watch } from 'vue';
@@ -19,8 +20,45 @@ const props = defineProps<{
 
 marked.use({ breaks: true, gfm: true });
 
+/** The HTML elements of Markdown text. No images, they can load from any URL. */
+const MARKDOWN_HTML = {
+  ALLOWED_TAGS: [
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'p',
+    'br',
+    'hr',
+    'strong',
+    'em',
+    'b',
+    'i',
+    'del',
+    'code',
+    'pre',
+    'blockquote',
+    'a',
+    'ul',
+    'ol',
+    'li',
+    'table',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td'
+  ],
+  ALLOWED_ATTR: ['href', 'title', 'start', 'align'],
+  ALLOW_ARIA_ATTR: false,
+  ALLOW_DATA_ATTR: false
+};
+
+/** The answer can repeat text of records, so its HTML is not trusted. */
 function renderMarkdown(content: string): string {
-  return marked.parse(content) as string;
+  return DOMPurify.sanitize(marked.parse(content) as string, MARKDOWN_HTML);
 }
 
 function formatToolName(name: string): string {
@@ -44,6 +82,7 @@ const {
   error,
   isFetching,
   isStreaming,
+  isStopping,
   monthlyUsage,
   isPremium,
   isDisabled,
@@ -275,8 +314,16 @@ function onClear() {
           </div>
           <!-- Tool call (muted, like "thinking") -->
           <div v-else-if="msg.role === 'tool'" class="row justify-start">
-            <div class="wizbee-chat__tool row items-center q-gutter-x-xs">
-              <q-spinner-dots v-if="!msg.toolDone" size="14px" color="grey-5" />
+            <div
+              class="wizbee-chat__tool row items-center q-gutter-x-xs"
+              data-cy="wizbee-tool"
+            >
+              <q-spinner-dots
+                v-if="!msg.toolDone"
+                size="14px"
+                color="grey-5"
+                data-cy="wizbee-tool-running"
+              />
               <q-icon v-else name="fas fa-check" size="12px" color="grey-5" />
               <span>{{ formatToolName(msg.toolName || msg.content) }}</span>
             </div>
@@ -323,7 +370,10 @@ function onClear() {
 
         <!-- Error -->
         <div v-if="error" class="q-mb-sm">
-          <q-banner class="bg-red-8 text-white rounded-borders">
+          <q-banner
+            class="bg-red-8 text-white rounded-borders"
+            data-cy="wizbee-error"
+          >
             <template #avatar>
               <q-icon name="fas fa-exclamation-triangle" />
             </template>
@@ -425,6 +475,8 @@ function onClear() {
               icon="fas fa-stop"
               color="red"
               :title="$t('stop')"
+              :loading="isStopping"
+              data-cy="wizbee-stop"
               @click="onStop"
             />
             <template v-else>

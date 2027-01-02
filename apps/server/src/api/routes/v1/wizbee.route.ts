@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
 import { ROLES } from '../../../config/constants.config.js';
 import { KyselyServer } from '../../../servers/kysely.server.js';
+import { cancelWizBeeRun } from '../../../services/wizbee.run.service.js';
 import { mapToolError } from '../../adapters/tool_error.adapter.js';
 import WizBeeController from '../../controllers/wizbee.controller.js';
 import { Guard } from '../../hooks/guard.hook.js';
@@ -16,6 +17,8 @@ import {
   permissiveRequestSchema,
 } from '../../schemas/common.schema.js';
 import {
+  wizBeeCancelBody,
+  wizBeeCancelResponse,
   wizBeeSpeechBody,
   wizBeeStreamBody,
 } from '../../schemas/wizbee.schema.js';
@@ -36,6 +39,24 @@ export default function routes(
       },
     },
     WizBeeController.askWizBeeStream,
+  );
+
+  /** Stop a running answer of the same account before its next step. */
+  server.post(
+    '/ask/cancel',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: {
+        body: wizBeeCancelBody,
+        response: { 200: wizBeeCancelResponse },
+      },
+    },
+    async (request) => ({
+      cancelled: cancelWizBeeRun(
+        request.session.user.bee_id,
+        request.body.requestId,
+      ),
+    }),
   );
 
   server.get(

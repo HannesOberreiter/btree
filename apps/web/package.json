@@ -36,6 +36,7 @@
     "csv-stringify": "^6.9.0",
     "d3-array": "^3.2.5",
     "dayjs": "^1.11.23",
+    "dompurify": "^3.5.3",
     "dropbox": "^10.66.0",
     "echarts": "^6.1.0",
     "fuse.js": "^7.5.0",

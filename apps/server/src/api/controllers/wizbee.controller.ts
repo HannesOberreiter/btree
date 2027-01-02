@@ -6,6 +6,10 @@ import { sql } from 'kysely';
 
 import { mistralAI } from '../../config/environment.config.js';
 import { KyselyServer } from '../../servers/kysely.server.js';
+import {
+  finishWizBeeRun,
+  registerWizBeeRun,
+} from '../../services/wizbee.run.service.js';
 import type { ChatMessage } from '../../services/wizbee.service.js';
 import { WizBeeAI } from '../../services/wizbee.service.js';
 import { synthesizeSpeech } from '../../services/wizbee.speech.service.js';
@@ -184,7 +188,8 @@ export default class WizBeeController {
   }
 
   static async askWizBeeStream(req: FastifyRequest, reply: FastifyReply) {
-    const body = req.body as WizBeeStreamBody;
+    const { requestId } = req.body as WizBeeStreamBody;
+    const beeId = req.session.user.bee_id;
 
     req.log.info('Received WizBee stream request');
 
@@ -192,9 +197,31 @@ export default class WizBeeController {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       controller.abort();
-      req.log.error({ body: req.body }, 'WizBee timeout');
+      // No request body in the log: it has the chat of the user.
+      req.log.error({ user_id: req.session.user.user_id }, 'WizBee timeout');
     }, 120 * 1000);
     timeout.unref();
+
+    if (requestId && !registerWizBeeRun(beeId, requestId, controller)) {
+      clearTimeout(timeout);
+      throw httpErrors.Conflict('This WizBee request is already running');
+    }
+
+    // A lost connection does not abort: the answer may already write records.
+    try {
+      return await WizBeeController.streamAnswer(req, reply, controller.signal);
+    } finally {
+      clearTimeout(timeout);
+      if (requestId) finishWizBeeRun(beeId, requestId);
+    }
+  }
+
+  private static async streamAnswer(
+    req: FastifyRequest,
+    reply: FastifyReply,
+    signal: AbortSignal,
+  ) {
+    const body = req.body as WizBeeStreamBody;
 
     const premium = await isPremium(
       req.session.user.user_id,
@@ -221,10 +248,6 @@ export default class WizBeeController {
       req.session.user.bee_id,
       req.session.user.rank,
     );
-
-    if (controller.signal.aborted) {
-      return;
-    }
 
     // Set up streaming headers
     if (!reply.raw.getHeader('Access-Control-Allow-Origin')) {
@@ -256,14 +279,10 @@ export default class WizBeeController {
       for await (const chunk of bot.chatStream(
         question,
         history,
-        controller.signal,
+        signal,
         body.voice,
       )) {
-        if (controller.signal.aborted) {
-          break;
-        }
-
-        // Capture actual token usage from the done chunk
+        // Capture the token usage from the done chunk
         if (chunk.type === 'done' && chunk.usage) {
           tokensInput = chunk.usage.inputTokens;
           tokensOutput = chunk.usage.outputTokens;
@@ -314,7 +333,6 @@ export default class WizBeeController {
         req.log.error(error, 'Failed to log WizBee request');
       }
 
-      clearTimeout(timeout);
       reply.raw.end();
     }
 
