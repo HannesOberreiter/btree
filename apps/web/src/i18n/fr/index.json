@@ -659,6 +659,7 @@
     "passkeyCancelled": "L’opération du passkey a été annulée ou a expiré.",
     "passkeyNotSupported": "Ce navigateur ne prend pas en charge les passkeys.",
     "passkeyInvalid": "Le passkey n’a pas pu être vérifié. Vérifiez que le bon serveur (UE ou États-Unis) est sélectionné, puis réessayez.",
+    "passkeyRegistrationInvalid": "Le passkey n’a pas pu être ajouté. Veuillez réessayer.",
     "passkeyAlreadyRegistered": "Cet appareil possède déjà un passkey pour ce compte. Utilisez-le pour vous connecter ou supprimez-le avant de l’ajouter à nouveau.",
     "session": "Liste des sessions actuellement actives. \nIls seront automatiquement supprimés après une certaine période d'inactivité, mais vous pouvez également supprimer manuellement les sessions ici.",
     "userDeleteText": "Êtes-vous sûr de vouloir supprimer votre compte? Cette action ne peut pas être annulée. Remarque : S'il y a un autre utilisateur dans l'entreprise actuelle, les données de l'entreprise ne seront pas supprimées, sinon toutes les données seront supprimées. Pour plus de sécurité, veuillez entrer votre mot de passe actuel.",

@@ -287,17 +287,6 @@ describe('passkey authentication', () => {
     expect(res.statusCode).toEqual(403);
     expect(res.body.message).toEqual('invalid passkey');
     expect(await RedisServer.client.get(key)).toBeNull();
-
-    const replay = await doRequest(
-      agent,
-      'post',
-      '/api/v1/auth/passkey/verify',
-      null,
-      null,
-      payload,
-    );
-    expect(replay.statusCode).toEqual(403);
-    expect(replay.body.message).toEqual('invalid passkey');
   });
 
   it('200 - verifies a signed assertion, updates it and starts a session', async () => {
@@ -335,6 +324,21 @@ describe('passkey authentication', () => {
       null,
     );
     expect(session.statusCode).toEqual(200);
+
+    const replay = await doRequest(
+      agent,
+      'post',
+      '/api/v1/auth/passkey/verify',
+      null,
+      null,
+      payload,
+    );
+    expect(replay.statusCode).toEqual(403);
+    expect(replay.body.message).toEqual('invalid passkey');
+    const afterReplay = await db('webauthn_credentials')
+      .where('id', fixture.credentialRowId)
+      .first();
+    expect(Number(afterReplay.counter)).toEqual(1);
   });
 
   it('403 - rejects a forged assertion without a session or counter update', async () => {
@@ -615,6 +619,78 @@ describe('passkey registration', () => {
       await db('webauthn_credentials').where('bee_id', beeId),
     ).toHaveLength(1);
   });
+
+  it.each(['[1]', '{}'])(
+    '400 - rejects JSON-like passkey name %s',
+    async (name) => {
+      const { user, beeId } = await createUser('json-name');
+      const agent = await login(user);
+      const options = await doRequest(
+        agent,
+        'post',
+        '/api/v1/user/passkeys/options',
+        null,
+        null,
+        {},
+      );
+      expect(options.statusCode).toEqual(200);
+      const credential = registration(options.body);
+
+      const res = await doRequest(
+        agent,
+        'post',
+        '/api/v1/user/passkeys',
+        null,
+        null,
+        { response: credential.response, name },
+      );
+
+      expect(res.statusCode).toEqual(400);
+      expect(
+        await db('webauthn_credentials').where('bee_id', beeId),
+      ).toHaveLength(0);
+    },
+  );
+
+  it.each(['123', '"quoted"'])(
+    '200 - accepts plain-text passkey name %s',
+    async (name) => {
+      const { user } = await createUser('plain-name');
+      const agent = await login(user);
+      const options = await doRequest(
+        agent,
+        'post',
+        '/api/v1/user/passkeys/options',
+        null,
+        null,
+        {},
+      );
+      expect(options.statusCode).toEqual(200);
+      const credential = registration(options.body);
+
+      const res = await doRequest(
+        agent,
+        'post',
+        '/api/v1/user/passkeys',
+        null,
+        null,
+        { response: credential.response, name },
+      );
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.name).toEqual(name);
+      const list = await doQueryRequest(
+        agent,
+        '/api/v1/user/passkeys',
+        null,
+        null,
+        null,
+      );
+      expect(list.statusCode).toEqual(200);
+      expect(list.body).toHaveLength(1);
+      expect(list.body[0].name).toEqual(name);
+    },
+  );
 
   it('403 - registration itself requires a fresh login', async () => {
     const { user, beeId } = await createUser('register-stale');

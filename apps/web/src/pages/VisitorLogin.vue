@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import type { AuthOauthUrlResponse } from '@/api/types';
-import type { PasskeyAuthenticationOptions, User } from '@/types';
+import type {
+  AuthOauthUrlResponse,
+  PasskeyAuthenticationOptions
+} from '@/api/types';
+import type { User } from '@/types';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
 import { startAuthentication } from '@simplewebauthn/browser';
 import useVuelidate from '@vuelidate/core';
@@ -41,6 +44,7 @@ const PASSKEY_OPTIONS_REFRESH_MS = 4 * 60 * 1000;
 let passkeyOptionsRequest = 0;
 let passkeyOptionsFetchedAt = 0;
 let passkeyOptionsRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+let passkeyUnmounted = false;
 
 const { activate } = storeToRefs(store);
 const state = reactive({
@@ -161,6 +165,9 @@ async function onLoginApple() {
 }
 
 function schedulePasskeyOptionsRefresh() {
+  if (passkeyUnmounted) {
+    return;
+  }
   if (passkeyOptionsRefreshTimer) {
     clearTimeout(passkeyOptionsRefreshTimer);
   }
@@ -174,6 +181,7 @@ function schedulePasskeyOptionsRefresh() {
 function refreshPasskeyOptionsIfStale() {
   if (
     document.visibilityState === 'visible' &&
+    !passkeyUnmounted &&
     !passkeyOptionsLoading.value &&
     Date.now() - passkeyOptionsFetchedAt >= PASSKEY_OPTIONS_REFRESH_MS
   ) {
@@ -182,7 +190,7 @@ function refreshPasskeyOptionsIfStale() {
 }
 
 async function fetchPasskeyOptions() {
-  if (!passkeySupported) {
+  if (!passkeySupported || passkeyUnmounted) {
     return;
   }
   if (passkeyOptionsRefreshTimer) {
@@ -255,6 +263,7 @@ watch(
 );
 
 onMounted(() => {
+  passkeyUnmounted = false;
   document.addEventListener('visibilitychange', refreshPasskeyOptionsIfStale);
   void fetchPasskeyOptions();
   store
@@ -273,6 +282,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  passkeyUnmounted = true;
   isSubmitting.value = false;
   passkeyOptionsRequest++;
   document.removeEventListener(

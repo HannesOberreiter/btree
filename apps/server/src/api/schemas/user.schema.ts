@@ -73,6 +73,25 @@ export const passkeyResponseSchema = z.object({
 });
 export const passkeyListResponseSchema = z.array(passkeyResponseSchema);
 
+const passkeyNameSchema = z
+  .string()
+  .trim()
+  .max(64)
+  .refine((value) => {
+    const isJsonContainer =
+      (value.startsWith('{') && value.endsWith('}')) ||
+      (value.startsWith('[') && value.endsWith(']'));
+    if (!isJsonContainer) {
+      return true;
+    }
+    try {
+      JSON.parse(value);
+      return false;
+    } catch {
+      return true;
+    }
+  }, 'Passkey name must be plain text, not JSON');
+
 export const passkeyRegisterBodySchema = z.object({
   response: z.looseObject({
     id: base64urlSchema.max(1364),
@@ -89,7 +108,7 @@ export const passkeyRegisterBodySchema = z.object({
     clientExtensionResults: z.looseObject({}),
     type: z.literal('public-key'),
   }),
-  name: z.string().trim().max(64).optional(),
+  name: passkeyNameSchema.optional(),
 });
 export type PasskeyRegisterBody = z.infer<typeof passkeyRegisterBodySchema>;
 

@@ -659,6 +659,7 @@
     "passkeyCancelled": "The passkey operation was cancelled or timed out.",
     "passkeyNotSupported": "Passkeys are not supported by this browser.",
     "passkeyInvalid": "The passkey could not be verified. Check that the correct server (EU or US) is selected and try again.",
+    "passkeyRegistrationInvalid": "The passkey could not be added. Please try again.",
     "passkeyAlreadyRegistered": "This device already has a passkey for this account. Use it to log in or remove it before adding it again.",
     "session": "List of currently active sessions. They are deleted automatically after a certain period of inactivity, but you can also delete sessions manually here.",
     "userDeleteText": "Are you sure you want to delete your account? This action cannot be undone. Note: If there is another user in the current company, the company data won't be deleted; otherwise all data will be removed. For security, please enter your current password.",

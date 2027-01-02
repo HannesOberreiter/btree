@@ -35,7 +35,7 @@ const supported =
   typeof window.PublicKeyCredential !== 'undefined';
 
 function notifyError(error: unknown) {
-  const key = passkeyErrorKey(error);
+  const key = passkeyErrorKey(error, 'registration');
   if (key) {
     if (key === 'profile.passkeyLoginRequired') {
       loginRequired.value = true;

@@ -1,3 +1,4 @@
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import type { paths } from './generated/schema';
 
 export type ApiaryPaginatedResponse =
@@ -91,6 +92,13 @@ export type CompanyPaymentsResponse =
   paths['/v1/company/payments']['get']['responses'][200]['content']['application/json'];
 export type CompanyUserResponse =
   paths['/v1/company_user/user']['get']['responses'][200]['content']['application/json'];
+
+export type PasskeyAuthenticationOptionsResponse =
+  paths['/v1/auth/passkey/options']['post']['responses'][200]['content']['application/json'];
+export type PasskeyAuthenticationOptions = Omit<
+  PasskeyAuthenticationOptionsResponse,
+  'options'
+> & { options: PublicKeyCredentialRequestOptionsJSON };
 
 export type PasskeyResponse =
   paths['/v1/user/passkeys']['get']['responses'][200]['content']['application/json'][number];

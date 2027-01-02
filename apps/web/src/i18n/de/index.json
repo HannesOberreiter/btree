@@ -659,6 +659,7 @@
     "passkeyCancelled": "Der Passkey-Vorgang wurde abgebrochen oder ist abgelaufen.",
     "passkeyNotSupported": "Dieser Browser unterstützt keine Passkeys.",
     "passkeyInvalid": "Der Passkey konnte nicht bestätigt werden. Prüfe, ob der richtige Server (EU oder USA) ausgewählt ist, und versuche es erneut.",
+    "passkeyRegistrationInvalid": "Der Passkey konnte nicht hinzugefügt werden. Bitte versuche es erneut.",
     "passkeyAlreadyRegistered": "Dieses Gerät hat bereits einen Passkey für dieses Konto. Melde dich damit an oder entferne ihn, bevor du ihn erneut hinzufügst.",
     "session": "Liste der derzeit aktiven Sitzungen. Sie werden nach Inaktivität für einen bestimmten Zeitraum automatisch gelöscht, aber du kannst Sitzungen hier auch manuell löschen.",
     "userDeleteText": "Möchtest du dein Konto wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden. Hinweis: Wenn es in der aktuellen Imkerei einen anderen Benutzer gibt, werden die Imkereidaten nicht gelöscht, da sonst alle Daten entfernt werden. Bitte gib zur Sicherheit dein aktuelles Passwort ein.",

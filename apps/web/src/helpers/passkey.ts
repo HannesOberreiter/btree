@@ -1,4 +1,12 @@
-export function passkeyErrorKey(error: unknown): string | null {
+export function passkeyErrorKey(
+  error: unknown,
+  context: 'login' | 'registration' = 'login'
+): string | null {
+  const invalidPasskeyKey =
+    context === 'registration'
+      ? 'profile.passkeyRegistrationInvalid'
+      : 'profile.passkeyInvalid';
+
   if (typeof error === 'object' && error !== null) {
     const apiError = error as {
       statusCode?: unknown;
@@ -9,7 +17,7 @@ export function passkeyErrorKey(error: unknown): string | null {
       return 'profile.passkeyLoginRequired';
     }
     if (apiError.statusCode === 403 && apiError.message === 'invalid passkey') {
-      return 'profile.passkeyInvalid';
+      return invalidPasskeyKey;
     }
 
     if (apiError.name === 'NotAllowedError' || apiError.name === 'AbortError') {
@@ -22,7 +30,7 @@ export function passkeyErrorKey(error: unknown): string | null {
       return 'profile.passkeyAlreadyRegistered';
     }
     if (apiError.name === 'SecurityError') {
-      return 'profile.passkeyInvalid';
+      return invalidPasskeyKey;
     }
   }
 

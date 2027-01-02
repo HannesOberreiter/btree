@@ -659,6 +659,7 @@
     "passkeyCancelled": "L’operazione con la passkey è stata annullata o è scaduta.",
     "passkeyNotSupported": "Questo browser non supporta le passkey.",
     "passkeyInvalid": "Impossibile verificare la passkey. Controlla che sia selezionato il server corretto (UE o Stati Uniti) e riprova.",
+    "passkeyRegistrationInvalid": "Impossibile aggiungere la passkey. Riprova.",
     "passkeyAlreadyRegistered": "Questo dispositivo ha già una passkey per questo account. Usala per accedere o eliminala prima di aggiungerla di nuovo.",
     "session": "Elenco delle sessioni attualmente attive. \nVerranno automaticamente cancellati dopo essere rimasti inattivi per un certo periodo di tempo, ma qui puoi anche eliminare manualmente le sessioni.",
     "userDeleteText": "Sei sicuro di voler eliminare il tuo account? Questa azione non può essere annullata. Nota: se nell'attuale azienda è presente un altro utente, i dati dell'azienda non verranno eliminati, altrimenti tutti i dati verranno rimossi. Per sicurezza, inserisci la tua password attuale.",

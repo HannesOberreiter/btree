@@ -4,10 +4,11 @@ import type {
   AuthLoginResponse,
   AuthLogoutResponse,
   AuthRegisterResponse,
+  PasskeyAuthenticationOptions,
   AuthResetRequestResponse
 } from '@/api/types';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
-import type { PasskeyAuthenticationOptions, RegisterUser, User } from '@/types';
+import type { RegisterUser, User } from '@/types';
 import { find } from 'lodash-es';
 import { useApiFetch } from '@/composables/useApi';
 
