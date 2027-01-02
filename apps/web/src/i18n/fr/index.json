@@ -848,6 +848,10 @@
     "name": "S'inscrire",
     "source": "Comment nous avez-vous trouvé?",
     "success": "Une fois inscrit, nous vous envoyons un e-mail ({msg}) pour activer votre compte.",
+    "usePasskey": "S’inscrire avec un passkey au lieu d’un mot de passe",
+    "continuePasskey": "Continuer avec un passkey",
+    "createPasskey": "Créer un passkey",
+    "passkeyReady": "Sélectionnez « Créer un passkey » pour terminer l’inscription. Si vous modifiez le formulaire, vous devrez recommencer.",
     "terms": "Termes et conditions",
     "text": "Vous n'avez pas de compte?"
   },

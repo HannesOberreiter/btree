@@ -28,13 +28,16 @@ import {
   resetPassword,
   unsubscribeMail,
 } from '../modules/auth.module.js';
-import { autoFill } from '../modules/company_defaults.module.js';
 import { demoLogin } from '../modules/demo.module.js';
 import { loginCheck } from '../modules/login.module.js';
 import {
   createAuthenticationOptions,
+  createPasskeySignUpOptions,
+  consumePasskeySignUpChallenge,
   verifyPasskeyAuthentication,
+  verifyPasskeyRegistrationCredential,
 } from '../modules/passkey.module.js';
+import { registerAccount } from '../modules/registration.module.js';
 import { deleteSessions } from '../modules/session.module.js';
 import {
   appleCallbackGetSchema,
@@ -49,6 +52,8 @@ import type {
   GoogleCallbackQuery,
   LoginBody,
   PasskeyAuthenticationVerifyBody,
+  PasskeySignUpBody,
+  PasskeySignUpOptionsBody,
   RegisterBody,
   ResetPasswordBody,
 } from '../schemas/auth.schema.js';
@@ -210,40 +215,17 @@ export default class AuthController {
     // if the user did not get it is possible to use "forgot password" in addition
     // which will also activate the user
     const reset = randomBytes(64).toString('hex');
-    // we only have German or English available for autofill
-    const autofillLang = inputUser.lang === 'de' ? 'de' : 'en';
-    await KyselyServer.getInstance()
-      .db.transaction()
-      .execute(async (trx) => {
-        const uniqueMail = await trx
-          .selectFrom('bees')
-          .select('id')
-          .where('email', '=', inputUser.email)
-          .executeTakeFirst();
-        if (uniqueMail) throw httpErrors.Conflict('email');
-
-        const userInsert = await trx
-          .insertInto('bees')
-          .values({
-            ...inputUser,
-            password: hash.password,
-            salt: hash.salt,
-            reset,
-            state: isOAuth ? 1 : 0,
-          })
-          .executeTakeFirstOrThrow();
-        const beeId = Number(userInsert.insertId);
-        const companyInsert = await trx
-          .insertInto('companies')
-          .values({ name: inputCompany, paid: dayjs().add(31, 'day').toDate() })
-          .executeTakeFirstOrThrow();
-        const companyId = Number(companyInsert.insertId);
-        await trx
-          .insertInto('company_bee')
-          .values({ bee_id: beeId, user_id: companyId })
-          .execute();
-        await autoFill(trx, companyId, autofillLang);
-      });
+    await registerAccount(KyselyServer.getInstance().db, {
+      companyName: inputCompany,
+      email: inputUser.email,
+      lang: inputUser.lang,
+      newsletter: inputUser.newsletter,
+      source: inputUser.source,
+      password: hash.password,
+      salt: hash.salt,
+      reset,
+      state: isOAuth ? 1 : 0,
+    });
 
     const mail = await MailService.getInstance().sendMail({
       to: inputUser.email,
@@ -267,6 +249,51 @@ export default class AuthController {
       reply.status(200).send(true);
       return reply;
     });
+  }
+
+  static async passkeySignUpOptions(req: FastifyRequest, _reply: FastifyReply) {
+    return createPasskeySignUpOptions(req.body as PasskeySignUpOptionsBody);
+  }
+
+  static async passkeySignUp(req: FastifyRequest, _reply: FastifyReply) {
+    const { challengeId, response, name } = req.body as PasskeySignUpBody;
+    const pending = await consumePasskeySignUpChallenge(challengeId);
+    if (!pending) throw httpErrors.Forbidden('invalid passkey');
+    const credential = await verifyPasskeyRegistrationCredential(
+      pending.challenge,
+      response,
+    );
+    const reset = randomBytes(64).toString('hex');
+    await registerAccount(KyselyServer.getInstance().db, {
+      companyName: pending.input.name,
+      email: pending.input.email,
+      lang: pending.input.lang,
+      newsletter: pending.input.newsletter,
+      source: pending.input.source,
+      password: null,
+      salt: null,
+      reset,
+      state: 0,
+      webauthnUserId: pending.userHandle,
+      credential: {
+        id: credential.id,
+        publicKey: credential.publicKey,
+        counter: credential.counter,
+        transports: credential.transports,
+        name: name || buildUserAgent(req),
+      },
+    });
+
+    const mail = await MailService.getInstance().sendMail({
+      to: pending.input.email,
+      lang: pending.input.lang,
+      subject: 'register',
+      key: reset,
+    });
+    if (!mail) {
+      throw httpErrors.Unauthorized('mail');
+    }
+    return { email: pending.input.email, activate: reset };
   }
 
   static async passkeyOptions(_req: FastifyRequest, _reply: FastifyReply) {

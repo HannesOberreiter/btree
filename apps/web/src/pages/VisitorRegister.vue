@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import type { PasskeySignUpOptions } from '@/api/types';
+import type { RegistrationResponseJSON } from '@simplewebauthn/browser';
+import { startRegistration } from '@simplewebauthn/browser';
 import useVuelidate from '@vuelidate/core';
 import { usePreferredLanguages } from '@vueuse/core';
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import BtnBase from '@/components/BtnBase.vue';
@@ -13,10 +16,12 @@ import FormUserDateFormat from '@/components/FormUserDateFormat.vue';
 import FormUserLanguage from '@/components/FormUserLanguage.vue';
 import FormUserNewsletter from '@/components/FormUserNewsletter.vue';
 import FormUserPassword from '@/components/FormUserPassword.vue';
+import { useBackend } from '@/composables/useBackend';
 import { useNotification } from '@/composables/useNotification';
 import { LANGUAGES } from '@/constants';
 import { validationErrors } from '@/helpers';
 import { maxLength, requiredField } from '@/helpers/i18n-validators';
+import { passkeyErrorKey } from '@/helpers/passkey';
 import termsDE from '@/i18n/de/terms.txt?raw';
 import termsEN from '@/i18n/en/terms.txt?raw';
 import AuthService from '@/services/auth.service';
@@ -47,6 +52,11 @@ const company = (router.currentRoute.value.query?.name as string) ?? '';
 const email = (router.currentRoute.value.query?.email as string) ?? '';
 const isOAuthRedirect = !!router.currentRoute.value.query?.oauth;
 const password = isOAuthRedirect ? randPassword : '';
+const passkeySupported =
+  typeof window !== 'undefined' &&
+  typeof window.PublicKeyCredential !== 'undefined';
+const backend = useBackend();
+const passkeyRegistration = ref<PasskeySignUpOptions | null>(null);
 
 /** For server selection we check if the user timezone is in America */
 const currentTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -93,7 +103,6 @@ const SOURCES = [
 
 const terms = ref(false);
 const message = ref('');
-const btnLabel = ref(t('signup.name'));
 const isSubmitting = ref(false);
 const submitCount = ref(0);
 const languages = usePreferredLanguages();
@@ -108,7 +117,21 @@ const state = reactive({
   source: SOURCES[0],
   other: '',
   terms: false,
-  newsletter: false
+  newsletter: false,
+  usePasskey: false
+});
+
+const btnLabel = computed(() => {
+  if (message.value) {
+    return t('success');
+  }
+  if (passkeyRegistration.value) {
+    return t('signup.createPasskey');
+  }
+  if (state.usePasskey && !isOAuthRedirect) {
+    return t('signup.continuePasskey');
+  }
+  return t('signup.name');
 });
 const rules = reactive({
   other: { maxLengthValue: maxLength(45) },
@@ -147,6 +170,10 @@ async function onSubmit() {
     newsletter: state.newsletter,
     isOAuth: isOAuthRedirect || false
   };
+  if (state.usePasskey && !isOAuthRedirect) {
+    await preparePasskeyRegistration(form);
+    return;
+  }
   await sendForm(form);
 }
 
@@ -155,7 +182,6 @@ async function sendForm(user: any) {
     response => {
       const email = response.email as string;
       isSubmitting.value = false;
-      btnLabel.value = t('success');
 
       if (isOAuthRedirect) {
         router.push({ name: 'login', query: { email, oauth: '1' } });
@@ -176,6 +202,81 @@ async function sendForm(user: any) {
     }
   );
 }
+
+function notifyPasskeyError(error: unknown) {
+  const key = passkeyErrorKey(error, 'registration');
+  if (key) {
+    notification.open('negative', t(key), true);
+  } else {
+    notification.open('negative', error);
+  }
+}
+
+async function preparePasskeyRegistration(user: any) {
+  try {
+    passkeyRegistration.value = await AuthService.passkeySignUpOptions(user);
+  } catch (error) {
+    passkeyRegistration.value = null;
+    notifyPasskeyError(error);
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function onPasskeyCreate() {
+  const current = passkeyRegistration.value;
+  if (!current || isSubmitting.value) {
+    return;
+  }
+
+  isSubmitting.value = true;
+  try {
+    // Call WebAuthn before the first await so the user gesture is preserved.
+    const response: RegistrationResponseJSON = await startRegistration({
+      optionsJSON: current.options
+    });
+    if (passkeyRegistration.value !== current) {
+      notification.open('negative', t('profile.passkeyCancelled'), true);
+      return;
+    }
+    const result = await AuthService.passkeySignUp(
+      current.challengeId,
+      response
+    );
+    passkeyRegistration.value = null;
+    message.value = t('signup.success', { msg: result.email });
+    notification.open('positive', message.value, false);
+  } catch (error) {
+    passkeyRegistration.value = null;
+    notifyPasskeyError(error);
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+watch(
+  () => [
+    state.company,
+    state.email,
+    state.lang?.value,
+    state.format,
+    state.source?.value,
+    state.other,
+    state.terms,
+    state.newsletter,
+    state.usePasskey
+  ],
+  () => {
+    passkeyRegistration.value = null;
+  }
+);
+
+watch(
+  () => backend.state.value,
+  () => {
+    passkeyRegistration.value = null;
+  }
+);
 </script>
 
 <template>
@@ -197,8 +298,15 @@ async function sendForm(user: any) {
         </template>
       </FormInputText>
       <FormInputEmail v-model="state.email" :disable-mail="isOAuthRedirect" />
+      <q-checkbox
+        v-if="passkeySupported && !isOAuthRedirect"
+        v-model="state.usePasskey"
+        :label="t('signup.usePasskey')"
+        data-cy="input-use-passkey"
+        :disable="isSubmitting || message !== ''"
+      />
       <FormUserPassword
-        v-if="!isOAuthRedirect"
+        v-if="!isOAuthRedirect && !state.usePasskey"
         v-model:model-password="state.password"
         :confirm="true"
       />
@@ -265,14 +373,35 @@ async function sendForm(user: any) {
 
       <q-card-actions>
         <BtnBase
+          v-if="!passkeyRegistration"
           type="submit"
           size="lg"
           color="secondary"
           class="full-width text-white"
           :label="btnLabel"
+          data-cy="btn-register-submit"
           :disable="isSubmitting || message !== ''"
           :loading="isSubmitting"
         />
+        <BtnBase
+          v-else
+          type="button"
+          size="lg"
+          color="secondary"
+          class="full-width text-white"
+          :label="btnLabel"
+          data-cy="btn-register-passkey-create"
+          :disable="isSubmitting"
+          :loading="isSubmitting"
+          @click="onPasskeyCreate"
+        />
+        <p
+          v-if="passkeyRegistration"
+          class="text-primary text-center"
+          data-cy="passkey-registration-ready"
+        >
+          {{ t('signup.passkeyReady') }}
+        </p>
         <div class="text-center text-primary">
           {{ t('signup.hintPremium') }}
         </div>

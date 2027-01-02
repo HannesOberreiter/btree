@@ -848,6 +848,10 @@
     "name": "Registrierung",
     "source": "Wie hast du uns gefunden?",
     "success": "Nach erfolgreicher Registrierung senden wir dir eine E-Mail ({msg}) zur Aktivierung deines Kontos.",
+    "usePasskey": "Mit einem Passkey statt mit einem Passwort registrieren",
+    "continuePasskey": "Mit Passkey fortfahren",
+    "createPasskey": "Passkey erstellen",
+    "passkeyReady": "Wähle „Passkey erstellen“, um die Registrierung abzuschließen. Wenn du das Formular änderst, musst du erneut fortfahren.",
     "terms": "Geschäftsbedingungen",
     "text": "Du hast kein Konto?"
   },

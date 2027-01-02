@@ -160,6 +160,63 @@ async function login(user: { email: string; password: string }) {
   return agent;
 }
 
+function signUpInput(prefix: string) {
+  return {
+    email: prefix + Date.now() + randomBytes(4).toString('hex') + '@btree.at',
+    name: prefix + ' company',
+    lang: 'en',
+    newsletter: false,
+    source: '0',
+  };
+}
+
+async function signUpOptions(
+  agent: TestAgent,
+  input: ReturnType<typeof signUpInput>,
+) {
+  return doRequest(
+    agent,
+    'post',
+    '/api/v1/auth/passkey/register/options',
+    null,
+    null,
+    input,
+  );
+}
+
+async function signUpRegister(
+  agent: TestAgent,
+  challengeId: string,
+  response: any,
+  name?: string,
+) {
+  return doRequest(agent, 'post', '/api/v1/auth/passkey/register', null, null, {
+    challengeId,
+    response,
+    name,
+  });
+}
+
+async function registerPasskeyAccount(prefix: string) {
+  const input = signUpInput(prefix);
+  const agent = newAgent();
+  const options = await signUpOptions(agent, input);
+  expect(options.statusCode).toEqual(200);
+  const credential = registration(options.body.options);
+  const res = await signUpRegister(
+    agent,
+    options.body.challengeId,
+    credential.response,
+    'My new passkey',
+  );
+  expect(res.statusCode).toEqual(200);
+  const bee = await db('bees').where('email', input.email).first();
+  const storedCredential = await db('webauthn_credentials')
+    .where('bee_id', bee.id)
+    .first();
+  return { input, agent, options, credential, res, bee, storedCredential };
+}
+
 async function sessionRecord(beeId: number) {
   const keys: string[] = [];
   for await (const batch of RedisServer.client.scanIterator({
@@ -183,7 +240,10 @@ async function ageLogin(beeId: number) {
   );
 }
 
-function registration(options: any) {
+function registration(
+  options: any,
+  overrides?: { challenge?: string; origin?: string; rpId?: string },
+) {
   const { privateKey, publicKey } = generateKeyPairSync('ec', {
     namedCurve: 'P-256',
   });
@@ -199,7 +259,9 @@ function registration(options: any) {
   const credentialLength = Buffer.alloc(2);
   credentialLength.writeUInt16BE(credentialId.length);
   const authenticatorData = Buffer.concat([
-    createHash('sha256').update('localhost').digest(),
+    createHash('sha256')
+      .update(overrides?.rpId ?? 'localhost')
+      .digest(),
     Buffer.from([0x45]),
     Buffer.alloc(4),
     Buffer.alloc(16),
@@ -219,8 +281,8 @@ function registration(options: any) {
   const clientDataJSON = Buffer.from(
     JSON.stringify({
       type: 'webauthn.create',
-      challenge: options.challenge,
-      origin: 'http://localhost:9000',
+      challenge: overrides?.challenge ?? options.challenge,
+      origin: overrides?.origin ?? 'http://localhost:9000',
       crossOrigin: false,
     }),
   );
@@ -803,5 +865,334 @@ describe('passkey rate limits', () => {
       },
     );
     expect(limited.statusCode).toEqual(429);
+  });
+});
+
+describe('passkey account registration', () => {
+  it('200 - creates an inactive account, then activates and logs in', async () => {
+    const { input, agent, options, credential, res, bee, storedCredential } =
+      await registerPasskeyAccount('signup-full');
+
+    expect(res.body.email).toEqual(input.email);
+    expect(res.body.activate).toEqual(expect.any(String));
+    expect(bee.state).toEqual(0);
+    expect(bee.password).toBeNull();
+    expect(bee.salt).toBeNull();
+    expect(bee.webauthn_user_id).toEqual(options.body.options.user.id);
+    expect(storedCredential).toMatchObject({
+      bee_id: bee.id,
+      credential_id: credential.credentialId,
+      name: 'My new passkey',
+    });
+    expect(Number(storedCredential.counter)).toEqual(0);
+
+    const company = await db('companies')
+      .join('company_bee', 'companies.id', 'company_bee.user_id')
+      .where('company_bee.bee_id', bee.id)
+      .first('companies.name');
+    expect(company.name).toEqual(input.name);
+
+    const session = await doQueryRequest(
+      agent,
+      '/api/v1/user/',
+      null,
+      null,
+      null,
+    );
+    expect(session.statusCode).toEqual(401);
+
+    const replay = await signUpRegister(
+      agent,
+      options.body.challengeId,
+      credential.response,
+      'My new passkey',
+    );
+    expect(replay.statusCode).toEqual(403);
+    expect(replay.body.message).toEqual('invalid passkey');
+    expect(await db('bees').where('email', input.email)).toHaveLength(1);
+    expect(
+      await db('webauthn_credentials').where('bee_id', bee.id),
+    ).toHaveLength(1);
+
+    const confirmed = await doRequest(
+      agent,
+      'patch',
+      '/api/v1/auth/confirm',
+      null,
+      null,
+      { confirm: res.body.activate },
+    );
+    expect(confirmed.statusCode).toEqual(200);
+    expect((await db('bees').where('id', bee.id).first()).state).toEqual(1);
+
+    const loginOptions = await authenticationOptions(agent);
+    const login = await doRequest(
+      agent,
+      'post',
+      '/api/v1/auth/passkey/verify',
+      null,
+      null,
+      {
+        challengeId: loginOptions.challengeId,
+        response: assertion(
+          {
+            user: { email: input.email },
+            beeId: bee.id,
+            credentialRowId: storedCredential.id,
+            credentialId: credential.credentialId,
+            userHandle: options.body.options.user.id,
+            privateKey: credential.privateKey,
+          },
+          loginOptions,
+        ),
+      },
+    );
+    expect(login.statusCode).toEqual(200);
+    expect(login.body.data.email).toEqual(input.email);
+  });
+
+  it.each(['challenge', 'origin', 'rpId'] as const)(
+    '403 - rejects a wrong registration %s without creating an account',
+    async (field) => {
+      const input = signUpInput('signup-invalid-' + field);
+      const agent = newAgent();
+      const options = await signUpOptions(agent, input);
+      expect(options.statusCode).toEqual(200);
+      const overrides =
+        field === 'challenge'
+          ? { challenge: randomBytes(32).toString('base64url') }
+          : field === 'origin'
+            ? { origin: 'https://evil.example' }
+            : { rpId: 'evil.example' };
+      const credential = registration(options.body.options, overrides);
+
+      const res = await signUpRegister(
+        agent,
+        options.body.challengeId,
+        credential.response,
+      );
+
+      expect(res.statusCode).toEqual(403);
+      expect(res.body.message).toEqual('invalid passkey');
+      expect(
+        await db('bees').where('email', input.email).first(),
+      ).toBeUndefined();
+      expect(
+        await db('companies').where('name', input.name).first(),
+      ).toBeUndefined();
+      expect(
+        await db('webauthn_credentials')
+          .where('credential_id', credential.credentialId)
+          .first(),
+      ).toBeUndefined();
+    },
+  );
+
+  it('409 - rejects a duplicate email without creating a company or credential', async () => {
+    const existing = await createUser('signup-duplicate-email');
+    const input = {
+      ...signUpInput('signup-duplicate-email-new'),
+      email: existing.user.email,
+    };
+    const agent = newAgent();
+    const options = await signUpOptions(agent, input);
+    expect(options.statusCode).toEqual(200);
+    const credential = registration(options.body.options);
+
+    const res = await signUpRegister(
+      agent,
+      options.body.challengeId,
+      credential.response,
+    );
+
+    expect(res.statusCode).toEqual(409);
+    expect(await db('bees').where('email', input.email)).toHaveLength(1);
+    expect(
+      await db('companies').where('name', input.name).first(),
+    ).toBeUndefined();
+    expect(
+      await db('webauthn_credentials')
+        .where('credential_id', credential.credentialId)
+        .first(),
+    ).toBeUndefined();
+  });
+
+  it('403 - rejects a duplicate credential and rolls back the new account', async () => {
+    const existing = await createUser('signup-credential-owner');
+    const input = signUpInput('signup-duplicate-credential');
+    const agent = newAgent();
+    const options = await signUpOptions(agent, input);
+    expect(options.statusCode).toEqual(200);
+    const credential = registration(options.body.options);
+    await db('webauthn_credentials').insert({
+      bee_id: existing.beeId,
+      credential_id: credential.credentialId,
+      public_key: Buffer.from('existing-key'),
+      counter: 0,
+      transports: JSON.stringify(['internal']),
+      name: 'Existing passkey',
+    });
+
+    const res = await signUpRegister(
+      agent,
+      options.body.challengeId,
+      credential.response,
+    );
+
+    expect(res.statusCode).toEqual(403);
+    expect(res.body.message).toEqual('invalid passkey');
+    expect(
+      await db('bees').where('email', input.email).first(),
+    ).toBeUndefined();
+    expect(
+      await db('companies').where('name', input.name).first(),
+    ).toBeUndefined();
+    const stored = await db('webauthn_credentials')
+      .where('credential_id', credential.credentialId)
+      .first();
+    expect(stored.bee_id).toEqual(existing.beeId);
+  });
+
+  it('200 - returns registration options bound to the account details', async () => {
+    const input = signUpInput('signup-options');
+    const agent = newAgent();
+    const res = await signUpOptions(agent, input);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.challengeId).toEqual(expect.any(String));
+    expect(res.body.options.challenge).toEqual(expect.any(String));
+    expect(res.body.options.rp).toMatchObject({
+      id: 'localhost',
+      name: 'b.tree',
+    });
+    expect(res.body.options.user).toMatchObject({
+      name: input.email,
+      displayName: input.email,
+    });
+    expect(Buffer.from(res.body.options.user.id, 'base64url')).toHaveLength(32);
+    expect(res.body.options.authenticatorSelection).toMatchObject({
+      residentKey: 'required',
+      requireResidentKey: true,
+      userVerification: 'preferred',
+    });
+
+    const key = 'btree_passkey_register:' + res.body.challengeId;
+    expect(await RedisServer.client.ttl(key)).toBeGreaterThan(0);
+    expect(await RedisServer.client.ttl(key)).toBeLessThanOrEqual(300);
+    expect(
+      await db('bees').where('email', input.email).first(),
+    ).toBeUndefined();
+  });
+});
+
+describe('passkey account registration rate limits', () => {
+  it('429 - registration options allow ten requests per IP and minute', async () => {
+    const agent = newAgent();
+    const input = signUpInput('signup-options-limit');
+    for (let index = 0; index < 10; index += 1) {
+      const res = await signUpOptions(agent, input);
+      expect(res.statusCode).toEqual(200);
+    }
+    const limited = await signUpOptions(agent, input);
+    expect(limited.statusCode).toEqual(429);
+  });
+
+  it('429 - registration verification allows ten requests per IP and minute', async () => {
+    const agent = newAgent();
+    const payload = {
+      challengeId: randomUUID(),
+      response: {
+        id: 'dW5rbm93bi1jcmVkZW50aWFs',
+        rawId: 'dW5rbm93bi1jcmVkZW50aWFs',
+        response: {
+          clientDataJSON: 'e30',
+          attestationObject: 'e30',
+        },
+        clientExtensionResults: {},
+        type: 'public-key',
+      },
+    };
+    for (let index = 0; index < 10; index += 1) {
+      const res = await doRequest(
+        agent,
+        'post',
+        '/api/v1/auth/passkey/register',
+        null,
+        null,
+        payload,
+      );
+      expect(res.statusCode).toEqual(403);
+    }
+    const limited = await doRequest(
+      agent,
+      'post',
+      '/api/v1/auth/passkey/register',
+      null,
+      null,
+      payload,
+    );
+    expect(limited.statusCode).toEqual(429);
+  });
+});
+
+describe('passkey account recovery', () => {
+  it('200 - reset sets a first password and keeps the passkey', async () => {
+    const { user, beeId } = await createUser('passkey-recovery');
+    const credentialId = randomBytes(32).toString('base64url');
+    const userHandle = randomBytes(32).toString('base64url');
+    await db('bees').where('id', beeId).update({
+      password: null,
+      salt: null,
+      webauthn_user_id: userHandle,
+    });
+    await db('webauthn_credentials').insert({
+      bee_id: beeId,
+      credential_id: credentialId,
+      public_key: Buffer.from('public-key'),
+      counter: 0,
+      transports: JSON.stringify(['internal']),
+      name: 'Recovery passkey',
+    });
+
+    const agent = newAgent();
+    const requested = await doRequest(
+      agent,
+      'post',
+      '/api/v1/auth/reset',
+      null,
+      null,
+      { email: user.email },
+    );
+    expect(requested.statusCode).toEqual(200);
+    expect(requested.body.token).toEqual(expect.any(String));
+
+    const reset = await doRequest(
+      agent,
+      'patch',
+      '/api/v1/auth/reset',
+      null,
+      null,
+      { key: requested.body.token, password: 'new_password' },
+    );
+    expect(reset.statusCode).toEqual(200);
+
+    const stored = await db('bees').where('id', beeId).first();
+    expect(stored.state).toEqual(1);
+    expect(stored.password).toMatch(/^\$argon2id\$/);
+    // Argon2id embeds its salt; a non-NULL salt marks a legacy wrapped hash.
+    expect(stored.salt).toBeNull();
+    expect(
+      await db('webauthn_credentials').where('bee_id', beeId),
+    ).toHaveLength(1);
+
+    const login = await doRequest(
+      agent,
+      'post',
+      '/api/v1/auth/login',
+      null,
+      null,
+      { email: user.email, password: 'new_password' },
+    );
+    expect(login.statusCode).toEqual(200);
   });
 });

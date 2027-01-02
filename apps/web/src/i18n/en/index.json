@@ -848,6 +848,10 @@
     "name": "Sign-Up",
     "source": "How did you find us?",
     "success": "Successfully registered. We are sending you an email ({msg}) to activate your account.",
+    "usePasskey": "Register with a passkey instead of a password",
+    "continuePasskey": "Continue with passkey",
+    "createPasskey": "Create passkey",
+    "passkeyReady": "Select 'Create passkey' to finish registration. If you change the form, you will need to continue again.",
     "terms": "Terms and Conditions",
     "text": "Don't have an account?"
   },

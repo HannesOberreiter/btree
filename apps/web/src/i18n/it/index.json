@@ -848,6 +848,10 @@
     "name": "Iscrizione",
     "source": "Come ci hai trovato?",
     "success": "Registrato con successo, ti inviamo una e-mail ({msg}) per attivare il tuo account.",
+    "usePasskey": "Registrati con una passkey invece che con una password",
+    "continuePasskey": "Continua con una passkey",
+    "createPasskey": "Crea passkey",
+    "passkeyReady": "Seleziona «Crea passkey» per completare la registrazione. Se modifichi il modulo, dovrai ricominciare.",
     "terms": "Termini e Condizioni",
     "text": "Non hai un account?"
   },

@@ -96,6 +96,13 @@ export type CompanyPaymentsResponse =
 export type CompanyUserResponse =
   paths['/v1/company_user/user']['get']['responses'][200]['content']['application/json'];
 
+export type PasskeySignUpOptionsResponse =
+  paths['/v1/auth/passkey/register/options']['post']['responses'][200]['content']['application/json'];
+export type PasskeySignUpOptions = Omit<
+  PasskeySignUpOptionsResponse,
+  'options'
+> & { options: PublicKeyCredentialCreationOptionsJSON };
+
 export type PasskeyAuthenticationOptionsResponse =
   paths['/v1/auth/passkey/options']['post']['responses'][200]['content']['application/json'];
 export type PasskeyAuthenticationOptions = Omit<
