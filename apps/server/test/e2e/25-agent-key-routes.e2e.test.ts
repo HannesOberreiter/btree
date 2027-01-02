@@ -451,24 +451,28 @@ describe('agent key & agent API routes', () => {
         (await agentFetch('GET', '/api/v1/chatgpt/openapi.json', token))
           .rateLimitRemaining;
 
+      const signToken = (bee_id: number, user_id: number) =>
+        `btree_oauth_${jwt.sign(
+          { typ: 'agent_oauth', bee_id, user_id },
+          oauth.accessTokenSecret,
+          {
+            audience: oauth.clientId,
+            issuer: 'btree-agent-oauth',
+            expiresIn: 60,
+          },
+        )}`;
+
       const accessToken = await exchangeCode(await getAuthorizationCode());
-      const otherAccountToken = `btree_oauth_${jwt.sign(
-        {
-          typ: 'agent_oauth',
-          bee_id: beeId + 1_000_000,
-          user_id: companyId + 1_000_000,
-        },
-        oauth.accessTokenSecret,
-        {
-          audience: oauth.clientId,
-          issuer: 'btree-agent-oauth',
-          expiresIn: 60,
-        },
-      )}`;
+      const refreshedToken = signToken(beeId, companyId);
+      const otherAccountToken = signToken(
+        beeId + 1_000_000,
+        companyId + 1_000_000,
+      );
+      expect(refreshedToken).not.toEqual(accessToken);
 
       const before = await remaining(accessToken);
       expect(await remaining(otherAccountToken)).toEqual(59);
-      expect(await remaining(accessToken)).toEqual(before - 1);
+      expect(await remaining(refreshedToken)).toEqual(before - 1);
 
       const invalidBefore = await remaining('btree_oauth_invalid_a');
       expect(await remaining('btree_oauth_invalid_b')).toEqual(
