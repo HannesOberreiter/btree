@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import httpErrors from 'http-errors';
 
+import { Logger } from '../../services/logger.service.js';
 import {
   countStats,
   userLanguage,
@@ -45,17 +46,24 @@ export async function saveChatFeedback(
     throw httpErrors.TooManyRequests('Too many chats sent today');
   }
 
-  await db
-    .insertInto('wizbee_feedback')
-    .values({
-      bee_id: actor.beeId,
-      user_id: actor.companyId,
-      topic,
-      language: await userLanguage(db, actor.beeId),
-      comment: comment || null,
-      messages: JSON.stringify(messages),
-    })
-    .execute();
+  const row = {
+    bee_id: actor.beeId,
+    user_id: actor.companyId,
+    topic,
+    language: await userLanguage(db, actor.beeId),
+    comment: comment || null,
+    messages: JSON.stringify(messages),
+  };
+  try {
+    await db.insertInto('wizbee_feedback').values(row).execute();
+  } catch (error) {
+    // A MySQL error has the query with the chat, so it must not get into the
+    // server log.
+    Logger.getInstance().log('error', 'Could not save the WizBee feedback', {
+      code: (error as { code?: unknown } | null)?.code,
+    });
+    throw httpErrors.InternalServerError('Could not save the feedback');
+  }
 }
 
 /** Delete the sent chats after 12 months, as the privacy policy says. */

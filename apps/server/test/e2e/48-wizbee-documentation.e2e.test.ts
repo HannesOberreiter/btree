@@ -66,10 +66,24 @@ describe('WizBee documentation tool', () => {
   it('returns the section list when no section matches', async () => {
     stubDocs(docs);
 
-    const { documentation } = await fetchDocs({ query: 'zzzzzz' });
+    const result = await fetchDocs({ query: 'zzzzzz' });
+    const { documentation } = result;
 
     expect(documentation).toContain('No section matches the query "zzzzzz".');
     expect(documentation).toContain('### Wax Cycle');
+    expect(result).toMatchObject({ noMatch: true });
+    expect(await fetchDocs({ query: 'offline' })).not.toHaveProperty('noMatch');
+  });
+
+  it('marks the result when the documentation is not available', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 503 })),
+    );
+
+    expect(await fetchDocs({ query: 'offline' })).toMatchObject({
+      unavailable: true,
+    });
   });
 
   it('cuts a single matching section above the limit', async () => {

@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { inspect } from 'node:util';
+
 import dayjs from 'dayjs';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -28,11 +31,14 @@ const { default: WizBeeController } =
   await import('../../src/api/controllers/wizbee.controller.js');
 const { deleteUser } =
   await import('../../src/api/modules/account_deletion.module.js');
-const { deleteOldChatFeedback } =
+const { deleteOldChatFeedback, saveChatFeedback } =
   await import('../../src/api/modules/wizbee_feedback.module.js');
 const { createWizBeeReport } =
   await import('../../src/api/modules/wizbee_report.module.js');
 const { KyselyServer } = await import('../../src/servers/kysely.server.js');
+const { Logger } = await import('../../src/services/logger.service.js');
+const { cancelWizBeeRun } =
+  await import('../../src/services/wizbee.run.service.js');
 const { WizBeeStats } =
   await import('../../src/services/wizbee.stats.service.js');
 const { demoUser, TestAgent } = await import('../utils.js');
@@ -126,11 +132,14 @@ describe('WizBee statistics', () => {
     await db.deleteFrom('companies').where('id', '=', companyId).execute();
   });
 
-  async function ask() {
+  async function ask(
+    body: { question?: string; requestId?: string } = {},
+    onChunk: (chunk: any) => void = () => {},
+  ) {
     const chunks: any[] = [];
     await WizBeeController.askWizBeeStream(
       {
-        body: { question: SECRET },
+        body: { question: SECRET, ...body },
         headers: { origin: 'http://localhost' },
         log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
         session: { user: { user_id: companyId, bee_id: 1, rank: 1 } },
@@ -140,7 +149,11 @@ describe('WizBee statistics', () => {
           getHeader: vi.fn(),
           setHeader: vi.fn(),
           end: vi.fn(),
-          write: (line: string) => chunks.push(JSON.parse(line)),
+          write: (line: string) => {
+            const chunk = JSON.parse(line);
+            chunks.push(chunk);
+            onChunk(chunk);
+          },
         },
       } as unknown as FastifyReply,
     );
@@ -189,30 +202,122 @@ describe('WizBee statistics', () => {
     ]);
   });
 
-  it('adds up the same result and counts missing docs', async () => {
+  it('adds up the same result', async () => {
+    mistral.stream.mockImplementation(async () => events(textEvent('Hello')));
+    await ask();
+    await ask();
+
+    expect(await stats()).toMatchObject([
+      { metric: 'answer', topic: 'other', detail: 'ok', total: 2 },
+    ]);
+  });
+
+  it('counts docs without a match or an answer', async () => {
     mistral.stream.mockImplementation(async () => events(textEvent('Hello')));
     // The word "offline" loads the documentation before the first step.
-    tools.execute.mockResolvedValue({ documentation: '', noMatch: true });
-    await ask();
-    await ask();
+    tools.execute
+      .mockResolvedValueOnce({ documentation: '', noMatch: true })
+      .mockResolvedValueOnce({ documentation: '', unavailable: true });
+    await ask({ question: 'Does it work offline?' });
+    await ask({ question: 'Does it work offline?' });
+
+    expect(await stats()).toMatchObject([
+      { metric: 'answer', topic: 'docs', detail: 'ok', total: 2 },
+      { metric: 'docs_missing', topic: 'docs', detail: '', total: 1 },
+      {
+        metric: 'tool_error',
+        topic: 'docs',
+        detail: 'btreeDocumentation:upstream_unavailable',
+        total: 1,
+      },
+    ]);
+  });
+
+  it('gives no topic for feedback after too many steps', async () => {
     mistral.stream.mockImplementation(async () =>
-      events(toolEvent('btreeDocumentation', { query: SECRET })),
+      events(toolEvent('findHives', { q: SECRET })),
     );
+    tools.execute.mockResolvedValue({ items: [] });
+
     const chunks = await ask();
 
     expect(chunks.at(-2)).toMatchObject({ errorCode: 'too_many_steps' });
-    expect(
-      (await stats()).map((row) => [
-        row.metric,
-        row.topic,
-        row.detail,
-        row.total,
-      ]),
-    ).toEqual([
-      ['answer', 'other', 'ok', 2],
-      ['answer', 'docs', 'too_many_steps', 1],
-      ['docs_missing', 'docs', '', 1],
+    expect(chunks.at(-1)).not.toHaveProperty('topic');
+    expect(await stats()).toMatchObject([
+      { metric: 'answer', topic: 'hive', detail: 'too_many_steps' },
     ]);
+  });
+
+  async function* slowAnswer(signal: AbortSignal) {
+    yield textEvent('The first half');
+    await new Promise((_resolve, reject) => {
+      const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+      if (signal.aborted) abort();
+      signal.addEventListener('abort', abort);
+    });
+  }
+
+  it('counts a stopped answer and gives no topic for feedback', async () => {
+    mistral.stream.mockImplementation(async (_body, { signal }) =>
+      slowAnswer(signal),
+    );
+    const requestId = randomUUID();
+
+    const chunks = await ask({ requestId }, (chunk) => {
+      if (chunk.type === 'text') cancelWizBeeRun(1, requestId);
+    });
+
+    expect(chunks.at(-1).type).toBe('done');
+    expect(chunks.at(-1)).not.toHaveProperty('topic');
+    expect(await stats()).toMatchObject([
+      { metric: 'answer', detail: 'stopped', total: 1 },
+    ]);
+  });
+
+  it('counts a timeout and gives no topic for feedback', async () => {
+    mistral.stream.mockImplementation(async (_body, { signal }) =>
+      slowAnswer(signal),
+    );
+    const original = globalThis.setTimeout;
+    const spy = vi
+      .spyOn(globalThis, 'setTimeout')
+      .mockImplementation((handler: () => void, ms?: number) =>
+        original(handler, ms === 120_000 ? 50 : ms),
+      );
+
+    const chunks = await ask().finally(() => spy.mockRestore());
+
+    expect(chunks.at(-1).type).toBe('done');
+    expect(chunks.at(-1)).not.toHaveProperty('topic');
+    expect(await stats()).toMatchObject([
+      { metric: 'answer', detail: 'timeout', total: 1 },
+    ]);
+  });
+});
+
+describe('WizBee feedback errors', () => {
+  it('has no chat text in the error when the database fails', async () => {
+    const log = vi
+      .spyOn(Logger.getInstance(), 'log')
+      .mockImplementation(() => undefined);
+    const error = await saveChatFeedback(
+      db,
+      // No such account: the foreign key makes the insert fail.
+      { beeId: 4_000_000_000, companyId: 4_000_000_000 },
+      {
+        topic: 'queen',
+        comment: SECRET,
+        messages: [{ role: 'user', content: SECRET }],
+      },
+    ).catch((error_: unknown) => error_);
+
+    expect(error).toMatchObject({ statusCode: 500 });
+    expect(log).toHaveBeenCalledWith('error', expect.any(String), {
+      code: 'ER_NO_REFERENCED_ROW_2',
+    });
+    expect(inspect(error, { depth: 10 })).not.toContain(SECRET);
+    expect(inspect(log.mock.calls, { depth: 10 })).not.toContain(SECRET);
+    log.mockRestore();
   });
 });
 

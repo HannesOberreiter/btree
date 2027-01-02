@@ -142,6 +142,11 @@ export async function checkMonthlyBudget(userId: number): Promise<boolean> {
   return !usage.isOverBudget;
 }
 
+/** A MySQL error has the query with its values, which are text of the chat. */
+function databaseErrorInfo(error: unknown) {
+  return { code: (error as { code?: unknown } | null)?.code };
+}
+
 /**
  * Log a WizBee request with token usage and cost
  */
@@ -312,9 +317,12 @@ export default class WizBeeController {
           }
         }
 
-        // The client sends the topic back with its feedback.
+        // The client sends the topic back with its feedback. Without a topic
+        // it shows no feedback buttons, so an incomplete answer gets none.
         const line =
-          chunk.type === 'done' ? { ...chunk, topic: stats.topic } : chunk;
+          chunk.type === 'done' && stats.isComplete && !signal.aborted
+            ? { ...chunk, topic: stats.topic }
+            : chunk;
         reply.raw.write(`${JSON.stringify(line)}\n`);
       }
     } catch (error) {
@@ -339,7 +347,7 @@ export default class WizBeeController {
           userRequest: question,
         });
       } catch (error) {
-        req.log.error(error, 'Failed to log WizBee request');
+        req.log.error(databaseErrorInfo(error), 'Failed to log WizBee request');
       }
 
       try {
@@ -431,7 +439,10 @@ export default class WizBeeController {
         userRequest: `[voice] ${result.text}`,
       });
     } catch (error) {
-      req.log.error(error, 'Failed to log WizBee transcription request');
+      req.log.error(
+        databaseErrorInfo(error),
+        'Failed to log WizBee transcription request',
+      );
     }
 
     return {
@@ -484,7 +495,10 @@ export default class WizBeeController {
         userRequest: `[speech] ${text}`,
       });
     } catch (error) {
-      req.log.error(error, 'Failed to log WizBee speech request');
+      req.log.error(
+        databaseErrorInfo(error),
+        'Failed to log WizBee speech request',
+      );
     }
 
     return reply.type('audio/mpeg').send(audio);

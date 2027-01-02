@@ -142,6 +142,10 @@ export class WizBeeStats {
     this.result = result;
   }
 
+  get isComplete(): boolean {
+    return this.result === 'ok';
+  }
+
   private addToolResult(toolName: string, output: unknown): void {
     if (!output || typeof output !== 'object') return;
     const { ok, error, noMatch, unavailable } = output as {
