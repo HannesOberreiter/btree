@@ -222,6 +222,9 @@ export default class UserController {
     }
 
     const result = await deleteUser(db, req.session.user.bee_id);
+    // End every web session, including the current one, so the deleted
+    // identity cannot continue to use an existing cookie.
+    await deleteSessions(req.session.user.bee_id);
     return result;
   }
 
