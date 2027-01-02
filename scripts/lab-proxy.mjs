@@ -21,7 +21,8 @@ const server = net.createServer((client) => {
   client.on('error', () => upstream.destroy());
   upstream.on('error', () => client.destroy());
   client.on('close', () => upstream.destroy());
-  upstream.on('close', () => client.destroy());
+  // Flush buffered response bytes instead of discarding them on close.
+  upstream.on('close', () => client.end());
   client.pipe(upstream);
   upstream.pipe(client);
 });

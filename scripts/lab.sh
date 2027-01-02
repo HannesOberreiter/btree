@@ -115,8 +115,16 @@ wait_for() {
   return 1
 }
 
-web_url=http://$LAB_HOST:$LAB_WEB_PORT
-api_url=http://$LAB_HOST:$LAB_API_PORT
+http_origin() {
+  local host=$1 port=$2
+  if [[ $port == 80 ]]; then
+    printf 'http://%s\n' "$host"
+  else
+    printf 'http://%s:%s\n' "$host" "$port"
+  fi
+}
+web_url=$(http_origin "$LAB_HOST" "$LAB_WEB_PORT")
+api_url=$(http_origin "$LAB_HOST" "$LAB_API_PORT")
 # http.server.ts binds "localhost"; make its bind and the proxy upstream IPv4
 # agree with the literal 127.0.0.1/LAN health checks on every Mac.
 node_options="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first"

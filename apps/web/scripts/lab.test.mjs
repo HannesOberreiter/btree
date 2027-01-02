@@ -28,9 +28,13 @@ function cleanEnv() {
   for (const key of Object.keys(env)) {
     if (
       key.startsWith('LAB_') ||
-      ['DOCKER_EXIT', 'DOCKER_LOG', 'TEST_DB_PORT', 'TEST_REDIS_PORT'].includes(
-        key
-      )
+      [
+        'DOCKER_EXIT',
+        'DOCKER_ENV_LOG',
+        'DOCKER_LOG',
+        'TEST_DB_PORT',
+        'TEST_REDIS_PORT'
+      ].includes(key)
     ) {
       delete env[key];
     }
@@ -49,12 +53,14 @@ function dockerCalls(log) {
 function labFixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'btree-lab-test-'));
   const log = join(directory, 'docker.jsonl');
+  const envLog = join(directory, 'docker-env.jsonl');
   const docker = join(directory, 'docker');
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const fakeDocker = [
     '#!/usr/bin/env node',
     "const { appendFileSync } = require('node:fs');",
     'appendFileSync(process.env.DOCKER_LOG, JSON.stringify(process.argv.slice(2)) + String.fromCharCode(10));',
+    'if (process.env.DOCKER_ENV_LOG) appendFileSync(process.env.DOCKER_ENV_LOG, JSON.stringify({ AUTHORIZED: process.env.AUTHORIZED, FRONTEND: process.env.FRONTEND, URL: process.env.URL }) + String.fromCharCode(10));',
     "process.exit(Number(process.env.DOCKER_EXIT ?? '99'));",
     ''
   ].join('\n');
@@ -62,9 +68,11 @@ function labFixture(t) {
   return {
     directory,
     log,
+    envLog,
     env: {
       ...cleanEnv(),
       DOCKER_EXIT: '99',
+      DOCKER_ENV_LOG: envLog,
       DOCKER_LOG: log,
       TMPDIR: directory,
       PATH: directory + delimiter + process.env.PATH
@@ -145,6 +153,44 @@ for (const { name, env, error } of invalidLabCases) {
       false,
       'invalid input must not leave a temporary log directory'
     );
+  });
+}
+
+const defaultPortCases = [
+  {
+    name: 'web',
+    env: { LAB_WEB_PORT: '80' },
+    expected: {
+      AUTHORIZED: 'http://127.0.0.1',
+      FRONTEND: 'http://127.0.0.1',
+      URL: 'http://127.0.0.1:8102'
+    }
+  },
+  {
+    name: 'API',
+    env: { LAB_API_PORT: '80' },
+    expected: {
+      AUTHORIZED: 'http://127.0.0.1:9000',
+      FRONTEND: 'http://127.0.0.1:9000',
+      URL: 'http://127.0.0.1'
+    }
+  }
+];
+
+for (const { name, env, expected } of defaultPortCases) {
+  void test('lab omits the default HTTP port from ' + name + ' URLs', t => {
+    const fixture = labFixture(t);
+    const result = spawnSync(labScript, [], {
+      cwd: fixture.directory,
+      env: { ...fixture.env, ...env },
+      encoding: 'utf8',
+      timeout: 5000
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 99, result.stdout + result.stderr);
+    const contents = readFileSync(fixture.envLog, 'utf8').trim();
+    const recorded = JSON.parse(contents.split('\n')[0]);
+    assert.deepEqual(recorded, expected);
   });
 }
 
