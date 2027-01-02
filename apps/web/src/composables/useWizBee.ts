@@ -50,7 +50,11 @@ export function useWizBee() {
     if (usage.monthlyLimitEUR <= 0) {
       return usage.isOverBudget ? 100 : 0;
     }
-    return Math.round((usage.estimatedCostEUR / usage.monthlyLimitEUR) * 100);
+    const percent = Math.round(
+      (usage.estimatedCostEUR / usage.monthlyLimitEUR) * 100
+    );
+    // Never show a full budget while questions are still accepted.
+    return usage.isOverBudget ? percent : Math.min(percent, 99);
   });
   const remainingPercent = computed(() =>
     Math.max(0, 100 - usagePercent.value)

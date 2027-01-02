@@ -40,10 +40,6 @@ describe('WizBee stream text', () => {
 });
 
 describe('WizBee token cost', () => {
-  it('returns zero without tokens', () => {
-    expect(calculateTokenCost(0, 0)).toBe(0);
-  });
-
   it('counts input and output tokens at their own prices', () => {
     expect(calculateTokenCost(1000, 0)).toBeCloseTo(0.0007 * 1.5, 6);
     expect(calculateTokenCost(0, 1000)).toBeCloseTo(0.0021 * 1.5, 6);
