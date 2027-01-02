@@ -7,6 +7,7 @@ import { env } from '../../config/environment.config.js';
 import { MailService } from '../../services/mail.service.js';
 import type { DB } from '../../types/db.types.js';
 import { checkMySQLError } from '../adapters/mysql_error.adapter.js';
+import { chatRetentionDate } from './wizbee_chat.module.js';
 
 export async function cleanupDatabase(db: Kysely<DB>) {
   try {
@@ -181,6 +182,13 @@ export async function cleanupDatabase(db: Kysely<DB>) {
         LEFT JOIN companies ON companies.id = wizbee_requests.user_id
         LEFT JOIN bees ON bees.id = wizbee_requests.bee_id
         WHERE companies.id IS NULL OR bees.id IS NULL
+      `);
+      cleanup.wizbee_chats = await affected(sql`
+        DELETE wizbee_chats FROM wizbee_chats
+        LEFT JOIN company_bee ON company_bee.bee_id = wizbee_chats.bee_id
+          AND company_bee.user_id = wizbee_chats.user_id
+        WHERE company_bee.id IS NULL
+           OR wizbee_chats.last_activity <= ${chatRetentionDate()}
       `);
       cleanup.charges = await affected(sql`
         DELETE charges FROM charges

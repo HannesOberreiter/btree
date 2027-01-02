@@ -429,7 +429,7 @@
     "table-treatment": "In the treatment table you can manage or export your treatments. Deleted tasks can be restored up to 30 days after deletion. The search field searches the columns hive, type and disease names.",
     "table-virgin": "Same as the queen table, but in this table you can only find queens without any hive. This is meant to be used as a parking spot for queens in your mating units, which can then be quickly added to your colonies or marked as sold and set inactive (you can misuse a dropdown value, e.g. breeding line, or use the note field).",
     "table-wax": "The wax cycle documents your operation's wax flow separately from general inventory. The product summary shows total stock and lot counts. Stock and lots contains individual wax lots; Operations records own wax, purchases, processing, contract processing, use, and sales. Processing entries preserve inputs, outputs, and the quantity difference. Wax products and origin types can be created directly from their dropdowns. Selecting source hives is optional, but own-wax production requires an origin type. Empty lots can be shown and all data can be exported as CSV. Inventory / stock correction records opening stock or actual counted lot quantities and calculates the adjustment for the selected date. Use an auditable reversal entry to correct an earlier operation. Permanent deletion is limited to administrators and cannot be undone.",
-    "wizbee": "WizBee is an LLM (Large Language Model) wrapper. Your questions and data are sent to the LLM provider (Mistral AI). By using this feature you agree that your data is transmitted to and processed by the LLM provider. Please refer to their privacy policy."
+    "wizbee": "WizBee is an LLM (Large Language Model) wrapper. Your questions and data are sent to the LLM provider (Mistral AI). By using this feature you agree that your data is transmitted to and processed by the LLM provider. Please refer to their privacy policy. Your chats are saved, so that you can continue them on all your devices. Only you can see them. You can delete them at any time, and we delete them 12 months after the last message."
   },
   "hideColonyCount": "Hide number of colonies",
   "hint": "Hint",
@@ -1057,5 +1057,9 @@
   "yearly": "Yearly",
   "yellow": "Yellow",
   "yes": "Yes",
-  "since": "since"
+  "since": "since",
+  "wizbeeChats": {
+    "confirmDelete": "Delete the chat \"{title}\" on all your devices? This cannot be undone.",
+    "list": "Chats"
+  }
 }

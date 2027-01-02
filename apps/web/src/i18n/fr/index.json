@@ -429,7 +429,7 @@
     "table-treatment": "Dans le tableau des traitements, vous pouvez gérer ou exporter vos traitements. Vous pouvez restaurer une tâche supprimée jusqu'à 30 jours après la suppression. Le champ de recherche cherche dans les colonnes ruche, type et maladie.",
     "table-virgin": "Comme le tableau des reines, mais ce tableau montre seulement les reines sans ruche. Il sert de lieu d'attente pour les reines dans vos nucléis de fécondation. Ensuite, vous pouvez les ajouter rapidement à vos colonies, ou les marquer comme vendues et les rendre inactives (par ex. avec une valeur de liste déroulante comme la lignée d'élevage, ou avec le champ de note).",
     "table-wax": "Le cycle de la cire documente les flux de cire de votre exploitation séparément du stock général. Le résumé par produit affiche le stock total et le nombre de lots. Stock et lots contient les lots individuels ; Opérations enregistre la cire propre, les achats, la transformation, la transformation à façon, l'utilisation et les ventes. Les transformations conservent les entrées, les sorties et l'écart de quantité. Les produits et les types d'origine peuvent être créés directement depuis les listes déroulantes. La sélection des ruches d'origine est facultative, mais la production de cire propre exige un type d'origine. Les lots vides peuvent être affichés et toutes les données exportées en CSV. Inventaire / ajustement du stock enregistre le stock initial ou les quantités réellement comptées et calcule l’ajustement à la date choisie. Utilisez une contre-écriture traçable pour corriger une opération antérieure. La suppression définitive est réservée aux administrateurs et est irréversible.",
-    "wizbee": "WizBee est un wrapper pour un LLM (Large Language Model). Vos questions et données sont envoyées au fournisseur LLM (Mistral AI). En utilisant cette fonctionnalité, vous acceptez que vos données soient transmises et traitées par le fournisseur LLM. Veuillez consulter leur politique de confidentialité."
+    "wizbee": "WizBee est un wrapper pour un LLM (Large Language Model). Vos questions et données sont envoyées au fournisseur LLM (Mistral AI). En utilisant cette fonctionnalité, vous acceptez que vos données soient transmises et traitées par le fournisseur LLM. Veuillez consulter leur politique de confidentialité. Vos chats sont enregistrés afin que vous puissiez les poursuivre sur tous vos appareils. Vous seul pouvez les voir. Vous pouvez les supprimer à tout moment, et nous les supprimons 12 mois après le dernier message."
   },
   "hideColonyCount": "Masquer le nombre de colonies",
   "hint": "Indice",
@@ -1057,5 +1057,9 @@
   "yearly": "Annuel",
   "yellow": "Jaune",
   "yes": "Oui",
-  "since": "depuis"
+  "since": "depuis",
+  "wizbeeChats": {
+    "confirmDelete": "Supprimer le chat \"{title}\" sur tous vos appareils ? Cette action est irréversible.",
+    "list": "Chats"
+  }
 }

@@ -1,6 +1,8 @@
 import { uid } from 'quasar';
-import { computed, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
+import { computed, onScopeDispose, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { WizBeeChatListItem, WizBeeChatResponse } from '@/api/types';
 import { useAuthUserStore } from '@/stores/auth';
 import { useApiFetch } from '@/composables/useApi';
 
@@ -23,6 +25,17 @@ export interface ChatMessage {
   toolInput?: string;
   /** Short summary to read aloud. Only for answers with voice output. */
   speech?: string;
+}
+
+/** Open the last chat again when it is not older than this. */
+const CONTINUE_HOURS = 12;
+const POLL_MS = 2_000;
+
+/** The server refused the question, so it is not in the saved chat. */
+class RefusedError extends Error {
+  constructor(readonly status: number) {
+    super(`WizBee refused the question: ${status}`);
+  }
 }
 
 interface UseWizBeeOptions {
@@ -50,6 +63,16 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
   let requestId: string | null = null;
   /** The user pressed Stop for the running answer, so do not read it aloud. */
   let isStopRequested = false;
+
+  /** The chats of this account on all devices, newest first. */
+  const savedChats = ref<WizBeeChatListItem[]>([]);
+  /** ID of the open chat, null before its first question. */
+  const chatId = ref<string | null>(null);
+  /** Last activity of the open chat that this device knows. */
+  let knownActivity = 0;
+  let isDisposed = false;
+  /** Changes when the user goes to another chat or asks a question. */
+  let navigation = 0;
 
   const isPremium = computed(() => authStore.isPremium);
   const isDisabled = computed(
@@ -110,8 +133,11 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     );
   }
 
+  /** Start a new chat. A running answer continues and is saved. */
   function clearChat() {
-    discardAnswer();
+    navigation++;
+    closeStream();
+    chatId.value = null;
     chatHistory.value = [];
     error.value = undefined;
     question.value = '';
@@ -138,7 +164,9 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       return;
     }
 
+    navigation++;
     discardAnswer();
+    chatId.value ??= uid();
 
     userQuestions.forEach(q =>
       chatHistory.value.push({ role: 'user', content: q })
@@ -154,6 +182,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     const body = {
       question: userQuestions.join('\n'),
       requestId,
+      chatId: chatId.value,
       history: chatHistory.value.slice(0, -userQuestions.length),
       ...(options.voice?.() ? { voice: authStore.getLanguage } : {})
     };
@@ -166,6 +195,9 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       );
       if (abortController !== controller) {
         return;
+      }
+      if (!response.ok) {
+        throw new RefusedError(response.status);
       }
       const responseStream = response.body!;
       isStreaming.value = true;
@@ -189,6 +221,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
             upsertLastModelMessage(modelText);
           }
           void fetchMonthlyUsage();
+          void loadChats();
           return;
         }
 
@@ -226,6 +259,7 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
             // the request as terminated from the client's point of view.
             closeStream();
             void fetchMonthlyUsage();
+            void loadChats();
             aborted = true;
             break;
           }
@@ -291,10 +325,177 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       return;
     }
     console.error(e);
+    const lostId = requestId;
     closeStream();
-    error.value = t('error.unknown');
+    error.value = errorText(e);
     void fetchMonthlyUsage();
+    if (!(e instanceof RefusedError)) {
+      void recoverChat(lostId);
+    }
   }
+
+  function errorText(e: unknown): string {
+    if (e instanceof RefusedError && e.status === 402) {
+      return t('error.premium');
+    }
+    if (e instanceof RefusedError && e.status === 429) {
+      return t('error.tokenLimit');
+    }
+    return t('error.unknown');
+  }
+
+  /** The server completes an answer also when the connection is lost. */
+  async function recoverChat(lostId: string | null) {
+    const id = chatId.value;
+    if (!id || !lostId) {
+      return;
+    }
+    try {
+      const chat = await fetchChat(id);
+      // Without the question, it did not reach the server: keep the screen.
+      if (
+        chatId.value === id &&
+        !requestId &&
+        chat.messages.some(m => m.requestId === lostId)
+      ) {
+        showChat(chat);
+      }
+    } catch (e) {
+      console.warn('WizBee chat', e);
+    }
+  }
+
+  async function fetchChat(id: string): Promise<WizBeeChatResponse> {
+    const chat = await api.get(`/v1/wizbee/chats/${id}`, '', false);
+    if (!Array.isArray(chat?.messages)) {
+      throw new TypeError('Invalid chat');
+    }
+    return chat;
+  }
+
+  function showChat(chat: WizBeeChatResponse) {
+    closeStream();
+    error.value = undefined;
+    chatId.value = chat.id;
+    chatHistory.value = chat.messages;
+    knownActivity = chat.lastActivity;
+    if (chat.runningRequestId) {
+      requestId = chat.runningRequestId;
+      isFetching.value = true;
+      pollAnswer(chat.id, chat.runningRequestId);
+    }
+  }
+
+  /** Wait for an answer that runs without a connection to this component. */
+  function pollAnswer(id: string, runningId: string) {
+    setTimeout(async () => {
+      const isOpen = () =>
+        !isDisposed && chatId.value === id && requestId === runningId;
+      if (!isOpen()) {
+        return;
+      }
+      try {
+        const chat = await fetchChat(id);
+        if (!isOpen()) {
+          return;
+        }
+        if (chat.runningRequestId !== runningId) {
+          showChat(chat);
+          void fetchMonthlyUsage();
+          void loadChats();
+          return;
+        }
+      } catch (e: any) {
+        // Without a status code there is no connection, so try again.
+        if (isOpen() && e?.statusCode) {
+          closeStream();
+          error.value = t('error.unknown');
+          return;
+        }
+      }
+      pollAnswer(id, runningId);
+    }, POLL_MS);
+  }
+
+  async function loadChats() {
+    try {
+      const chats = await api.get('/v1/wizbee/chats', '', false);
+      savedChats.value = Array.isArray(chats) ? chats : [];
+      const open = savedChats.value.find(chat => chat.id === chatId.value);
+      if (open && !requestId) {
+        knownActivity = Math.max(knownActivity, open.lastActivity);
+      }
+    } catch (e) {
+      // The chat also works without the list.
+      console.warn('WizBee chats', e);
+    }
+  }
+
+  async function openChat(id: string) {
+    const current = ++navigation;
+    const chat = await fetchChat(id);
+    if (navigation === current && !isDisposed) {
+      showChat(chat);
+    }
+  }
+
+  /** Continue the last chat, also from another device. */
+  async function continueLastChat() {
+    await loadChats();
+    const last = savedChats.value[0];
+    const oldest = Date.now() / 1000 - CONTINUE_HOURS * 3600;
+    const isUntouched = () =>
+      !chatId.value && chatHistory.value.length === 0 && !question.value;
+    if (!last || last.lastActivity < oldest || !isUntouched()) {
+      return;
+    }
+    try {
+      const chat = await fetchChat(last.id);
+      if (isUntouched() && !isDisposed) {
+        showChat(chat);
+      }
+    } catch (e) {
+      console.warn('WizBee chat', e);
+    }
+  }
+
+  async function deleteChat(id: string) {
+    if (chatId.value === id) {
+      discardAnswer();
+    }
+    await api.remove(`/v1/wizbee/chats/${id}`);
+    savedChats.value = savedChats.value.filter(chat => chat.id !== id);
+    if (chatId.value === id) {
+      clearChat();
+    }
+  }
+
+  /** Show what another device added, when the user comes back to this one. */
+  async function refreshChat() {
+    const id = chatId.value;
+    const known = knownActivity;
+    if (document.visibilityState !== 'visible' || requestId) {
+      return;
+    }
+    await loadChats();
+    const open = savedChats.value.find(chat => chat.id === id);
+    if (!id || !open || open.lastActivity <= known) {
+      return;
+    }
+    try {
+      const chat = await fetchChat(id);
+      if (chatId.value === id && !requestId && !isDisposed) {
+        showChat(chat);
+      }
+    } catch (e) {
+      console.warn('WizBee chat', e);
+    }
+  }
+
+  useEventListener(document, 'visibilitychange', () => void refreshChat());
+  onScopeDispose(() => {
+    isDisposed = true;
+  });
 
   /** End the answer in the app. This does not stop the work on the server. */
   function closeStream() {
@@ -370,6 +571,11 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     loadSpeech,
     sendQuestion,
     abortStream,
-    clearChat
+    clearChat,
+    savedChats,
+    chatId,
+    continueLastChat,
+    openChat,
+    deleteChat
   };
 }

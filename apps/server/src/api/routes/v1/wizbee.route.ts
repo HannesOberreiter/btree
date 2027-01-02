@@ -3,10 +3,18 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
 import { ROLES } from '../../../config/constants.config.js';
 import { KyselyServer } from '../../../servers/kysely.server.js';
-import { cancelWizBeeRun } from '../../../services/wizbee.run.service.js';
+import {
+  cancelWizBeeRun,
+  runningRequestId,
+} from '../../../services/wizbee.run.service.js';
 import { mapToolError } from '../../adapters/tool_error.adapter.js';
 import WizBeeController from '../../controllers/wizbee.controller.js';
 import { Guard } from '../../hooks/guard.hook.js';
+import {
+  deleteChat,
+  getChat,
+  listChats,
+} from '../../modules/wizbee_chat.module.js';
 import {
   executeWizBeeTool,
   wizBeeToolDefinitions,
@@ -19,6 +27,10 @@ import {
 import {
   wizBeeCancelBody,
   wizBeeCancelResponse,
+  wizBeeChatDeleteResponse,
+  wizBeeChatListResponse,
+  wizBeeChatParams,
+  wizBeeChatResponse,
   wizBeeSpeechBody,
   wizBeeStreamBody,
 } from '../../schemas/wizbee.schema.js';
@@ -105,6 +117,65 @@ export default function routes(
       preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
     },
     WizBeeController.speakWizBeeText,
+  );
+
+  /** The saved chats of the account in the active company, newest first. */
+  server.get(
+    '/chats',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: { response: { 200: wizBeeChatListResponse } },
+    },
+    async (request) =>
+      await listChats(KyselyServer.getInstance().db, {
+        beeId: request.session.user.bee_id,
+        companyId: request.session.user.user_id,
+      }),
+  );
+
+  server.get(
+    '/chats/:chatId',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: {
+        params: wizBeeChatParams,
+        response: { 200: wizBeeChatResponse },
+      },
+    },
+    async (request) => {
+      const beeId = request.session.user.bee_id;
+      const { chatId } = request.params;
+      // Before the chat: an answer that ends in between is then in the chat,
+      // or the client reads the chat again.
+      const requestId = runningRequestId(beeId, chatId);
+      const chat = await getChat(
+        KyselyServer.getInstance().db,
+        { beeId, companyId: request.session.user.user_id },
+        chatId,
+      );
+      return { ...chat, runningRequestId: requestId };
+    },
+  );
+
+  server.delete(
+    '/chats/:chatId',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: {
+        params: wizBeeChatParams,
+        response: { 200: wizBeeChatDeleteResponse },
+      },
+    },
+    async (request) => ({
+      deleted: await deleteChat(
+        KyselyServer.getInstance().db,
+        {
+          beeId: request.session.user.bee_id,
+          companyId: request.session.user.user_id,
+        },
+        request.params.chatId,
+      ),
+    }),
   );
 
   // Register WizBee tools routes

@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 
 import { DEMO_EMAILS, ROLES } from '../../config/constants.config.js';
 import type { Database } from '../../types/database.types.js';
+import { deleteChatsOfMember } from './wizbee_chat.module.js';
 
 export async function updateCompanyUserRank(
   db: Database,
@@ -168,6 +169,7 @@ export async function removeCompanyUser(
   companyId: number,
   beeId: number,
 ) {
+  await deleteChatsOfMember(db, { beeId, companyId });
   const result = await db
     .deleteFrom('company_bee')
     .where('bee_id', '=', beeId)
@@ -207,6 +209,7 @@ export async function leaveCompany(
     );
   }
 
+  await deleteChatsOfMember(db, { beeId, companyId });
   await db
     .deleteFrom('company_bee')
     .where('user_id', '=', companyId)
