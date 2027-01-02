@@ -1,0 +1,8 @@
+<title>Nuova passkey aggiunta</title>
+Caro apicoltore,
+
+una nuova passkey denominata %passkey_name% è stata aggiunta al tuo account b.tree.
+
+Se non la riconosci, rimuovila nelle impostazioni del profilo e cambia immediatamente la password: %base_url%setting/profile/passkeys%params%
+
+Se hai aggiunto questa passkey, non sono necessarie altre azioni.

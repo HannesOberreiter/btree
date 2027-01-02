@@ -15,6 +15,7 @@ const ALLOWED_ROUTES = new Set([
  */
 const BLOCKED_ROUTES = new Set([
   'GET /api/v1/user/session',
+  'GET /api/v1/user/passkeys',
   'GET /api/v1/auth/discourse',
 ]);
 

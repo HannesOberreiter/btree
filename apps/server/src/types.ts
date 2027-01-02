@@ -5,6 +5,10 @@ declare module 'fastify' {
     llm?: boolean;
     /** Read-only demo session, see `demo.hook.ts`. */
     demo?: boolean;
+    /** Single-use WebAuthn registration challenge. */
+    passkeyChallenge?: string;
+    /** ISO time of the last interactive login, for sensitive changes. */
+    login_at?: string;
     user: {
       bee_id: number;
       user_id: number;

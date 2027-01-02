@@ -1,0 +1,8 @@
+<title>New passkey added</title>
+Dear Beekeeper,
+
+A new passkey named %passkey_name% was added to your b.tree account.
+
+If you do not recognize this passkey, remove it in your profile settings and change your password immediately: %base_url%setting/profile/passkeys%params%
+
+If you added this passkey, no further action is needed.

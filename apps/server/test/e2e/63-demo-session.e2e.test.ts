@@ -137,6 +137,9 @@ describe('demo session', () => {
       ['patch', '/api/v1/user/delete'],
       ['patch', '/api/v1/user/company'],
       ['post', '/api/v1/user/federatedCredentials'],
+      ['post', '/api/v1/user/passkeys/options'],
+      ['post', '/api/v1/user/passkeys'],
+      ['delete', '/api/v1/user/passkeys/1'],
       ['delete', '/api/v1/user/session/1'],
       ['delete', '/api/v1/user/session'],
       ['delete', '/api/v1/company_user/1'],
@@ -149,12 +152,13 @@ describe('demo session', () => {
       expectDemoBlock(await doRequest(agent, method, route, null, null, {}));
     });
 
-    it.each(['/api/v1/user/session', '/api/v1/auth/discourse'])(
-      '403 - GET %s',
-      async (route) => {
-        expectDemoBlock(await doQueryRequest(agent, route, null, null, null));
-      },
-    );
+    it.each([
+      '/api/v1/user/session',
+      '/api/v1/user/passkeys',
+      '/api/v1/auth/discourse',
+    ])('403 - GET %s', async (route) => {
+      expectDemoBlock(await doQueryRequest(agent, route, null, null, null));
+    });
 
     it('200 - reads data', async () => {
       const res = await doQueryRequest(

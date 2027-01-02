@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { jsonDateSchema } from './common.schema.js';
+import { base64urlSchema, jsonDateSchema } from './common.schema.js';
 
 export const appleCallbackSchema = z.object({
   code: z.string(),
@@ -149,6 +149,42 @@ export const oauthUrlResponseSchema = z.object({
 
 export const statusResponseSchema = z.object({
   status: z.string(),
+});
+
+export const passkeyAuthenticationOptionsBodySchema = z.object({});
+
+export const passkeyAuthenticationVerifyBodySchema = z.object({
+  challengeId: z.string().uuid(),
+  response: z.looseObject({
+    id: base64urlSchema.max(1364),
+    rawId: base64urlSchema.max(1364),
+    response: z.looseObject({
+      clientDataJSON: base64urlSchema.max(16_384),
+      authenticatorData: base64urlSchema.max(4096),
+      signature: base64urlSchema.max(4096),
+      userHandle: base64urlSchema.max(128).optional(),
+    }),
+    authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional(),
+    clientExtensionResults: z.looseObject({}),
+    type: z.literal('public-key'),
+  }),
+});
+export type PasskeyAuthenticationVerifyBody = z.infer<
+  typeof passkeyAuthenticationVerifyBodySchema
+>;
+
+export const passkeyAuthenticationOptionsResponseSchema = z.object({
+  challengeId: z.string(),
+  options: z.looseObject({
+    challenge: z.string(),
+    rpId: z.string().optional(),
+    allowCredentials: z
+      .array(z.looseObject({ id: z.string(), type: z.string() }))
+      .optional(),
+    userVerification: z
+      .enum(['required', 'preferred', 'discouraged'])
+      .optional(),
+  }),
 });
 
 export type AppleCallback = z.infer<typeof appleCallbackSchema>;

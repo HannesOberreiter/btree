@@ -4,8 +4,10 @@ import type {
   AuthLoginResponse,
   AuthLogoutResponse,
   AuthRegisterResponse,
+  PasskeyAuthenticationOptions,
   AuthResetRequestResponse
 } from '@/api/types';
+import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
 import type { RegisterUser, User } from '@/types';
 import { find } from 'lodash-es';
 import { useApiFetch } from '@/composables/useApi';
@@ -27,6 +29,22 @@ class AuthService {
       password: user.password
     });
     return api.post('/v1/auth/login', data) as Promise<AuthLoginResponse>;
+  }
+
+  passkeyOptions() {
+    const api = useApiFetch();
+    return api.post(
+      '/v1/auth/passkey/options',
+      {}
+    ) as Promise<PasskeyAuthenticationOptions>;
+  }
+
+  passkeyLogin(challengeId: string, response: AuthenticationResponseJSON) {
+    const api = useApiFetch();
+    return api.post('/v1/auth/passkey/verify', {
+      challengeId,
+      response
+    }) as Promise<AuthLoginResponse>;
   }
 
   /** Starts a read-only demo session. `altcha` is the captcha payload. */

@@ -155,6 +155,7 @@ class TimestampPlugin implements KyselyPlugin {
     'treatments_apiaries',
     'wax_operation_hives',
     'wax_operation_lines',
+    'webauthn_credentials',
   ]);
 
   private getTableName(node: any): string | null {

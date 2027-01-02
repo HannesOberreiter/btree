@@ -23,7 +23,7 @@ export class TestAgent {
   private cookieStore = new Map<string, string>();
   private baseUrl: string;
 
-  constructor() {
+  constructor(private forwardedFor?: string) {
     this.baseUrl = `http://localhost:${process.env.PORT}`;
   }
 
@@ -71,6 +71,7 @@ export class TestAgent {
       ...(!isForm && { 'Content-Type': process.env.CONTENT_TYPE! }),
       Accept: process.env.CONTENT_TYPE!,
       Origin: process.env.ORIGIN!,
+      ...(this.forwardedFor && { 'X-Forwarded-For': this.forwardedFor }),
     };
 
     const cookieHeader = this.buildCookieHeader();
@@ -140,8 +141,8 @@ export async function withTimeZone<T>(
   }
 }
 
-export function createAgent(): TestAgent {
-  return new TestAgent();
+export function createAgent(forwardedFor?: string): TestAgent {
+  return new TestAgent(forwardedFor);
 }
 
 export async function createAuthenticatedAgent(): Promise<TestAgent> {

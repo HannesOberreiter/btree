@@ -1,0 +1,8 @@
+<title>Nouvelle clé d’accès ajoutée</title>
+Cher apiculteur,
+
+une nouvelle clé d’accès nommée %passkey_name% a été ajoutée à votre compte b.tree.
+
+Si vous ne la reconnaissez pas, supprimez-la dans les paramètres de votre profil et changez immédiatement votre mot de passe : %base_url%setting/profile/passkeys%params%
+
+Si vous avez ajouté cette clé d’accès, aucune autre action n’est nécessaire.

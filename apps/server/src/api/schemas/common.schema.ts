@@ -12,6 +12,8 @@ export const jsonDateSchema = z.codec(
   },
 );
 
+export const base64urlSchema = z.string().regex(/^[A-Za-z0-9_-]+$/);
+
 /**
  * Compatibility schema for existing JSON endpoints whose response shape has
  * not been narrowed yet. Parsing unknown values leaves runtime output intact.

@@ -1,0 +1,8 @@
+<title>Neuer Passkey hinzugefügt</title>
+Liebe/r Imker/in,
+
+ein neuer Passkey mit dem Namen %passkey_name% wurde zu deinem b.tree-Konto hinzugefügt.
+
+Wenn du diesen Passkey nicht kennst, entferne ihn in deinen Profileinstellungen und ändere sofort dein Passwort: %base_url%setting/profile/passkeys%params%
+
+Wenn du diesen Passkey hinzugefügt hast, ist keine weitere Aktion nötig.
