@@ -19,6 +19,25 @@ This repository contains the b.tree server, the b.tree web app, the iOS app, and
 - [`apps/android`](apps/android) - Android app for the Play Store, a Trusted Web Activity around the web app.
   - Play Store: <https://play.google.com/store/apps/details?id=com.bnative>
 
+## Disposable lab
+
+`scripts/lab.sh` reuses the build, migration and seed steps of `scripts/e2e.sh`, but keeps a fresh web+API instance running until Ctrl+C instead of running Playwright and cleaning up immediately. It defaults to loopback only. To expose the disposable lab to a local scanner, set `LAB_HOST` to one specific IPv4 address assigned to your Mac; replace the TEST-NET-1 documentation address in this example:
+
+```bash
+LAB_HOST=192.0.2.76 ./scripts/lab.sh
+```
+
+**Warning:** a non-loopback `LAB_HOST` exposes the disposable web app and API to other hosts on that network. Use only a trusted, isolated network. Scanner configuration, credentials, and evidence stay outside this repository.
+
+Startup and Ctrl+C reset only the fixed `btree-app-lab` Compose project and its volumes, never the development database or `btree-test`; other project names are rejected. The script prints the exact web and API scopes and the log directory.
+
+Run the safety tests with a fake Docker CLI and a local TCP round-trip:
+
+```bash
+cd apps/web
+node --test scripts/lab.test.mjs
+```
+
 Related repositories:
 
 - [b.tree Database Infrastructure](https://github.com/HannesOberreiter/btree_database)
