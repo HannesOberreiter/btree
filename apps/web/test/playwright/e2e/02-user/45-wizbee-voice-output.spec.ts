@@ -84,9 +84,9 @@ const toggle = (page: Page) => page.locator('[data-cy="wizbee-voice-output"]');
 const speechButton = (page: Page) => page.locator('[data-cy="wizbee-speech"]');
 
 async function ask(page: Page) {
-  const answers = page.locator('.wizbee-chat__bubble--model');
+  const answers = page.locator('[data-cy="wizbee-answer"]');
   const count = await answers.count();
-  const input = page.locator('.wizbee-chat__input input');
+  const input = page.locator('[data-cy="wizbee-question"]');
   await input.fill('How many hives?');
   await input.press('Enter');
   await expect(answers).toHaveCount(count + 1);
@@ -121,7 +121,7 @@ test('reads the summary of each answer, and keeps the setting', async ({
   await expectPlaying(page);
   expect(asked[0].voice).toBe('en');
   expect(spoken).toEqual([{ text: 'The summary.', language: 'en' }]);
-  await expect(page.locator('.wizbee-chat__messages')).not.toContainText(
+  await expect(page.locator('[data-cy="wizbee-messages"]')).not.toContainText(
     'The summary.'
   );
 
@@ -143,7 +143,7 @@ test('stops and replays without a second request', async ({ page }) => {
 
 test('shows the play button again when the speech ends', async ({ page }) => {
   answerSpeech = route =>
-    route.fulfill({ contentType: 'audio/mpeg', body: wav(1) });
+    route.fulfill({ contentType: 'audio/mpeg', body: wav(3) });
   await toggle(page).click();
   await ask(page);
   await expectPlaying(page);
@@ -203,6 +203,35 @@ test('stops when the dialog closes', async ({ page }) => {
   await expect.poll(isPaused).toBe(true);
 });
 
+test('stays silent when the dialog closes before the answer arrives', async ({
+  page
+}) => {
+  let release = () => {};
+  const closed = new Promise<void>(resolve => (release = resolve));
+  await page.route('**/api/v1/wizbee/ask/stream', async route => {
+    await closed;
+    await route.fallback();
+  });
+  await page.goto('/sugar_water_calculator');
+  await page
+    .getByRole('button')
+    .filter({ has: page.locator('img[alt="WizBee"]') })
+    .click();
+  await toggle(page).click();
+  const input = page.locator('[data-cy="wizbee-question"]');
+  await input.fill('How many hives?');
+  await input.press('Enter');
+  await page.locator('[data-cy="btn-close-dialog"]').click();
+  await expect(toggle(page)).toHaveCount(0);
+
+  // The chat reads the usage again after the complete answer.
+  const usage = page.waitForRequest('**/api/v1/wizbee/usage*');
+  release();
+  await usage;
+  expect(asked).toHaveLength(1);
+  expect(spoken).toHaveLength(0);
+});
+
 test('keeps the text answer without an error when speech fails', async ({
   page
 }) => {
@@ -213,7 +242,7 @@ test('keeps the text answer without an error when speech fails', async ({
 
   await expectStopped(page);
   expect(spoken).toHaveLength(1);
-  await expect(page.locator('.wizbee-chat__messages')).toContainText(
+  await expect(page.locator('[data-cy="wizbee-messages"]')).toContainText(
     'The full answer.'
   );
   await expect(page.locator('.q-notification')).toHaveCount(0);

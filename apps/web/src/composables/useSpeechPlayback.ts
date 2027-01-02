@@ -42,6 +42,7 @@ export function useSpeechPlayback<T extends object>(
   // sounds on an element that a tap has started before.
   const audio = new Audio();
   let unlocked = false;
+  let disposed = false;
   let controller: AbortController | null = null;
 
   /** Call this in the handler of a tap, before an answer plays by itself. */
@@ -70,6 +71,10 @@ export function useSpeechPlayback<T extends object>(
 
   /** Rejects when the audio cannot be loaded or played, not after a stop. */
   async function play(message: T, text: string): Promise<void> {
+    // An answer can still arrive after the chat closes. Nobody could stop it.
+    if (disposed) {
+      return;
+    }
     stop();
     const current = new AbortController();
     controller = current;
@@ -111,7 +116,10 @@ export function useSpeechPlayback<T extends object>(
     urls.clear();
   }
 
-  onBeforeUnmount(clear);
+  onBeforeUnmount(() => {
+    disposed = true;
+    clear();
+  });
 
   return { active, isLoading, unlock, play, stop, clear };
 }

@@ -336,6 +336,33 @@ describe('WizBee voice output', () => {
       expect(speech).toEqual([{ type: 'speech', content: 'Fertig.' }]);
     });
 
+    it('passes the language of the request to the model', async () => {
+      mistral.stream.mockResolvedValue(
+        step({ content: '<spoken>Breve.</spoken>Lungo.' }),
+      );
+      const written: string[] = [];
+      const raw = {
+        getHeader: () => 'set',
+        setHeader: vi.fn(),
+        write: (line: string) => written.push(line),
+        end: vi.fn(),
+      };
+      const req = {
+        session: { user: { user_id: companyId, bee_id: beeId, rank: 1 } },
+        body: { question: 'Ciao', voice: 'it' },
+        headers: {},
+        log: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+      };
+      await WizBeeController.askWizBeeStream(req as never, { raw } as never);
+
+      expect(written.map((line) => JSON.parse(line))).toContainEqual({
+        type: 'speech',
+        content: 'Breve.',
+      });
+      const [system] = mistral.stream.mock.calls[0][0].messages;
+      expect(system.content).toContain('Write the spoken text in Italian');
+    });
+
     it('changes nothing without voice', async () => {
       mistral.stream.mockResolvedValue(step({ content: 'Lang. Mehr.' }));
       const chunks = await ask();

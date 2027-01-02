@@ -224,7 +224,11 @@ function onClear() {
     :class="{ 'wizbee-chat--dialog': props.isDialog }"
   >
     <!-- Chat messages area -->
-    <div ref="chatContainer" class="wizbee-chat__messages col q-pa-sm">
+    <div
+      ref="chatContainer"
+      class="wizbee-chat__messages col q-pa-sm"
+      data-cy="wizbee-messages"
+    >
       <q-resize-observer v-if="props.isDialog" @resize="scrollToBottom" />
       <!-- Empty state -->
       <div
@@ -281,6 +285,7 @@ function onClear() {
           <div v-else class="row justify-start">
             <div
               class="wizbee-chat__bubble wizbee-chat__bubble--model q-pa-sm q-px-md rounded-borders wizbee-chat__markdown"
+              data-cy="wizbee-answer"
               v-html="renderMarkdown(msg.content)"
             />
             <q-btn
@@ -389,6 +394,7 @@ function onClear() {
       <q-form @submit.prevent="onSubmit">
         <q-input
           v-model="question"
+          data-cy="wizbee-question"
           :placeholder="$t('askQuestion')"
           :maxlength="2000"
           :clearable="true"
