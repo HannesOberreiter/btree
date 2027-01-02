@@ -1305,7 +1305,7 @@ export interface paths {
           };
           content: {
             'application/json': {
-              activate: string;
+              activate?: string;
               email: string;
             };
           };

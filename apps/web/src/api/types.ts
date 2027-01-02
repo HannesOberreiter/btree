@@ -138,6 +138,8 @@ export type AuthDiscourseResponse =
   paths['/v1/auth/discourse']['get']['responses'][200]['content']['application/json'];
 export type AuthRegisterResponse =
   paths['/v1/auth/register']['post']['responses'][200]['content']['application/json'];
+export type PasskeySignUpResponse =
+  paths['/v1/auth/passkey/register']['post']['responses'][200]['content']['application/json'];
 export type AuthResetRequestResponse =
   paths['/v1/auth/reset']['post']['responses'][200]['content']['application/json'];
 export type AuthEmailResponse =

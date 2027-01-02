@@ -293,7 +293,12 @@ export default class AuthController {
     if (!mail) {
       throw httpErrors.Unauthorized('mail');
     }
-    return { email: pending.input.email, activate: reset };
+    // The activation key is emailed to the account owner. Only expose it
+    // outside production for the same E2E convenience as password reset.
+    return {
+      email: pending.input.email,
+      ...(env !== ENVIRONMENT.production && { activate: reset }),
+    };
   }
 
   static async passkeyOptions(_req: FastifyRequest, _reply: FastifyReply) {

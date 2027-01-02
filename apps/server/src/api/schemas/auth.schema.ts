@@ -135,6 +135,12 @@ export const registerResponseSchema = z.object({
   activate: z.string(),
 });
 
+export const passkeySignUpResponseSchema = z.object({
+  email: z.string(),
+  // Available only outside production for E2E activation.
+  activate: z.string().optional(),
+});
+
 export const loginResponseSchema = z.object({
   data: authenticatedUserResponseSchema,
 });

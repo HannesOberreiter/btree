@@ -28,6 +28,7 @@ import {
   passkeySignUpBodySchema,
   passkeySignUpOptionsBodySchema,
   passkeySignUpOptionsResponseSchema,
+  passkeySignUpResponseSchema,
   registerBodySchema,
   registerResponseSchema,
   resetPasswordBodySchema,
@@ -102,7 +103,7 @@ export default function routes(
       onRequest: passkeySignUpRateLimit,
       schema: {
         body: passkeySignUpBodySchema,
-        response: { 200: registerResponseSchema },
+        response: { 200: passkeySignUpResponseSchema },
       },
     },
     AuthController.passkeySignUp,

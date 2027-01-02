@@ -77,12 +77,28 @@ async function resetMail(db: Database, id: number) {
 
 async function resetPassword(db: Database, id: number, inputPassword: string) {
   const { salt, password } = await createHashedPassword(inputPassword);
-  // Password reset also confirms accounts for users missing activation mail.
-  await db
-    .updateTable('bees')
-    .set({ reset: '', state: 1, password, salt })
-    .where('id', '=', id)
-    .execute();
+  await db.transaction().execute(async (trx) => {
+    const user = await trx
+      .selectFrom('bees')
+      .select('state')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    // An inactive account has not completed e-mail verification. Do not let
+    // a passkey enrolled during sign-up survive recovery and activate it.
+    // Active accounts keep their passkeys when adding a password fallback.
+    if (user.state === 0) {
+      await trx
+        .deleteFrom('webauthn_credentials')
+        .where('bee_id', '=', id)
+        .execute();
+    }
+    // Password reset also confirms accounts for users missing activation mail.
+    await trx
+      .updateTable('bees')
+      .set({ reset: '', state: 1, password, salt })
+      .where('id', '=', id)
+      .execute();
+  });
   return db
     .selectFrom('bees')
     .selectAll()

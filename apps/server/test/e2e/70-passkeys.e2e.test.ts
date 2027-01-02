@@ -1195,4 +1195,38 @@ describe('passkey account recovery', () => {
     );
     expect(login.statusCode).toEqual(200);
   });
+
+  it('200 - reset removes a passkey from a pending account', async () => {
+    const { input, bee } = await registerPasskeyAccount(
+      'passkey-pending-recovery',
+    );
+    const agent = newAgent();
+    const requested = await doRequest(
+      agent,
+      'post',
+      '/api/v1/auth/reset',
+      null,
+      null,
+      { email: input.email },
+    );
+    expect(requested.statusCode).toEqual(200);
+    expect(requested.body.token).toEqual(expect.any(String));
+
+    const reset = await doRequest(
+      agent,
+      'patch',
+      '/api/v1/auth/reset',
+      null,
+      null,
+      { key: requested.body.token, password: 'new_password' },
+    );
+    expect(reset.statusCode).toEqual(200);
+
+    const stored = await db('bees').where('id', bee.id).first();
+    expect(stored.state).toEqual(1);
+    expect(stored.password).toMatch(/^\$argon2id\$/);
+    expect(
+      await db('webauthn_credentials').where('bee_id', bee.id),
+    ).toHaveLength(0);
+  });
 });

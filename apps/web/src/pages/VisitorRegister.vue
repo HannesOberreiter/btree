@@ -57,6 +57,7 @@ const passkeySupported =
   typeof window.PublicKeyCredential !== 'undefined';
 const backend = useBackend();
 const passkeyRegistration = ref<PasskeySignUpOptions | null>(null);
+let passkeyRevision = 0;
 
 /** For server selection we check if the user timezone is in America */
 const currentTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -213,9 +214,17 @@ function notifyPasskeyError(error: unknown) {
 }
 
 async function preparePasskeyRegistration(user: any) {
+  const revision = ++passkeyRevision;
   try {
-    passkeyRegistration.value = await AuthService.passkeySignUpOptions(user);
+    const options = await AuthService.passkeySignUpOptions(user);
+    if (revision !== passkeyRevision) {
+      return;
+    }
+    passkeyRegistration.value = options;
   } catch (error) {
+    if (revision !== passkeyRevision) {
+      return;
+    }
     passkeyRegistration.value = null;
     notifyPasskeyError(error);
   } finally {
@@ -254,6 +263,11 @@ async function onPasskeyCreate() {
   }
 }
 
+function invalidatePasskeyRegistration() {
+  passkeyRevision += 1;
+  passkeyRegistration.value = null;
+}
+
 watch(
   () => [
     state.company,
@@ -266,17 +280,10 @@ watch(
     state.newsletter,
     state.usePasskey
   ],
-  () => {
-    passkeyRegistration.value = null;
-  }
+  invalidatePasskeyRegistration
 );
 
-watch(
-  () => backend.state.value,
-  () => {
-    passkeyRegistration.value = null;
-  }
-);
+watch(() => backend.state.value, invalidatePasskeyRegistration);
 </script>
 
 <template>

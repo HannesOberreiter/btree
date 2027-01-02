@@ -99,3 +99,49 @@ test('register, activate and log in with a passkey', async ({
     await cdp.send('WebAuthn.disable');
   }
 });
+
+test('discards options requested before a form edit', async ({
+  page,
+  dataCy
+}) => {
+  let releaseRoute!: () => void;
+  const routeGate = new Promise<void>(resolve => {
+    releaseRoute = resolve;
+  });
+  let markRequestStarted!: () => void;
+  const requestStarted = new Promise<void>(resolve => {
+    markRequestStarted = resolve;
+  });
+  await page.route('**/api/v1/auth/passkey/register/options', async route => {
+    markRequestStarted();
+    await routeGate;
+    await route.continue();
+  });
+
+  await page.goto('/visitor/register');
+  await page.evaluate(() => localStorage.clear());
+  await page
+    .locator('[name="company.name"]')
+    .fill('Passkey Registration Company');
+  await page
+    .locator('[name=email]')
+    .fill('passkey-stale-' + Date.now() + '@btree.at');
+  await dataCy('input-use-passkey').click();
+  await dataCy('terms').click();
+  await dataCy('btn-terms').click();
+
+  const optionsResponse = page.waitForResponse(
+    response =>
+      response.url().endsWith('/api/v1/auth/passkey/register/options') &&
+      response.request().method() === 'POST'
+  );
+  await dataCy('btn-register-submit').click();
+  await requestStarted;
+  await page.locator('[name="company.name"]').fill('Changed company');
+  releaseRoute();
+  expect((await optionsResponse).status()).toBe(200);
+
+  await expect(dataCy('btn-register-submit')).toBeEnabled();
+  await expect(dataCy('btn-register-passkey-create')).toHaveCount(0);
+  await expect(dataCy('passkey-registration-ready')).toHaveCount(0);
+});

@@ -6,6 +6,7 @@ import type {
   AuthRegisterResponse,
   PasskeyAuthenticationOptions,
   PasskeySignUpOptions,
+  PasskeySignUpResponse,
   AuthResetRequestResponse
 } from '@/api/types';
 import type {
@@ -63,7 +64,7 @@ class AuthService {
     return api.post('/v1/auth/passkey/register', {
       challengeId,
       response
-    }) as Promise<AuthRegisterResponse>;
+    }) as Promise<PasskeySignUpResponse>;
   }
 
   passkeyLogin(challengeId: string, response: AuthenticationResponseJSON) {
