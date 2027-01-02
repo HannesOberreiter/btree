@@ -51,9 +51,9 @@ test('add, use and delete a passkey with a virtual authenticator', async ({
   try {
     await page.goto('/visitor/login');
     await page.evaluate(() => localStorage.clear());
-    await page.locator('[name=email]').fill(email);
-    await page.locator('[name=password]').fill(password);
-    await page.locator('button[type=submit]').click();
+    await dataCy('input-login-email').locator('input').fill(email);
+    await dataCy('input-login-password').locator('input').fill(password);
+    await dataCy('btn-login-submit').click();
     await expect(page.locator('header')).toBeVisible({ timeout: 50000 });
 
     await page.goto('/setting/profile/passkeys');
@@ -90,6 +90,28 @@ test('add, use and delete a passkey with a virtual authenticator', async ({
     await dataCy('btn-delete-passkey').click();
     await dataCy('btn-confirm-delete-passkey').click();
     await expect(dataCy('no-passkeys')).toBeVisible();
+
+    let registrationPosts = 0;
+    page.on('request', request => {
+      if (
+        request.url().endsWith('/api/v1/user/passkeys') &&
+        request.method() === 'POST'
+      ) {
+        registrationPosts++;
+      }
+    });
+    await page.route('**/api/v1/user/passkeys/options', async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.loginExpiresAt = new Date(Date.now() - 1000).toISOString();
+      await route.fulfill({ response, json: body });
+    });
+    await page.reload();
+    const staleAdd = dataCy('btn-add-passkey');
+    await expect(staleAdd).toBeEnabled();
+    await staleAdd.click();
+    await expect(dataCy('passkey-login-required')).toBeVisible();
+    expect(registrationPosts).toBe(0);
   } finally {
     await cdp.send('WebAuthn.removeVirtualAuthenticator', {
       authenticatorId

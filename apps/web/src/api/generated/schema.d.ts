@@ -14367,6 +14367,7 @@ export interface paths {
               } & {
                 [key: string]: unknown;
               })[];
+              loginExpiresAt: string;
               pubKeyCredParams: ({
                 alg: number;
                 type: string;

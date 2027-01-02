@@ -151,14 +151,17 @@ export default class UserController {
   }
 
   static async passkeyOptions(req: FastifyRequest, _reply: FastifyReply) {
-    requireFreshPasskeyLogin(req);
+    const loginExpiresAt = requireFreshPasskeyLogin(req);
     const options = await createPasskeyRegistrationOptions(
       KyselyServer.getInstance().db,
       req.session.user.bee_id,
     );
     req.session.passkeyChallenge = options.challenge;
     await req.session.save();
-    return options;
+    return {
+      ...options,
+      loginExpiresAt: new Date(loginExpiresAt).toISOString(),
+    };
   }
 
   static async get(req: FastifyRequest, _reply: FastifyReply) {

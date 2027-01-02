@@ -580,6 +580,12 @@ describe('passkey registration', () => {
       {},
     );
     expect(options.statusCode).toEqual(200);
+    const loginSession = await sessionRecord(beeId);
+    expect(options.body.loginExpiresAt).toEqual(
+      new Date(
+        Date.parse(loginSession.value.login_at) + 15 * 60 * 1000,
+      ).toISOString(),
+    );
     const credential = registration(options.body);
 
     const res = await doRequest(

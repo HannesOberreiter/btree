@@ -116,6 +116,7 @@ export const passkeyRegistrationOptionsBodySchema = z.object({});
 
 export const passkeyRegistrationOptionsResponseSchema = z.looseObject({
   challenge: z.string(),
+  loginExpiresAt: z.string(),
   rp: z.looseObject({ id: z.string(), name: z.string() }),
   user: z.looseObject({
     id: z.string(),

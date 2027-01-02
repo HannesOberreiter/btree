@@ -50,13 +50,14 @@ function parseTransports(value: unknown): string[] | undefined {
   }
 }
 
-export function requireFreshPasskeyLogin(req: FastifyRequest) {
+export function requireFreshPasskeyLogin(req: FastifyRequest): number {
   const loginAt = req.session.login_at
     ? Date.parse(req.session.login_at)
     : Number.NaN;
   if (!Number.isFinite(loginAt) || Date.now() - loginAt > FRESH_LOGIN_MS) {
     throw httpErrors.Forbidden('login_required');
   }
+  return loginAt + FRESH_LOGIN_MS;
 }
 
 export async function createAuthenticationOptions() {

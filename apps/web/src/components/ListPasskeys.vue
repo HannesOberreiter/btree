@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  PublicKeyCredentialCreationOptionsJSON,
-  RegistrationResponseJSON
-} from '@simplewebauthn/browser';
+import type { RegistrationResponseJSON } from '@simplewebauthn/browser';
 import { startRegistration } from '@simplewebauthn/browser';
 import { useQuasar } from 'quasar';
 import { onMounted, ref } from 'vue';
@@ -13,7 +10,7 @@ import { useApiFetch } from '@/composables/useApi';
 import { useDateFormat } from '@/composables/useDate';
 import { useNotification } from '@/composables/useNotification';
 import { passkeyErrorKey } from '@/helpers/passkey';
-import type { PasskeyResponse } from '@/api/types';
+import type { PasskeyRegistrationOptions, PasskeyResponse } from '@/api/types';
 
 const api = useApiFetch();
 const $q = useQuasar();
@@ -24,9 +21,7 @@ const useDate = useDateFormat();
 const items = ref<PasskeyResponse[]>([]);
 const loading = ref(true);
 const name = ref('');
-const registrationOptions = ref<PublicKeyCredentialCreationOptionsJSON | null>(
-  null
-);
+const registrationOptions = ref<PasskeyRegistrationOptions | null>(null);
 const optionsLoading = ref(false);
 const adding = ref(false);
 const loginRequired = ref(false);
@@ -63,7 +58,10 @@ async function prefetchRegistrationOptions() {
   }
   optionsLoading.value = true;
   try {
-    registrationOptions.value = await api.post('/v1/user/passkeys/options', {});
+    registrationOptions.value = (await api.post(
+      '/v1/user/passkeys/options',
+      {}
+    )) as PasskeyRegistrationOptions;
   } catch (error) {
     registrationOptions.value = null;
     notifyError(error);
@@ -78,11 +76,20 @@ async function addPasskey() {
     return;
   }
 
+  const { loginExpiresAt, ...optionsJSON } = options;
+  const expiresAt = Date.parse(loginExpiresAt);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    registrationOptions.value = null;
+    loginRequired.value = true;
+    notification.open('negative', t('profile.passkeyLoginRequired'), true);
+    return;
+  }
+
   adding.value = true;
   try {
     // Call WebAuthn before the first await so the user gesture is preserved.
     const response: RegistrationResponseJSON = await startRegistration({
-      optionsJSON: options
+      optionsJSON
     });
     await api.post('/v1/user/passkeys', {
       response,

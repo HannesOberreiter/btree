@@ -316,8 +316,12 @@ async function redirect() {
     <FormErrorMax v-if="submitCount >= 15" />
     <q-form v-else class="q-gutter-md" @submit.stop="onSubmit">
       <template v-if="!oauthLogin">
-        <FormInputEmail v-model="state.email" />
-        <FormUserPassword v-model:model-password="state.password" />
+        <div data-cy="input-login-email">
+          <FormInputEmail v-model="state.email" />
+        </div>
+        <div data-cy="input-login-password">
+          <FormUserPassword v-model:model-password="state.password" />
+        </div>
       </template>
       <FormDropdownServer />
       <q-card-actions class="">
@@ -339,6 +343,7 @@ async function redirect() {
           color="secondary"
           class="full-width text-white"
           :label="$t('login')"
+          data-cy="btn-login-submit"
           :disable="isSubmitting"
           :loading="isSubmitting"
           @click="forceDashboardRedirect = true"
