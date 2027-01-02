@@ -114,6 +114,30 @@ test('stop cancels on the server and still shows the running step', async ({
   await expect(dataCy('wizbee-stop')).toHaveCount(0);
 });
 
+test('does not read an answer aloud after stop', async ({ page, dataCy }) => {
+  const spoken: string[] = [];
+  await page.route('**/api/v1/wizbee/speech', route => {
+    spoken.push(route.request().url());
+    return route.fulfill({ status: 502, json: {} });
+  });
+  // The server has completed the answer already, so its end still arrives.
+  await page.route('**/api/v1/wizbee/ask/cancel', route =>
+    route.fulfill({ json: { cancelled: false } })
+  );
+  await dataCy('wizbee-voice-output').click();
+  await ask(page, 'How many hives?');
+  await send(page, { type: 'text', content: 'You have 3 hives.' });
+  const cancel = page.waitForResponse('**/api/v1/wizbee/ask/cancel');
+  await dataCy('wizbee-stop').click();
+  await cancel;
+  await send(page, { type: 'speech', content: 'Three hives.' });
+  await page.evaluate(() => (window as any).endAnswer());
+
+  await expect(dataCy('wizbee-stop')).toHaveCount(0);
+  await expect(dataCy('wizbee-speech')).toBeVisible();
+  expect(spoken).toHaveLength(0);
+});
+
 test('tells the user when stop does not reach the server', async ({
   page,
   dataCy

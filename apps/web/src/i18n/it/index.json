@@ -307,6 +307,7 @@
     "unknown": "Si è verificato un errore!",
     "validation": "Errore di convalida!",
     "voiceEmpty": "Impossibile comprendere la registrazione. Riprova.",
+    "voiceOutput": "La lettura vocale non è riuscita. Riprova.",
     "voicePermission": "Accesso al microfono negato. Consenti l'uso del microfono nelle impostazioni del browser.",
     "voiceUnsupported": "L'input vocale non è supportato da questo browser.",
     "wizbeeStop": "Impossibile fermare WizBee. Controlla se sono stati ancora salvati dei dati.",
@@ -849,6 +850,10 @@
     "name": "Iscrizione",
     "source": "Come ci hai trovato?",
     "success": "Registrato con successo, ti inviamo una e-mail ({msg}) per attivare il tuo account.",
+    "usePasskey": "Registrati con una passkey invece che con una password",
+    "continuePasskey": "Continua con una passkey",
+    "createPasskey": "Crea passkey",
+    "passkeyReady": "Seleziona «Crea passkey» per completare la registrazione. Se modifichi il modulo, dovrai ricominciare.",
     "terms": "Termini e Condizioni",
     "text": "Non hai un account?"
   },
@@ -975,6 +980,9 @@
   "visHint": "Invia e-mail per la data di scadenza del VIS Austria (Interessante solo per gli apicoltori austriaci).",
   "voice": {
     "autoStopped": "La registrazione si è interrotta automaticamente al termine del tempo consentito.",
+    "output": "Leggi le risposte ad alta voce",
+    "outputPlay": "Leggi il riassunto ad alta voce",
+    "outputStop": "Interrompi la lettura",
     "start": "Registra una domanda vocale",
     "stop": "Interrompi registrazione",
     "stopIn": "Interrompi registrazione (si ferma automaticamente tra {seconds} s)"

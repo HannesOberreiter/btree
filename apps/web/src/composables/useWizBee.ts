@@ -21,9 +21,18 @@ export interface ChatMessage {
   toolDone?: boolean;
   toolOutput?: string;
   toolInput?: string;
+  /** Short summary to read aloud. Only for answers with voice output. */
+  speech?: string;
 }
 
-export function useWizBee() {
+interface UseWizBeeOptions {
+  /** Ask for a spoken summary of each answer. */
+  voice?: () => boolean;
+  /** The spoken summary of an answer arrived. */
+  onSpeech?: (message: ChatMessage) => void;
+}
+
+export function useWizBee(options: UseWizBeeOptions = {}) {
   const api = useApiFetch();
   const { t } = useI18n();
   const authStore = useAuthUserStore();
@@ -39,6 +48,8 @@ export function useWizBee() {
   /** Connection and request ID of the running answer. */
   let abortController: AbortController | null = null;
   let requestId: string | null = null;
+  /** The user pressed Stop for the running answer, so do not read it aloud. */
+  let isStopRequested = false;
 
   const isPremium = computed(() => authStore.isPremium);
   const isDisabled = computed(
@@ -91,6 +102,14 @@ export function useWizBee() {
     return { text: res?.text ?? '', language: res?.language ?? null };
   }
 
+  function loadSpeech(text: string, signal: AbortSignal): Promise<Blob> {
+    return api.postForBlob(
+      '/v1/wizbee/speech',
+      { text, language: authStore.getLanguage ?? 'en' },
+      signal
+    );
+  }
+
   function clearChat() {
     discardAnswer();
     chatHistory.value = [];
@@ -130,11 +149,13 @@ export function useWizBee() {
     const controller = new AbortController();
     abortController = controller;
     requestId = uid();
+    isStopRequested = false;
 
     const body = {
       question: userQuestions.join('\n'),
       requestId,
-      history: chatHistory.value.slice(0, -userQuestions.length)
+      history: chatHistory.value.slice(0, -userQuestions.length),
+      ...(options.voice?.() ? { voice: authStore.getLanguage } : {})
     };
 
     try {
@@ -240,6 +261,16 @@ export function useWizBee() {
             modelText += json.content;
             upsertLastModelMessage(modelText);
           }
+
+          if (json.type === 'speech') {
+            const answer = chatHistory.value.at(-1);
+            if (answer?.role === 'model') {
+              answer.speech = json.content;
+              if (!isStopRequested) {
+                options.onSpeech?.(answer);
+              }
+            }
+          }
         }
 
         accumulated = newAccum;
@@ -306,6 +337,7 @@ export function useWizBee() {
       return;
     }
     isStopping.value = true;
+    isStopRequested = true;
     try {
       const cancelled = await cancelOnServer(id);
       // Not running: the end of the answer is already on its way.
@@ -335,6 +367,7 @@ export function useWizBee() {
     remainingPercent,
     fetchMonthlyUsage,
     transcribeAudio,
+    loadSpeech,
     sendQuestion,
     abortStream,
     clearChat

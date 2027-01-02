@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useLocalStorage } from '@vueuse/core';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { useQuasar } from 'quasar';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNotification } from '@/composables/useNotification';
+import { useSpeechPlayback } from '@/composables/useSpeechPlayback';
 import { useVoiceRecording } from '@/composables/useVoiceRecording';
-import { useWizBee } from '@/composables/useWizBee';
+import { type ChatMessage, useWizBee } from '@/composables/useWizBee';
 import { useAuthUserStore } from '@/stores/auth';
 
 const props = defineProps<{
@@ -70,6 +72,10 @@ const { t } = useI18n();
 const $q = useQuasar();
 const notify = useNotification();
 const authStore = useAuthUserStore();
+
+/** Read a short summary of each answer aloud. */
+const voiceOutput = useLocalStorage('wizbee-voice-output', false);
+
 const {
   question,
   chatHistory,
@@ -84,10 +90,56 @@ const {
   remainingPercent,
   fetchMonthlyUsage,
   transcribeAudio,
+  loadSpeech,
   sendQuestion,
   abortStream,
   clearChat
-} = useWizBee();
+} = useWizBee({
+  voice: () => voiceOutput.value,
+  onSpeech: message => {
+    if (!voiceOutput.value) {
+      return;
+    }
+    // The text answer is there, and its play button too. So an answer that
+    // cannot play by itself needs no error message.
+    playSpeech(message).catch(e => console.warn('WizBee speech', e));
+  }
+});
+
+const speech = useSpeechPlayback<ChatMessage>(loadSpeech);
+
+async function playSpeech(message: ChatMessage) {
+  await speech.play(message, message.speech!);
+}
+
+async function onToggleSpeech(message: ChatMessage) {
+  if (speech.active.value === message) {
+    speech.stop();
+    return;
+  }
+  try {
+    await playSpeech(message);
+  } catch {
+    notify.open('negative', t('error.voiceOutput'));
+  }
+}
+
+function onToggleVoiceOutput() {
+  voiceOutput.value = !voiceOutput.value;
+  if (voiceOutput.value) {
+    speech.unlock();
+  } else {
+    speech.stop();
+  }
+}
+
+/** A new question ends the speech of the last answer. Call it in the tap. */
+function prepareSpeech() {
+  speech.stop();
+  if (voiceOutput.value) {
+    speech.unlock();
+  }
+}
 
 const {
   isRecording: isVoiceRecording,
@@ -103,6 +155,7 @@ async function onToggleVoice() {
   if (isTranscribing.value) {
     return;
   }
+  prepareSpeech();
 
   if (!isVoiceSupported.value) {
     notify.open('negative', t('error.voiceUnsupported'));
@@ -183,15 +236,23 @@ onMounted(() => {
 });
 
 function onSubmit() {
+  prepareSpeech();
   sendQuestion();
 }
 
 function onExampleQuestion(example: string) {
+  prepareSpeech();
   question.value = example;
   sendQuestion();
 }
 
+function onStop() {
+  speech.stop();
+  abortStream();
+}
+
 function onClear() {
+  speech.clear();
   clearChat();
 }
 </script>
@@ -274,6 +335,31 @@ function onClear() {
               data-cy="wizbee-answer"
               v-html="renderMarkdown(msg.content)"
             />
+            <q-btn
+              v-if="msg.speech"
+              class="self-end q-ml-xs"
+              flat
+              round
+              dense
+              size="sm"
+              color="primary"
+              data-cy="wizbee-speech"
+              :icon="
+                speech.active.value === msg ? 'fas fa-stop' : 'fas fa-play'
+              "
+              :loading="speech.active.value === msg && speech.isLoading.value"
+              :title="
+                speech.active.value === msg
+                  ? $t('voice.outputStop')
+                  : $t('voice.outputPlay')
+              "
+              :aria-label="
+                speech.active.value === msg
+                  ? $t('voice.outputStop')
+                  : $t('voice.outputPlay')
+              "
+              @click="onToggleSpeech(msg)"
+            />
           </div>
         </div>
 
@@ -298,6 +384,21 @@ function onClear() {
     </div>
 
     <div class="wizbee-chat__status">
+      <!-- Voice output -->
+      <div v-if="isPremium" class="q-px-xs row justify-end">
+        <q-btn
+          flat
+          dense
+          no-caps
+          size="sm"
+          data-cy="wizbee-voice-output"
+          :icon="voiceOutput ? 'fas fa-volume-high' : 'fas fa-volume-xmark'"
+          :color="voiceOutput ? 'primary' : 'grey-6'"
+          :label="$t('voice.output')"
+          :aria-pressed="voiceOutput"
+          @click="onToggleVoiceOutput"
+        />
+      </div>
       <!-- Usage info -->
       <div v-if="monthlyUsage" class="q-px-sm q-pb-xs" data-cy="wizbee-usage">
         <div class="text-caption text-grey-6 row items-center q-gutter-x-sm">
@@ -376,7 +477,7 @@ function onClear() {
               :title="$t('stop')"
               :loading="isStopping"
               data-cy="wizbee-stop"
-              @click="abortStream"
+              @click="onStop"
             />
             <template v-else>
               <!-- Voice-to-text button: visible whenever the user isn't actively typing a question. -->

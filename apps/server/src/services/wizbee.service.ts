@@ -15,6 +15,13 @@ import { KyselyServer } from '../servers/kysely.server.js';
 import { Logger } from './logger.service.js';
 import { buildHistoryMessages } from './wizbee.history.service.js';
 import type { ChatMessage } from './wizbee.history.service.js';
+import {
+  buildSpokenPrompt,
+  type SpeechLanguage,
+  speechText,
+  spokenReminder,
+  SpokenFilter,
+} from './wizbee.speech.service.js';
 
 export type { ChatMessage };
 
@@ -115,6 +122,8 @@ Before create/update/delete, state details and ask confirmation:
 > - Amount: 2.86 kg per hive
 > Proceed?"
 
+Write the closing question in the language of the user's message: English "Proceed?", German "Soll ich das so eintragen?", French "Je continue ?", Italian "Procedo?".
+
 ### 4. Handle Errors
 If API call fails (e.g. Created 0 records):
 - Confirm IDs.
@@ -175,12 +184,12 @@ Wrong: "| Hive | Amount | Date |\n|------|--------|------|"
 ---
 
 ## Language & Style
-- Same language as user.
+- Answer in the language of the user's last message, from the first word to the closing question. An English message gets an English answer. Names, types and records are often German; they never change the language of the answer.
 - German: address the user informally with "du", "dein" and "dir". Never use "Sie", "Ihr" or "Ihnen" as forms of address.
 - Short but clear. Summary first.
 - Default answer: 3–6 bullets max, unless user asks for detail.
 - One idea per bullet. No long paragraphs.
-- End with "Need more details?" only when expansion is useful.
+- Offer more details at the end only when expansion is useful.
 - Use correct beekeeping terms: "3:2 sugar syrup", "Varroa treatment", "brood frames".
 - Complex multi-step action: summarize plan, then ask confirmation before execution.
 - No unasked best-practice dump. Stay on user's request.
@@ -196,7 +205,8 @@ export interface TokenUsage {
 }
 
 export interface StreamChunk {
-  type: 'text' | 'tool_call' | 'tool_result' | 'error' | 'done';
+  /** `speech`: short text to read aloud, only when voice output is on. */
+  type: 'text' | 'speech' | 'tool_call' | 'tool_result' | 'error' | 'done';
   content?: string;
   toolName?: string;
   toolInput?: unknown;
@@ -297,13 +307,14 @@ export class WizBeeAI {
     message: string,
     history: ChatMessage[] = [],
     signal?: AbortSignal,
+    voice?: SpeechLanguage,
   ): AsyncIterable<StreamChunk> {
     const usage: TokenUsage = {
       inputTokens: 0,
       outputTokens: 0,
       totalTokens: 0,
     };
-    yield* this.runAgent(usage, message, history, signal);
+    yield* this.runAgent(usage, message, history, signal, voice);
     usage.totalTokens = usage.inputTokens + usage.outputTokens;
     yield { type: 'done', usage };
   }
@@ -326,15 +337,22 @@ export class WizBeeAI {
     message: string,
     history: ChatMessage[],
     signal?: AbortSignal,
+    voice?: SpeechLanguage,
   ): AsyncIterable<StreamChunk> {
     const db = KyselyServer.getInstance().db;
     const tools = createWizBeeTools(db, this.context);
     const mistralTools = buildMistralTools(tools);
 
     const messages: any[] = [
-      { role: 'system', content: buildSystemPrompt() },
+      {
+        role: 'system',
+        content: buildSystemPrompt() + (voice ? buildSpokenPrompt(voice) : ''),
+      },
       ...buildHistoryMessages(history),
-      { role: 'user', content: message },
+      {
+        role: 'user',
+        content: message + (voice ? spokenReminder(voice) : ''),
+      },
     ];
 
     if (shouldPreloadBtreeDocs(message)) {
@@ -398,6 +416,7 @@ export class WizBeeAI {
         );
 
         let assistantText = '';
+        const spokenFilter = voice ? new SpokenFilter() : null;
         const toolCallBuf = new Map<number, AccumulatedToolCall>();
         let finishReason: string | null = null;
         let timedOut = false;
@@ -423,8 +442,11 @@ export class WizBeeAI {
             // Text delta
             const text = deltaText(delta?.content);
             if (text.length > 0) {
-              assistantText += text;
-              yield { type: 'text', content: text };
+              const visible = spokenFilter ? spokenFilter.push(text) : text;
+              if (visible) {
+                assistantText += visible;
+                yield { type: 'text', content: visible };
+              }
             }
 
             // Tool-call deltas: accumulate by index (Mistral may split args
@@ -479,6 +501,12 @@ export class WizBeeAI {
           }
         }
 
+        const heldBack = spokenFilter?.flush();
+        if (heldBack) {
+          assistantText += heldBack;
+          yield { type: 'text', content: heldBack };
+        }
+
         if (signal?.aborted) return;
 
         if (timedOut) {
@@ -499,6 +527,14 @@ export class WizBeeAI {
 
         // No tool calls → conversation complete.
         if (toolCalls.length === 0) {
+          // Sent only now: text before a tool call is not the answer, and
+          // reading it aloud could report a write that has not happened yet.
+          if (spokenFilter && assistantText) {
+            yield {
+              type: 'speech',
+              content: speechText(spokenFilter.spoken, assistantText),
+            };
+          }
           return;
         }
 

@@ -307,6 +307,7 @@
     "unknown": "An error occurred!",
     "validation": "Validation error!",
     "voiceEmpty": "Could not understand the recording. Please try again.",
+    "voiceOutput": "Voice output failed. Please try again.",
     "voicePermission": "Microphone access denied. Please allow microphone use in your browser settings.",
     "voiceUnsupported": "Voice input is not supported by this browser.",
     "wizbeeStop": "WizBee could not be stopped. Please check if it still saved any records.",
@@ -849,6 +850,10 @@
     "name": "Sign-Up",
     "source": "How did you find us?",
     "success": "Successfully registered. We are sending you an email ({msg}) to activate your account.",
+    "usePasskey": "Register with a passkey instead of a password",
+    "continuePasskey": "Continue with passkey",
+    "createPasskey": "Create passkey",
+    "passkeyReady": "Select 'Create passkey' to finish registration. If you change the form, you will need to continue again.",
     "terms": "Terms and Conditions",
     "text": "Don't have an account?"
   },
@@ -975,6 +980,9 @@
   "visHint": "Send emails for the Austrian VIS deadlines (only of interest for Austrian beekeepers).",
   "voice": {
     "autoStopped": "Recording automatically stopped after the time limit.",
+    "output": "Read answers aloud",
+    "outputPlay": "Read summary aloud",
+    "outputStop": "Stop reading",
     "start": "Record voice question",
     "stop": "Stop recording",
     "stopIn": "Stop recording (auto-stops in {seconds} s)"

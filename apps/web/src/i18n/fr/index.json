@@ -307,6 +307,7 @@
     "unknown": "Une erreur s'est produite!",
     "validation": "Erreur de validation!",
     "voiceEmpty": "Impossible de comprendre l'enregistrement. Veuillez réessayer.",
+    "voiceOutput": "La lecture vocale a échoué. Veuillez réessayer.",
     "voicePermission": "Accès au microphone refusé. Veuillez autoriser l'utilisation du microphone dans les paramètres de votre navigateur.",
     "voiceUnsupported": "La saisie vocale n'est pas prise en charge par ce navigateur.",
     "wizbeeStop": "Impossible d'arrêter WizBee. Veuillez vérifier si des données ont encore été enregistrées.",
@@ -849,6 +850,10 @@
     "name": "S'inscrire",
     "source": "Comment nous avez-vous trouvé?",
     "success": "Une fois inscrit, nous vous envoyons un e-mail ({msg}) pour activer votre compte.",
+    "usePasskey": "S’inscrire avec un passkey au lieu d’un mot de passe",
+    "continuePasskey": "Continuer avec un passkey",
+    "createPasskey": "Créer un passkey",
+    "passkeyReady": "Sélectionnez « Créer un passkey » pour terminer l’inscription. Si vous modifiez le formulaire, vous devrez recommencer.",
     "terms": "Termes et conditions",
     "text": "Vous n'avez pas de compte?"
   },
@@ -975,6 +980,9 @@
   "visHint": "Envoyer un e-mail pour les dates limites du VIS Autriche (seulement intéressant pour les apiculteurs autrichiens).",
   "voice": {
     "autoStopped": "L'enregistrement s'est arrêté automatiquement après la durée maximale.",
+    "output": "Lire les réponses à voix haute",
+    "outputPlay": "Lire le résumé à voix haute",
+    "outputStop": "Arrêter la lecture",
     "start": "Enregistrer une question vocale",
     "stop": "Arrêter l'enregistrement",
     "stopIn": "Arrêter l'enregistrement (arrêt automatique dans {seconds} s)"

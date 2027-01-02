@@ -12,9 +12,13 @@ import {
 } from '../../services/wizbee.run.service.js';
 import type { ChatMessage } from '../../services/wizbee.service.js';
 import { WizBeeAI } from '../../services/wizbee.service.js';
+import { synthesizeSpeech } from '../../services/wizbee.speech.service.js';
 import { transcribeAudio } from '../../services/wizbee.transcribe.service.js';
 import { isPremium } from '../modules/premium.module.js';
-import type { WizBeeStreamBody } from '../schemas/wizbee.schema.js';
+import type {
+  WizBeeSpeechBody,
+  WizBeeStreamBody,
+} from '../schemas/wizbee.schema.js';
 
 /**
  * Mistral pricing (per 1K tokens) for `mistral-large-4-0` (pinned in wizbee.service.ts).
@@ -28,6 +32,8 @@ const PRICE_PER_1K_INPUT_TOKENS_EUR = 0.0007 * SAFETY_MARGIN;
 const PRICE_PER_1K_OUTPUT_TOKENS_EUR = 0.0021 * SAFETY_MARGIN;
 /** `voxtral-mini-transcribe-3-0`: $0.0035 per audio minute, used as EUR. */
 const PRICE_PER_AUDIO_MINUTE_EUR = 0.0035 * SAFETY_MARGIN;
+/** `voxtral-mini-tts-3-1`: $13 per 1M characters, used as EUR. */
+const PRICE_PER_SPEECH_CHAR_EUR = 0.000013 * SAFETY_MARGIN;
 
 const CONTEXT_OVERFLOW_RE =
   /maximum context length|context[_ ]?length|too large|prompt contains \d+ tokens/i;
@@ -68,6 +74,11 @@ export function calculateTranscriptionCost(usage: {
     return calculateTokenCost(usage.promptTokens, usage.completionTokens);
   }
   return (usage.audioSeconds / 60) * PRICE_PER_AUDIO_MINUTE_EUR;
+}
+
+/** Calculate estimated cost of a spoken text in EUR. */
+export function calculateSpeechCost(text: string): number {
+  return text.length * PRICE_PER_SPEECH_CHAR_EUR;
 }
 
 /**
@@ -265,7 +276,12 @@ export default class WizBeeController {
     let tokensOutput = 0;
 
     try {
-      for await (const chunk of bot.chatStream(question, history, signal)) {
+      for await (const chunk of bot.chatStream(
+        question,
+        history,
+        signal,
+        body.voice,
+      )) {
         // Capture the token usage from the done chunk
         if (chunk.type === 'done' && chunk.usage) {
           tokensInput = chunk.usage.inputTokens;
@@ -401,5 +417,55 @@ export default class WizBeeController {
       text: result.text,
       language: result.language,
     };
+  }
+
+  /**
+   * Read the spoken summary of an answer aloud. Returns an MP3.
+   *
+   * Charged per character against the same monthly WizBee budget.
+   */
+  static async speakWizBeeText(req: FastifyRequest, reply: FastifyReply) {
+    const premium = await isPremium(
+      req.session.user.user_id,
+      KyselyServer.getInstance().db,
+    );
+    if (!premium) {
+      throw httpErrors.PaymentRequired(
+        'WizBee requires an active premium subscription',
+      );
+    }
+
+    const withinBudget = await checkMonthlyBudget(req.session.user.user_id);
+    if (!withinBudget) {
+      throw httpErrors.TooManyRequests(
+        'Monthly WizBee usage budget exceeded — resets at the start of next month',
+      );
+    }
+
+    const { text, language } = req.body as WizBeeSpeechBody;
+
+    let audio: Buffer;
+    try {
+      audio = await synthesizeSpeech(text, language);
+    } catch (error) {
+      req.log.error(error, 'WizBee speech failed');
+      throw httpErrors.BadGateway('Voice output failed');
+    }
+
+    // Log against the WizBee budget (best-effort).
+    try {
+      await logWizBeeRequest({
+        beeId: req.session.user.bee_id,
+        userId: req.session.user.user_id,
+        tokensInput: 0,
+        tokensOutput: 0,
+        costEur: calculateSpeechCost(text),
+        userRequest: `[speech] ${text}`,
+      });
+    } catch (error) {
+      req.log.error(error, 'Failed to log WizBee speech request');
+    }
+
+    return reply.type('audio/mpeg').send(audio);
   }
 }
