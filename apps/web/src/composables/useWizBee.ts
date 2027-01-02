@@ -325,11 +325,12 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
       return;
     }
     console.error(e);
+    const lostId = requestId;
     closeStream();
     error.value = errorText(e);
     void fetchMonthlyUsage();
     if (!(e instanceof RefusedError)) {
-      void recoverChat();
+      void recoverChat(lostId);
     }
   }
 
@@ -344,21 +345,18 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
   }
 
   /** The server completes an answer also when the connection is lost. */
-  async function recoverChat() {
+  async function recoverChat(lostId: string | null) {
     const id = chatId.value;
-    const lastQuestion = chatHistory.value.findLast(m => m.role === 'user');
-    if (!id || !lastQuestion) {
+    if (!id || !lostId) {
       return;
     }
     try {
       const chat = await fetchChat(id);
-      const saved = chat.messages.findLast(m => m.role === 'user');
-      // The question did not reach the server when it is not in the chat. A
-      // question with several lines is one message there.
+      // Without the question, it did not reach the server: keep the screen.
       if (
         chatId.value === id &&
         !requestId &&
-        saved?.content.endsWith(lastQuestion.content)
+        chat.messages.some(m => m.requestId === lostId)
       ) {
         showChat(chat);
       }

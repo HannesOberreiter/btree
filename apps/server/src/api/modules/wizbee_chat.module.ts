@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 
 import { shortenHistory } from '../../services/wizbee.history.service.js';
 import type { ChatMessage } from '../../services/wizbee.history.service.js';
+import { cancelChatRuns } from '../../services/wizbee.run.service.js';
 import type { StreamChunk } from '../../services/wizbee.service.js';
 import type { Database } from '../../types/database.types.js';
 
@@ -68,11 +69,14 @@ export async function getChat(db: Database, owner: ChatOwner, chatId: string) {
   };
 }
 
+/** Delete a chat and stop its running answer and its waiting questions. */
 export async function deleteChat(
   db: Database,
   owner: ChatOwner,
   chatId: string,
 ): Promise<boolean> {
+  // First: a waiting question would create the chat again.
+  cancelChatRuns(owner.beeId, chatId);
   const result = await db
     .deleteFrom('wizbee_chats')
     .where('bee_id', '=', owner.beeId)
@@ -131,8 +135,13 @@ export async function saveQuestion(
   chatId: string,
   question: string,
   clientHistory: ChatMessage[],
+  requestId?: string,
 ): Promise<ChatMessage[]> {
-  const message: ChatMessage = { role: 'user', content: question };
+  const message: ChatMessage = {
+    role: 'user',
+    content: question,
+    ...(requestId && { requestId }),
+  };
   const before = await appendMessages(db, owner, chatId, [message]);
   if (before) return before;
 

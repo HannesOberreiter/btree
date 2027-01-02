@@ -15487,6 +15487,7 @@ export interface paths {
               lastActivity: number;
               messages: {
                 content: string;
+                requestId?: string;
                 /** @enum {string} */
                 role: 'user' | 'model' | 'tool';
                 speech?: string;

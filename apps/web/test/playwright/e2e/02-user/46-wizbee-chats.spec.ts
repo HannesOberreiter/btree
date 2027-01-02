@@ -7,7 +7,7 @@ interface Chat {
   title: string;
   lastActivity: number;
   runningRequestId: string | null;
-  messages: { role: string; content: string }[];
+  messages: { role: string; content: string; requestId?: string }[];
 }
 
 /** The chats on the server, as all devices of the user see them. */
@@ -245,7 +245,13 @@ test('gets the complete answer after a lost connection', async ({
   await page.goto('/wizbee');
   await page.route('**/api/v1/wizbee/ask/stream', route => {
     const body = route.request().postDataJSON();
-    chats.push(chat(body.chatId, 0, body.question));
+    const saved = chat(body.chatId, 0, body.question);
+    saved.messages[0] = {
+      role: 'user',
+      content: body.question,
+      requestId: body.requestId
+    };
+    chats.push(saved);
     return route.abort();
   });
   await ask(page, 'In the apiary');
@@ -257,17 +263,20 @@ test('keeps the question on the screen when the server did not get it', async ({
   page,
   dataCy
 }) => {
-  chats = [chat('recent', 1, 'Recent question')];
+  // The same text as an earlier question, like a second "Yes".
+  chats = [chat('recent', 1, 'Yes')];
   await page.goto('/wizbee');
   await expect(dataCy('wizbee-answer')).toHaveCount(1);
   await page.route('**/api/v1/wizbee/ask/stream', route => route.abort());
   const recovery = page.waitForResponse('**/wizbee/chats/recent');
-  await ask(page, 'Lost question');
+  await ask(page, 'Yes');
   await recovery;
   // Time for a wrong replacement of the chat.
   await page.waitForTimeout(200);
   await expect(dataCy('wizbee-error')).toContainText(t('error.unknown'));
-  await expect(dataCy('wizbee-messages')).toContainText('Lost question');
+  await expect(
+    dataCy('wizbee-messages').getByText('Yes', { exact: true })
+  ).toHaveCount(2);
 });
 
 test('shows why the server refuses a question', async ({ page, dataCy }) => {

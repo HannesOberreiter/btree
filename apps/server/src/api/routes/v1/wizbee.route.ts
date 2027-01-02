@@ -4,7 +4,6 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ROLES } from '../../../config/constants.config.js';
 import { KyselyServer } from '../../../servers/kysely.server.js';
 import {
-  cancelChatRuns,
   cancelWizBeeRun,
   runningRequestId,
 } from '../../../services/wizbee.run.service.js';
@@ -167,19 +166,16 @@ export default function routes(
         response: { 200: wizBeeChatDeleteResponse },
       },
     },
-    async (request) => {
-      const beeId = request.session.user.bee_id;
-      const { chatId } = request.params;
-      // First: a waiting question would create the chat again.
-      cancelChatRuns(beeId, chatId);
-      return {
-        deleted: await deleteChat(
-          KyselyServer.getInstance().db,
-          { beeId, companyId: request.session.user.user_id },
-          chatId,
-        ),
-      };
-    },
+    async (request) => ({
+      deleted: await deleteChat(
+        KyselyServer.getInstance().db,
+        {
+          beeId: request.session.user.bee_id,
+          companyId: request.session.user.user_id,
+        },
+        request.params.chatId,
+      ),
+    }),
   );
 
   // Register WizBee tools routes

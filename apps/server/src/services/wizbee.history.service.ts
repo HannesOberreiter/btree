@@ -9,6 +9,8 @@ export interface ChatMessage {
   toolInput?: string;
   /** Short summary to read aloud. */
   speech?: string;
+  /** Only for a saved question: the request that sent it. */
+  requestId?: string;
 }
 
 interface HistoryToolCall {

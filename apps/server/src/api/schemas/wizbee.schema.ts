@@ -63,6 +63,8 @@ export const wizBeeChatResponse = wizBeeChatListItem.extend({
       toolOutput: z.string().optional(),
       toolInput: z.string().optional(),
       speech: z.string().optional(),
+      /** Of a question: the request that sent it. */
+      requestId: z.string().optional(),
     }),
   ),
 });

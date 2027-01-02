@@ -284,7 +284,14 @@ export default class WizBeeController {
     // Not for a stopped question: its chat can be deleted already.
     if (chatId && !signal.aborted) {
       try {
-        history = await saveQuestion(db, owner, chatId, question, history);
+        history = await saveQuestion(
+          db,
+          owner,
+          chatId,
+          question,
+          history,
+          body.requestId,
+        );
       } catch (error) {
         req.log.error(
           { code: databaseErrorCode(error) },

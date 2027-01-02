@@ -240,7 +240,7 @@ describe('WizBee chat of an answer', () => {
 
     expect(runningRequestId(owner.beeId, chatId)).toBeNull();
     expect((await getChat(db, owner, chatId)).messages).toEqual([
-      { role: 'user', content: 'Hello' },
+      { role: 'user', content: 'Hello', requestId },
       { role: 'model', content: 'The first half' },
     ]);
   });
@@ -277,6 +277,44 @@ describe('WizBee chat of an answer', () => {
       (await getChat(db, owner, chatId)).messages.map((m) => m.content),
     ).toEqual(['Question 1', 'Answer 1', 'Question 2', 'Answer 2']);
     expect(mistral.stream).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a chat deleted with a running answer and a waiting question', async () => {
+    const chatId = randomUUID();
+    mistral.stream.mockImplementation(async (_body, { signal }) =>
+      (async function* () {
+        yield textEvent('The first half');
+        await new Promise((_resolve, reject) => {
+          const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+          if (signal.aborted) abort();
+          signal.addEventListener('abort', abort);
+        });
+      })(),
+    );
+    const waiting: Promise<void>[] = [];
+    await ask({ chatId, question: 'Question 1' }, async (chunk) => {
+      if (chunk.type !== 'text') return;
+      waiting.push(ask({ chatId, question: 'Question 2' }));
+      expect(await deleteChat(db, owner, chatId)).toBe(true);
+    });
+    await Promise.all(waiting);
+
+    expect(waiting).toHaveLength(1);
+    expect(mistral.stream).toHaveBeenCalledTimes(1);
+    await expect(getChat(db, owner, chatId)).rejects.toMatchObject({
+      statusCode: 404,
+    });
+  });
+
+  it('saves the request ID of a question', async () => {
+    const [chatId, requestId] = [randomUUID(), randomUUID()];
+    mistral.stream.mockResolvedValueOnce(events(textEvent('Hello')));
+    await ask({ chatId, requestId, question: 'Yes' });
+    expect((await getChat(db, owner, chatId)).messages[0]).toEqual({
+      role: 'user',
+      content: 'Yes',
+      requestId,
+    });
   });
 
   it('saves the spoken summary with the answer', () => {
@@ -389,11 +427,11 @@ describe('WizBee turns in one chat', () => {
 
   it('does not wait for another account with the same chat ID', async () => {
     const chatId = randomUUID();
-    register('first', chatId);
+    const first = register('first', chatId);
     register('other', chatId, owner.beeId + 1);
     expect(await waitForTurn(owner.beeId + 1, 'other', 20)).toBe('ready');
     cancelChatRuns(owner.beeId + 1, chatId);
-    expect(cancelWizBeeRun(owner.beeId, 'first')).toBe(true);
+    expect(first.signal.aborted).toBe(false);
     finishWizBeeRun(owner.beeId, 'first');
     finishWizBeeRun(owner.beeId + 1, 'other');
   });
@@ -511,8 +549,13 @@ describe('WizBee chat deletion', () => {
         .execute();
     }
 
+    // A chat that stayed without a membership.
+    const left = { ...old, companyId: owner.companyId };
+    await saveQuestion(db, left, randomUUID(), 'Hello', []);
+
     await cleanupDatabase(db);
 
+    expect(await chatCount(left)).toBe(0);
     expect((await listChats(db, old)).map((chat) => chat.id)).toEqual([kept]);
   });
 });
