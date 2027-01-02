@@ -6,9 +6,6 @@ settings:
 
 packageExtensionsChecksum: sha256-82+ksWZpiKenqUG0wgXUialBeQvgCDNBvePcwU9CI8Y=
 
-patchedDependencies:
-  mollie-api-typescript@1.13.13: 6e7cdc99f4a231edf7f2933a0916672f1eec018798c41fcbf70f96661ce7e314
-
 importers:
 
   .:
@@ -111,7 +108,7 @@ importers:
         version: 4.18.1
       mollie-api-typescript:
         specifier: ^1.13.13
-        version: 1.13.13(patch_hash=6e7cdc99f4a231edf7f2933a0916672f1eec018798c41fcbf70f96661ce7e314)
+        version: 1.13.13
       mysql:
         specifier: ^2.18.1
         version: 2.18.1
@@ -3879,7 +3876,7 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  mollie-api-typescript@1.13.13(patch_hash=6e7cdc99f4a231edf7f2933a0916672f1eec018798c41fcbf70f96661ce7e314):
+  mollie-api-typescript@1.13.13:
     dependencies:
       zod: 4.6.7
 
