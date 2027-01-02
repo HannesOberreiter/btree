@@ -7,8 +7,19 @@ import type { Knex } from 'knex';
 import knex from 'knex';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import {
+  deleteCompany,
+  deleteUser,
+} from '../../src/api/modules/account_deletion.module.js';
+import {
+  deleteSessions,
+  listSessionKeys,
+} from '../../src/api/modules/session.module.js';
 import { hashPassword } from '../../src/api/utils/password.util.js';
+import { ROLES } from '../../src/config/constants.config.js';
 import { knexConfig } from '../../src/config/environment.config.js';
+import { KyselyServer } from '../../src/servers/kysely.server.js';
+import { RedisServer } from '../../src/servers/redis.server.js';
 import type { TestAgent } from '../utils.js';
 import { createAgent, doQueryRequest, doRequest } from '../utils.js';
 
@@ -26,6 +37,7 @@ function newUser(prefix: string) {
 }
 
 describe('account security', () => {
+  const redis = new RedisServer();
   let db: Knex;
 
   async function register(user: ReturnType<typeof newUser>) {
@@ -66,12 +78,14 @@ describe('account security', () => {
     return res.statusCode;
   }
 
-  beforeAll(() => {
+  beforeAll(async () => {
     db = knex(knexConfig);
+    await redis.start();
   });
 
   afterAll(async () => {
     await db.destroy();
+    await redis.stop();
   });
 
   describe('password length', () => {
@@ -288,5 +302,146 @@ describe('account security', () => {
       expect(await ping(other1)).toEqual(401);
       expect(await ping(other2)).toEqual(401);
     });
+  });
+
+  describe('account deletion', () => {
+    it('ends all web sessions and preserves the other shared-workspace member', async () => {
+      const suffix = Date.now();
+      const owner = {
+        ...newUser('deleteowner'),
+        name: `DeleteOwner${suffix}`,
+      };
+      const member = {
+        ...newUser('deletemember'),
+        name: `DeleteMember${suffix}`,
+      };
+      const beeIds = new Set<number>();
+      const companyIds = new Set<number>();
+
+      const collectFixtures = async () => {
+        const bees = await db('bees')
+          .whereIn('email', [owner.email, member.email])
+          .select('id');
+        for (const bee of bees) beeIds.add(bee.id);
+        const companies = await db('companies')
+          .whereIn('name', [owner.name, member.name])
+          .select('id');
+        for (const company of companies) companyIds.add(company.id);
+      };
+
+      try {
+        await register(owner);
+        await register(member);
+        await collectFixtures();
+
+        const ownerBee = await db('bees')
+          .where('email', owner.email)
+          .first('id');
+        const memberBee = await db('bees')
+          .where('email', member.email)
+          .first('id');
+        const ownerMembership = await db('company_bee')
+          .where('bee_id', ownerBee.id)
+          .first('user_id');
+        const memberMembership = await db('company_bee')
+          .where('bee_id', memberBee.id)
+          .first('user_id');
+        companyIds.add(ownerMembership.user_id);
+        companyIds.add(memberMembership.user_id);
+
+        const ownerAgent = await login(owner.email, PASSWORD);
+        const memberAgent = await login(member.email, PASSWORD);
+        const otherMemberAgent = await login(member.email, PASSWORD);
+        await db('company_bee').insert({
+          bee_id: memberBee.id,
+          user_id: ownerMembership.user_id,
+          rank: ROLES.admin,
+        });
+        const change = await doRequest(
+          memberAgent,
+          'patch',
+          '/api/v1/user/company',
+          null,
+          null,
+          { saved_company: ownerMembership.user_id },
+        );
+        expect(change.statusCode).toEqual(200);
+        const readBefore = await doQueryRequest(
+          memberAgent,
+          '/api/v1/company/count',
+          null,
+          null,
+          null,
+        );
+        expect(readBefore.statusCode).toEqual(200);
+
+        const res = await doRequest(
+          memberAgent,
+          'patch',
+          '/api/v1/user/delete',
+          null,
+          null,
+          { password: PASSWORD },
+        );
+        expect(res.statusCode).toEqual(200);
+        const authPing = await doQueryRequest(
+          memberAgent,
+          '/api/v1/auth/ping',
+          null,
+          null,
+          null,
+        );
+        expect(authPing.statusCode).toEqual(401);
+        expect(await ping(memberAgent)).toEqual(401);
+        expect(await ping(otherMemberAgent)).toEqual(401);
+        expect(await listSessionKeys(memberBee.id)).toEqual([]);
+
+        const readAfter = await doQueryRequest(
+          memberAgent,
+          '/api/v1/company/count',
+          null,
+          null,
+          null,
+        );
+        expect(readAfter.statusCode).toEqual(401);
+        const writeAfter = await doRequest(
+          memberAgent,
+          'patch',
+          '/api/v1/company',
+          null,
+          null,
+          { name: `DeletedWrite${suffix}` },
+        );
+        expect(writeAfter.statusCode).toEqual(401);
+
+        const ownerRead = await doQueryRequest(
+          ownerAgent,
+          '/api/v1/company/count',
+          null,
+          null,
+          null,
+        );
+        expect(ownerRead.statusCode).toEqual(200);
+        const ownerWrite = await doRequest(
+          ownerAgent,
+          'patch',
+          '/api/v1/company',
+          null,
+          null,
+          { name: `SharedOwner${suffix}` },
+        );
+        expect(ownerWrite.statusCode).toEqual(200);
+        expect(ownerWrite.body.name).toEqual(`SharedOwner${suffix}`);
+        expect(await ping(ownerAgent)).toEqual(200);
+      } finally {
+        await collectFixtures();
+        for (const beeId of beeIds) await deleteSessions(beeId);
+        const kysely = KyselyServer.getInstance().db;
+        for (const beeId of beeIds) await deleteUser(kysely, beeId);
+        for (const companyId of companyIds) {
+          await deleteCompany(kysely, companyId);
+        }
+      }
+    }, 30000);
   });
 });
