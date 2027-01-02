@@ -182,6 +182,51 @@ export async function cleanupDatabase(db: Kysely<DB>) {
         LEFT JOIN bees ON bees.id = wizbee_requests.bee_id
         WHERE companies.id IS NULL OR bees.id IS NULL
       `);
+      cleanup.charges = await affected(sql`
+        DELETE charges FROM charges
+        LEFT JOIN companies ON companies.id = charges.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.todos = await affected(sql`
+        DELETE todos FROM todos
+        LEFT JOIN companies ON companies.id = todos.user_id
+        WHERE companies.id IS NULL
+      `);
+      // The foreign keys between the wax tables are RESTRICT, so the order
+      // matters: counts and lines, lots, operations, then the types. The hive
+      // links cascade with the operations.
+      cleanup.wax_inventory_counts = await affected(sql`
+        DELETE wax_inventory_counts FROM wax_inventory_counts
+        INNER JOIN wax_operations ON wax_operations.id = wax_inventory_counts.operation_id
+        LEFT JOIN companies ON companies.id = wax_operations.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.wax_operation_lines = await affected(sql`
+        DELETE wax_operation_lines FROM wax_operation_lines
+        INNER JOIN wax_operations ON wax_operations.id = wax_operation_lines.operation_id
+        LEFT JOIN companies ON companies.id = wax_operations.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.wax_lots = await affected(sql`
+        DELETE wax_lots FROM wax_lots
+        LEFT JOIN companies ON companies.id = wax_lots.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.wax_operations = await affected(sql`
+        DELETE wax_operations FROM wax_operations
+        LEFT JOIN companies ON companies.id = wax_operations.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.wax_products = await affected(sql`
+        DELETE wax_products FROM wax_products
+        LEFT JOIN companies ON companies.id = wax_products.user_id
+        WHERE companies.id IS NULL
+      `);
+      cleanup.wax_origin_types = await affected(sql`
+        DELETE wax_origin_types FROM wax_origin_types
+        LEFT JOIN companies ON companies.id = wax_origin_types.user_id
+        WHERE companies.id IS NULL
+      `);
       cleanup.Feed = await affected(sql`
         DELETE feeds FROM feeds
         LEFT JOIN hives ON hives.id = feeds.hive_id
