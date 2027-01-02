@@ -11,6 +11,7 @@ const config = vi.hoisted(() => ({
 
 const tasks = vi.hoisted(() => ({
   cleanup: vi.fn<() => Promise<unknown>>(),
+  feedback: vi.fn<() => Promise<unknown>>(),
   deletion: vi.fn<() => Promise<unknown>>(),
   vis: vi.fn<() => Promise<unknown>>(),
   premium: vi.fn<() => Promise<unknown>>(),
@@ -28,6 +29,9 @@ vi.mock('../../src/api/modules/maintenance.module.js', () => ({
   reminderDeletion: tasks.deletion,
   reminderPremium: tasks.premium,
   reminderVIS: tasks.vis,
+}));
+vi.mock('../../src/api/modules/wizbee_feedback.module.js', () => ({
+  deleteOldChatFeedback: tasks.feedback,
 }));
 vi.mock('../../src/api/modules/demo.module.js', () => ({
   rebuildDemo: tasks.demo,
@@ -102,6 +106,12 @@ it.each(['deletion', 'vis', 'observations'] as const)(
     ]);
   },
 );
+
+it('deletes old WizBee feedback also when the cleanup fails', async () => {
+  tasks.cleanup.mockRejectedValueOnce(new Error('foreignKey'));
+  await expect(Cron.getInstance().run()).rejects.toThrow('foreignKey');
+  expect(tasks.feedback).toHaveBeenCalledOnce();
+});
 
 it('still imports Aethina tumida after a failed Vespa velutina import', async () => {
   tasks.observations.mockRejectedValueOnce(new Error('provider failed'));

@@ -11,6 +11,7 @@ import {
   reminderPremium,
   reminderVIS,
 } from '../api/modules/maintenance.module.js';
+import { deleteOldChatFeedback } from '../api/modules/wizbee_feedback.module.js';
 import { cronjobTimer, isChild } from '../config/environment.config.js';
 import { KyselyServer } from '../servers/kysely.server.js';
 import { Logger } from './logger.service.js';
@@ -143,6 +144,11 @@ export class Cron {
       label: 'CronJob',
     });
     const db = KyselyServer.getInstance().db;
+    // Before and apart from the big cleanup: an error there stops the run.
+    await this.timed('deleteOldChatFeedback', () => deleteOldChatFeedback(db))
+      .then((res) => this.Logging(res))
+      .catch((error) => this.logTaskError('deleteOldChatFeedback', error));
+
     this.Logging(
       await this.timed('cleanupDatabase', () => cleanupDatabase(db)),
     );

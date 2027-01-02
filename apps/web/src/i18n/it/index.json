@@ -429,7 +429,7 @@
     "table-treatment": "Nella tabella dei trattamenti puoi gestire o esportare i tuoi trattamenti. Puoi ripristinare un'attività eliminata fino a 30 giorni dopo l'eliminazione. Il campo di ricerca cerca nelle colonne alveare, tipo e malattia.",
     "table-virgin": "Come la tabella delle regine, ma questa tabella mostra solo regine senza alveare. Serve come luogo di attesa per le regine nei tuoi nuclei di fecondazione. Poi puoi aggiungerle rapidamente alle tue colonie, o segnarle come vendute e renderle inattive (ad es. con un valore del menu a tendina come la linea di allevamento, o con il campo note).",
     "table-wax": "Il ciclo della cera documenta i flussi di cera dell'azienda separatamente dal magazzino generale. Il riepilogo per prodotto mostra la scorta totale e il numero di lotti. Scorte e lotti contiene i singoli lotti; Operazioni registra cera propria, acquisti, lavorazioni, lavorazioni conto terzi, utilizzi e vendite. Le lavorazioni conservano entrate, uscite e differenza di quantità. I prodotti e i tipi di origine possono essere creati direttamente dai menu a discesa. La selezione degli alveari di origine è facoltativa, ma la produzione di cera propria richiede un tipo di origine. È possibile mostrare i lotti vuoti ed esportare tutti i dati in CSV. Inventario / rettifica scorte registra la scorta iniziale o le quantità effettivamente conteggiate e calcola la rettifica alla data selezionata. Usa una contropartita tracciabile per correggere un’operazione precedente. L'eliminazione definitiva è riservata agli amministratori e non può essere annullata.",
-    "wizbee": "WizBee è un wrapper per un LLM (Large Language Model). Le tue domande e i tuoi dati vengono inviati al fornitore LLM (Mistral AI). Utilizzando questa funzione accetti che i tuoi dati vengano trasmessi ed elaborati dal fornitore LLM. Consulta la loro informativa sulla privacy."
+    "wizbee": "WizBee è un wrapper per un LLM (Large Language Model). Le tue domande e i tuoi dati vengono inviati al fornitore LLM (Mistral AI). Utilizzando questa funzione accetti che i tuoi dati vengano trasmessi ed elaborati dal fornitore LLM. Consulta la loro informativa sulla privacy. Per migliorare WizBee contiamo argomenti, errori e valutazioni, senza il tuo nome e senza il testo della chat."
   },
   "hideColonyCount": "Nascondi il numero di colonie",
   "hint": "Suggerimento",
@@ -1057,5 +1057,16 @@
   "yearly": "Annuale",
   "yellow": "Giallo",
   "yes": "Sì",
-  "since": "dal"
+  "since": "dal",
+  "wizbeeFeedback": {
+    "comment": "Cosa non andava? (facoltativo)",
+    "down": "Risposta sbagliata",
+    "hint": "Viene inviato a b.tree esattamente questo testo, così possiamo migliorare WizBee. Può contenere nomi presenti nei tuoi dati. Lo eliminiamo dopo 12 mesi o insieme al tuo account.",
+    "send": "Invia questa chat a b.tree",
+    "step": "Passaggio",
+    "submit": "Invia",
+    "thanks": "Grazie, il tuo feedback ci aiuta a migliorare WizBee.",
+    "up": "Buona risposta",
+    "you": "Tu"
+  }
 }

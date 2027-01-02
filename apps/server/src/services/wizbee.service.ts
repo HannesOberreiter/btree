@@ -212,6 +212,8 @@ export interface StreamChunk {
   toolInput?: unknown;
   toolOutput?: unknown;
   usage?: TokenUsage;
+  /** Reason of an `error`, for the statistics. */
+  errorCode?: 'timeout' | 'too_many_steps';
 }
 
 /** Rough token count for a Mistral call that ends without a usage report. */
@@ -517,6 +519,7 @@ export class WizBeeAI {
           );
           yield {
             type: 'error',
+            errorCode: 'timeout',
             content:
               'The AI provider did not respond in time. Please try again in a moment.',
           };
@@ -611,6 +614,7 @@ export class WizBeeAI {
       // Fell out of the loop without a natural stop → too many tool steps.
       yield {
         type: 'error',
+        errorCode: 'too_many_steps',
         content: `Agent exceeded the maximum of ${MAX_AGENT_STEPS} tool-calling steps. Please try a more specific question.`,
       };
     } catch (error) {

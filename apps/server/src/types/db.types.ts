@@ -1514,6 +1514,39 @@ export interface WebauthnCredentials {
   transports: Generated<string | null>;
 }
 
+export interface WizbeeDailyStats {
+  day: Date;
+  /**
+   * Result, rating, or tool name with error code
+   */
+  detail: string;
+  id: Generated<number>;
+  language: string;
+  metric: string;
+  topic: string;
+  total: Generated<number>;
+}
+
+export interface WizbeeFeedback {
+  /**
+   * Sender
+   */
+  bee_id: number;
+  comment: Generated<string | null>;
+  created_at: Generated<Date>;
+  id: Generated<number>;
+  language: string;
+  /**
+   * JSON array of role and content
+   */
+  messages: string;
+  topic: string;
+  /**
+   * Company
+   */
+  user_id: number;
+}
+
 export interface WizbeeRequests {
   bee_id: Generated<number | null>;
   cost_eur: Generated<Decimal | null>;
@@ -1603,5 +1636,7 @@ export interface DB {
   wax_origin_types: WaxOriginTypes;
   wax_products: WaxProducts;
   webauthn_credentials: WebauthnCredentials;
+  wizbee_daily_stats: WizbeeDailyStats;
+  wizbee_feedback: WizbeeFeedback;
   wizbee_requests: WizbeeRequests;
 }

@@ -15417,6 +15417,128 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/wizbee/feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            rating: 'up' | 'down';
+            /** @enum {string} */
+            topic:
+              | 'feeding'
+              | 'treatment'
+              | 'harvest'
+              | 'checkup'
+              | 'todo'
+              | 'queen'
+              | 'movement'
+              | 'stock'
+              | 'weather'
+              | 'hive'
+              | 'docs'
+              | 'other';
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              saved: true;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/wizbee/feedback/chat': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            comment?: string;
+            messages: {
+              content: string;
+              /** @enum {string} */
+              role: 'user' | 'model' | 'tool';
+            }[];
+            /** @enum {string} */
+            topic:
+              | 'feeding'
+              | 'treatment'
+              | 'harvest'
+              | 'checkup'
+              | 'todo'
+              | 'queen'
+              | 'movement'
+              | 'stock'
+              | 'weather'
+              | 'hive'
+              | 'docs'
+              | 'other';
+          };
+        };
+      };
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              saved: true;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/wizbee/speech': {
     parameters: {
       query?: never;

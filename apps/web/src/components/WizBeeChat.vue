@@ -5,10 +5,15 @@ import { marked } from 'marked';
 import { useQuasar } from 'quasar';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import DialogWizBeeFeedback from '@/components/DialogWizBeeFeedback.vue';
 import { useNotification } from '@/composables/useNotification';
 import { useSpeechPlayback } from '@/composables/useSpeechPlayback';
 import { useVoiceRecording } from '@/composables/useVoiceRecording';
-import { type ChatMessage, useWizBee } from '@/composables/useWizBee';
+import {
+  type ChatMessage,
+  type Rating,
+  useWizBee
+} from '@/composables/useWizBee';
 import { useAuthUserStore } from '@/stores/auth';
 
 const props = defineProps<{
@@ -61,6 +66,8 @@ function renderMarkdown(content: string): string {
   return DOMPurify.sanitize(marked.parse(content) as string, MARKDOWN_HTML);
 }
 
+const RATINGS: Rating[] = ['up', 'down'];
+
 function formatToolName(name: string): string {
   return name
     .replace(/([A-Z])/g, ' $1')
@@ -92,6 +99,8 @@ const {
   transcribeAudio,
   loadSpeech,
   sendQuestion,
+  rateAnswer,
+  chatForFeedback,
   abortStream,
   clearChat
 } = useWizBee({
@@ -230,6 +239,8 @@ function scrollToBottom() {
 
 watch(() => chatHistory.value.length, scrollToBottom);
 watch(() => chatHistory.value.at(-1)?.content, scrollToBottom);
+// The feedback buttons appear below the complete answer.
+watch(() => chatHistory.value.at(-1)?.topic, scrollToBottom);
 
 onMounted(() => {
   fetchMonthlyUsage();
@@ -244,6 +255,26 @@ function onExampleQuestion(example: string) {
   prepareSpeech();
   question.value = example;
   sendQuestion();
+}
+
+async function onRate(message: ChatMessage, rating: Rating) {
+  try {
+    await rateAnswer(message, rating);
+  } catch (e: any) {
+    notify.open('negative', e);
+  }
+}
+
+function onSendFeedback(message: ChatMessage) {
+  $q.dialog({
+    component: DialogWizBeeFeedback,
+    componentProps: {
+      topic: message.topic,
+      messages: chatForFeedback(message)
+    }
+  }).onOk(() => {
+    message.isSent = true;
+  });
 }
 
 function onStop() {
@@ -359,6 +390,36 @@ function onClear() {
                   : $t('voice.outputPlay')
               "
               @click="onToggleSpeech(msg)"
+            />
+          </div>
+          <!-- Feedback for a complete answer -->
+          <div v-if="msg.topic" class="row items-center">
+            <q-btn
+              v-for="rating in RATINGS"
+              :key="rating"
+              flat
+              round
+              dense
+              size="sm"
+              :icon="`fas fa-thumbs-${rating}`"
+              :color="msg.rating === rating ? 'primary' : 'grey-6'"
+              :disable="msg.rating !== undefined"
+              :title="$t(`wizbeeFeedback.${rating}`)"
+              :aria-label="$t(`wizbeeFeedback.${rating}`)"
+              :aria-pressed="msg.rating === rating"
+              :data-cy="`wizbee-rate-${rating}`"
+              @click="onRate(msg, rating)"
+            />
+            <q-btn
+              v-if="msg.rating === 'down' && !msg.isSent"
+              flat
+              dense
+              no-caps
+              size="sm"
+              color="primary"
+              :label="$t('wizbeeFeedback.send')"
+              data-cy="wizbee-feedback-open"
+              @click="onSendFeedback(msg)"
             />
           </div>
         </div>

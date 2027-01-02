@@ -13,6 +13,7 @@ import {
 import type { ChatMessage } from '../../services/wizbee.service.js';
 import { WizBeeAI } from '../../services/wizbee.service.js';
 import { synthesizeSpeech } from '../../services/wizbee.speech.service.js';
+import { WizBeeStats } from '../../services/wizbee.stats.service.js';
 import { transcribeAudio } from '../../services/wizbee.transcribe.service.js';
 import { isPremium } from '../modules/premium.module.js';
 import type {
@@ -196,7 +197,7 @@ export default class WizBeeController {
     /* Safety timeout if stream hangs */
     const controller = new AbortController();
     const timeout = setTimeout(() => {
-      controller.abort();
+      controller.abort('timeout');
       // No request body in the log: it has the chat of the user.
       req.log.error({ user_id: req.session.user.user_id }, 'WizBee timeout');
     }, 120 * 1000);
@@ -274,6 +275,7 @@ export default class WizBeeController {
     const history: ChatMessage[] = body.history ?? [];
     let tokensInput = 0;
     let tokensOutput = 0;
+    const stats = new WizBeeStats();
 
     try {
       for await (const chunk of bot.chatStream(
@@ -282,6 +284,8 @@ export default class WizBeeController {
         signal,
         body.voice,
       )) {
+        stats.add(chunk);
+
         // Capture the token usage from the done chunk
         if (chunk.type === 'done' && chunk.usage) {
           tokensInput = chunk.usage.inputTokens;
@@ -294,6 +298,7 @@ export default class WizBeeController {
           const msg = chunk.content;
           const isContextOverflow = CONTEXT_OVERFLOW_RE.test(msg);
           if (isContextOverflow) {
+            stats.fail('too_much_data');
             const friendly =
               'Your request returned too much data for me to process in one step. Please narrow it down — e.g. ask about a single year, a single apiary, or use a summary question like "harvest totals per year" instead of "all activities of the last 4 years".';
             reply.raw.write(
@@ -307,10 +312,14 @@ export default class WizBeeController {
           }
         }
 
-        reply.raw.write(`${JSON.stringify(chunk)}\n`);
+        // The client sends the topic back with its feedback.
+        const line =
+          chunk.type === 'done' ? { ...chunk, topic: stats.topic } : chunk;
+        reply.raw.write(`${JSON.stringify(line)}\n`);
       }
     } catch (error) {
       req.log.error(error);
+      stats.fail('error');
       reply.raw.write(
         `${JSON.stringify({
           type: 'error',
@@ -331,6 +340,18 @@ export default class WizBeeController {
         });
       } catch (error) {
         req.log.error(error, 'Failed to log WizBee request');
+      }
+
+      try {
+        if (signal.aborted) {
+          stats.fail(signal.reason === 'timeout' ? 'timeout' : 'stopped');
+        }
+        await stats.save(
+          KyselyServer.getInstance().db,
+          req.session.user.bee_id,
+        );
+      } catch (error) {
+        req.log.error(error, 'Failed to count WizBee statistics');
       }
 
       reply.raw.end();

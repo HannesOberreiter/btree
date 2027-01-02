@@ -8,6 +8,10 @@ import { mapToolError } from '../../adapters/tool_error.adapter.js';
 import WizBeeController from '../../controllers/wizbee.controller.js';
 import { Guard } from '../../hooks/guard.hook.js';
 import {
+  rateAnswer,
+  saveChatFeedback,
+} from '../../modules/wizbee_feedback.module.js';
+import {
   executeWizBeeTool,
   wizBeeToolDefinitions,
 } from '../../modules/wizbee_tools.module.js';
@@ -19,6 +23,9 @@ import {
 import {
   wizBeeCancelBody,
   wizBeeCancelResponse,
+  wizBeeChatFeedbackBody,
+  wizBeeFeedbackResponse,
+  wizBeeRatingBody,
   wizBeeSpeechBody,
   wizBeeStreamBody,
 } from '../../schemas/wizbee.schema.js';
@@ -105,6 +112,49 @@ export default function routes(
       preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
     },
     WizBeeController.speakWizBeeText,
+  );
+
+  /** Thumbs up or down, stored as an anonymous count. */
+  server.post(
+    '/feedback',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: {
+        body: wizBeeRatingBody,
+        response: { 200: wizBeeFeedbackResponse },
+      },
+    },
+    async (request) => {
+      await rateAnswer(
+        KyselyServer.getInstance().db,
+        request.session.user.bee_id,
+        request.body,
+      );
+      return { saved: true as const };
+    },
+  );
+
+  /** A chat with an optional comment that the user sends to b.tree. */
+  server.post(
+    '/feedback/chat',
+    {
+      preHandler: Guard.authorize([ROLES.admin, ROLES.user]),
+      schema: {
+        body: wizBeeChatFeedbackBody,
+        response: { 200: wizBeeFeedbackResponse },
+      },
+    },
+    async (request) => {
+      await saveChatFeedback(
+        KyselyServer.getInstance().db,
+        {
+          beeId: request.session.user.bee_id,
+          companyId: request.session.user.user_id,
+        },
+        request.body,
+      );
+      return { saved: true as const };
+    },
   );
 
   // Register WizBee tools routes

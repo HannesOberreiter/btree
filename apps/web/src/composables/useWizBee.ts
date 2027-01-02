@@ -23,7 +23,21 @@ export interface ChatMessage {
   toolInput?: string;
   /** Short summary to read aloud. Only for answers with voice output. */
   speech?: string;
+  /** Topic of a complete answer, from the server. Only these get feedback. */
+  topic?: string;
+  rating?: Rating;
+  /** The user sent this chat to b.tree. */
+  isSent?: boolean;
 }
+
+export type Rating = 'up' | 'down';
+
+/** A message as the user sends it to b.tree, without the data of the tools. */
+export type FeedbackMessage = Pick<ChatMessage, 'role' | 'content'>;
+
+// The limits of the server.
+const MAX_FEEDBACK_MESSAGES = 50;
+const MAX_FEEDBACK_CHARS = 10_000;
 
 interface UseWizBeeOptions {
   /** Ask for a spoken summary of each answer. */
@@ -262,6 +276,13 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
             upsertLastModelMessage(modelText);
           }
 
+          if (json.type === 'done' && json.topic && !isStopRequested) {
+            const answer = chatHistory.value.at(-1);
+            if (answer?.role === 'model') {
+              answer.topic = json.topic;
+            }
+          }
+
           if (json.type === 'speech') {
             const answer = chatHistory.value.at(-1);
             if (answer?.role === 'model') {
@@ -283,6 +304,31 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     } catch (e) {
       onConnectionError(e, controller);
     }
+  }
+
+  /** Count a thumbs up or down. This sends no text of the chat. */
+  async function rateAnswer(message: ChatMessage, rating: Rating) {
+    if (!message.topic || message.rating) {
+      return;
+    }
+    message.rating = rating;
+    try {
+      await api.post('/v1/wizbee/feedback', { rating, topic: message.topic });
+    } catch (e) {
+      delete message.rating;
+      throw e;
+    }
+  }
+
+  /** The chat up to this answer, as the user can send it to b.tree. */
+  function chatForFeedback(message: ChatMessage): FeedbackMessage[] {
+    return chatHistory.value
+      .slice(0, chatHistory.value.indexOf(message) + 1)
+      .slice(-MAX_FEEDBACK_MESSAGES)
+      .map(({ role, content }) => ({
+        role,
+        content: content.slice(0, MAX_FEEDBACK_CHARS)
+      }));
   }
 
   function onConnectionError(e: unknown, controller: AbortController) {
@@ -369,6 +415,8 @@ export function useWizBee(options: UseWizBeeOptions = {}) {
     transcribeAudio,
     loadSpeech,
     sendQuestion,
+    rateAnswer,
+    chatForFeedback,
     abortStream,
     clearChat
   };

@@ -32,6 +32,6 @@ export function finishWizBeeRun(beeId: number, requestId: string): void {
 export function cancelWizBeeRun(beeId: number, requestId: string): boolean {
   const controller = runs.get(runKey(beeId, requestId));
   if (!controller) return false;
-  controller.abort();
+  controller.abort('stopped');
   return true;
 }

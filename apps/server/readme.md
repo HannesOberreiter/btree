@@ -93,6 +93,14 @@ back to the configured credentials if test-account creation fails. Do not use
 production SMTP credentials or a production database. The existing `SERVER=us`
 environment selection also applies.
 
+### WizBee report
+
+Print the WizBee usage of a month as Markdown: topics, failures, tool errors and ratings. Without a month, it uses the last complete month. `--chats` adds the chats that users sent with their feedback. They can contain personal data.
+
+```bash
+docker exec <server-container> pnpm --silent run wizbee:report 2027-01 --chats
+```
+
 ### Demo companies
 
 The server has two demo companies, `Demo-Imkerei` (de) and `Demo Apiary` (en), with generated, fake data for the current year and the two years before it. A cron job rebuilds them on 1 January at 03:00 Europe/Vienna, and only when the schedules are on (not with `CRONJOB=off` or in child mode). To rebuild them by hand, for example after a change of the generator, run:

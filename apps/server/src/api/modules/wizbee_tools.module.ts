@@ -144,6 +144,7 @@ const TOOL_MAX_RANK = {
   btreeDocumentation: ROLES.read,
   calculateSugarWater: ROLES.read,
 } as const;
+export type WizBeeToolName = keyof typeof TOOL_MAX_RANK;
 
 /** Read race and mating names from a listQueens detail row. */
 function optionNames(row: Record<string, unknown>) {
@@ -829,6 +830,8 @@ function enforceResultSize(toolName: string, result: unknown): unknown {
 /** Upper limit for the matched sections, well below MAX_TOOL_RESULT_CHARS. */
 const MAX_DOCUMENTATION_CHARS = 40_000;
 
+const NO_SECTION_NOTE = 'No section matches the query';
+
 /** The section headings with a hint to ask again with a query. */
 function documentationOverview(documentation: string, note: string): string {
   const headings = [...documentation.matchAll(/^#{2,3} .+$/gm)].map(
@@ -914,7 +917,7 @@ function extractRelevantDocumentation(
   if (selected.length === 0)
     return documentationOverview(
       documentation,
-      `No section matches the query "${query}".`,
+      `${NO_SECTION_NOTE} "${query}".`,
     );
 
   return selected
@@ -4010,12 +4013,15 @@ export function createWizBeeTools(
             source: docUrl,
             query: input.query,
             filtered: Boolean(input.query),
+            // For the usage statistics, and a clear sign for the model.
+            ...(documentation.startsWith(NO_SECTION_NOTE) && { noMatch: true }),
           };
         } catch {
           return {
             documentation:
               'Unable to fetch documentation at this time. Please try again later or visit https://www.btree.at for help.',
             source: docUrl,
+            unavailable: true,
           };
         }
       },
